@@ -1,6 +1,7 @@
 # Motion Quiz — Shared Contracts
 
-Trạng thái: bản đề xuất dựa trên quiz-motion, cần Huy/Dũng/Bình review.
+Trạng thái: contracts chung đang được CV, controller và UI sử dụng. Xem
+[kiến trúc và kiểm thử Motion Quiz](../README.md) cho luồng tích hợp hiện tại.
 
 ## Phân công
 
@@ -42,6 +43,14 @@ Trạng thái: bản đề xuất dựa trên quiz-motion, cần Huy/Dũng/Bình
 - holdProgress thuộc [0, 1]; Dũng chỉ hiển thị giá trị được cung cấp.
 - Chốt đáp án và gửi API là hai bước khác nhau.
 - Kết quả đúng/sai lấy từ backend.
+
+## Cổng dữ liệu game
+
+- `MotionGameGateway` cung cấp active/session/start/answer cho application.
+- Request/response dùng type OpenAPI chuẩn từ `features/game/types.ts`.
+- Adapter trong hooks/queries gọi API game hiện có qua TanStack Query.
+- Controller chỉ xác nhận ID đáp án; application gửi API và chờ kết quả server.
+- Khi gửi lỗi, đọc trạng thái phiên trước khi thử nộp lại để tránh ghi trùng.
 
 ## Khác biệt với cách gọi trong PDF
 

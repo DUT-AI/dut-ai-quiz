@@ -7,6 +7,8 @@ import {
   type MotionState,
 } from "./motion-controller";
 
+const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 interface UseMotionControllerOptions {
   engine: PoseEngine | null;
   enabled: boolean;
@@ -75,7 +77,7 @@ export function useMotionController({
   });
 
   // Update guards before browser events can use old render values.
-  useLayoutEffect(() => {
+  useClientLayoutEffect(() => {
     latestRef.current = {
       engine,
       questionKey,
@@ -84,7 +86,7 @@ export function useMotionController({
       blockedOptionIds,
       onConfirm,
     };
-  }, [engine, questionKey, enabled, canAnswer, onConfirm]);
+  }, [engine, questionKey, enabled, canAnswer, blockedOptionIds, onConfirm]);
 
   useEffect(() => {
     const [currentSessionId, currentQuestionId, currentOptionIds] =

@@ -1,0 +1,11 @@
+{
+  "/login/page": "app/login/page.js",
+  "/page": "app/page.js",
+  "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/(root)/motion-preview/page": "app/(root)/motion-preview/page.js",
+  "/(root)/lessons/[slug]/(tabs)/page": "app/(root)/lessons/[slug]/(tabs)/page.js",
+  "/(root)/exams/page": "app/(root)/exams/page.js",
+  "/(root)/dashboard/page": "app/(root)/dashboard/page.js",
+  "/(root)/lessons/page": "app/(root)/lessons/page.js",
+  "/(root)/lessons/[slug]/(tabs)/fun/page": "app/(root)/lessons/[slug]/(tabs)/fun/page.js"
+}
