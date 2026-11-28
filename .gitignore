@@ -10,8 +10,14 @@ __pycache__/
 .worker-venv/
 venv/
 apps/api/.venv/
-apps/web/.next/
+# Next.js build output: development, browser tests, production
+apps/web/.next*/
 apps/web/out/
+# Generated browser test reports and artifacts
+apps/web/test-results/
+apps/web/playwright-report/
+apps/web/blob-report/
+apps/web/playwright/.cache/
 node_modules/
 apps/web/node_modules/
 *.egg-info/
