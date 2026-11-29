@@ -64,6 +64,6 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
         with:
           python-version: '3.12'
-      - run: uv sync --package dut-ai-quiz-worker-evaluate-homework --locked
+      - run: uv sync --package dut-ai-quiz-api --package dut-ai-quiz-worker-evaluate-homework --locked
       # test_grading_repository.py requires a live local PostgreSQL instance
       - run: uv run --no-sync pytest -q test --ignore=test/test_grading_repository.py
