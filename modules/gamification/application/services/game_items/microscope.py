@@ -57,9 +57,9 @@ class MicroscopeItemStrategy(IGameItemStrategy):
         correct_opt_id = None
         all_opt_ids = []
         for opt in q_db.options:
-            all_opt_ids.append(str(opt.id))
+            all_opt_ids.append(opt.id)
             if opt.is_correct:
-                correct_opt_id = str(opt.id)
+                correct_opt_id = opt.id
 
         incorrect_opt_ids = [oid for oid in all_opt_ids if oid != correct_opt_id]
         if len(incorrect_opt_ids) >= 2:

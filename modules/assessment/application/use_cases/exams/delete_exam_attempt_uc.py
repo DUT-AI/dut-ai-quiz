@@ -21,7 +21,6 @@ class DeleteExamAttemptUseCase:
         exam_id: UUID,
         attempt_id: UUID,
         operator_user_id: int,
-        operator_role: str = "educator",
     ) -> DeleteAttemptResponse:
         exam = await self._exam_repo.get(exam_id)
         if not exam:
@@ -31,15 +30,6 @@ class DeleteExamAttemptUseCase:
         if not attempt or attempt.exam_id != exam_id:
             raise AppException("Attempt not found for this exam", 404)
 
-        # RBAC Check: Admin, Educator, or Exam Creator
-        is_creator = exam.created_by == operator_user_id
-        is_admin_or_educator = operator_role in ["admin", "educator", "teacher"]
-        if not (is_creator or is_admin_or_educator):
-            raise AppException(
-                "You do not have permission to delete attempts for this exam",
-                403,
-            )
-
         deleted = await self._attempt_repo.delete_attempt(attempt_id)
         if not deleted:
             raise AppException(
@@ -48,7 +38,7 @@ class DeleteExamAttemptUseCase:
             )
 
         logger.info(
-            f"AUDIT: Attempt {attempt_id} for user {attempt.user_id} in exam {exam_id} deleted by educator {operator_user_id} ({operator_role})"
+            f"AUDIT: Attempt {attempt_id} for user {attempt.user_id} in exam {exam_id} deleted by user {operator_user_id}"
         )
 
         return DeleteAttemptResponse(

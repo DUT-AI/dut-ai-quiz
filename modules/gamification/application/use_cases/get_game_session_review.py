@@ -40,19 +40,16 @@ class GetGameSessionReviewUseCase:
             options_out: list[GameQuestionOptionOut] = []
 
             if q:
-                for opt in q.options or []:
+                for opt in q.options:
                     if opt.is_correct:
-                        correct_opt_id = str(opt.id)
-                    text = opt.text
-                    options_out.append(GameQuestionOptionOut(id=str(opt.id), text=text))
+                        correct_opt_id = opt.id
+                    options_out.append(GameQuestionOptionOut(id=opt.id, text=opt.text))
 
             items_out.append(
                 GameSessionReviewItemOut(
                     question_id=str(ans.question_id),
                     question_content=q.content if q else "",
-                    explanation=getattr(q, "solution", getattr(q, "explanation", None))
-                    if q
-                    else None,
+                    explanation=q.solution if q else None,
                     selected_option_id=str(ans.option_id),
                     correct_option_id=correct_opt_id,
                     is_correct=ans.is_correct,

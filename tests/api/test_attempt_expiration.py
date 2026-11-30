@@ -4,8 +4,8 @@ from uuid import uuid4
 
 import pytest
 
-from apps.api.schemas.attempts import AnswerItem, AttemptAnswersPatch
 from core.utils import now_ict
+from modules.assessment.application.dtos.attempts import AnswerItem, AttemptAnswersPatch
 from modules.assessment.application.use_cases.attempts import (
     GetAttemptUseCase,
     PatchAttemptAnswersUseCase,

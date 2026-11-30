@@ -20,10 +20,12 @@ class AnswerQuestionUseCase:
                 correct_option_id = opt.id
                 break
 
-        is_correct = str(option_id) == str(correct_option_id)
+        is_correct = correct_option_id is not None and option_id == correct_option_id
         return {
             "is_correct": is_correct,
-            "correct_option_id": str(correct_option_id) if correct_option_id else "",
+            "correct_option_id": correct_option_id
+            if correct_option_id is not None
+            else "",
             "solution": q.solution,
         }
 

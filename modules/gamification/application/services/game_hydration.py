@@ -44,15 +44,10 @@ class GameHydrationService:
                 is_boss=meta.is_boss,
             )
 
-        opts = [
-            GameQuestionOptionOut(
-                id=str(opt.id), text=getattr(opt, "text", getattr(opt, "content", ""))
-            )
-            for opt in (q_db.options or [])
-        ]
+        opts = [GameQuestionOptionOut(id=opt.id, text=opt.text) for opt in q_db.options]
         return GameQuestionSnapshotOut(
             id=str(q_db.id),
-            content=str(q_db.content) if isinstance(q_db.content, str) else "",
+            content=q_db.content,
             options=opts,
             time_limit=meta.time_limit,
             tier=meta.tier,

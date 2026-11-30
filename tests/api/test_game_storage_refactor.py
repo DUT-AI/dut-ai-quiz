@@ -3,11 +3,11 @@ from uuid import uuid4
 
 import pytest
 
-from apps.api.schemas.game import (
+from core.utils import now_ict
+from modules.gamification.application.dtos.game import (
     GamificationAnswerPatchIn,
     GamificationStartIn,
 )
-from core.utils import now_ict
 from modules.gamification.application.services.game_hydration import (
     GameHydrationService,
 )
@@ -27,8 +27,9 @@ from modules.question_bank.domain.entities import Difficulty, PoolType
 
 class MockOption:
     def __init__(self, id, content, is_correct=False):
-        self.id = id
+        self.id = str(id)
         self.content = content
+        self.text = content
         self.is_correct = is_correct
 
     def to_dict(self):

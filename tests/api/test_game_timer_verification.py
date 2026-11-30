@@ -3,8 +3,8 @@ from uuid import uuid4
 
 import pytest
 
-from apps.api.schemas.game import GamificationAnswerPatchIn
 from core.utils import now_ict
+from modules.gamification.application.dtos.game import GamificationAnswerPatchIn
 from modules.gamification.application.services.game_hydration import (
     GameHydrationService,
 )

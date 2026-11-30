@@ -41,7 +41,7 @@ class QuestionEmbeddingService:
         except EmbeddingServiceError as exc:
             question.embedding = None
             question.embedding_model = None
-            logger.warning("Could not embed question {}: {}", question.id, exc)
+            logger.warning(f"Could not embed question {question.id}: {exc}")
 
     async def prepare_many(self, questions: list[QuestionEntity]) -> None:
         if not questions:

@@ -29,11 +29,9 @@ from modules.identity.infrastructure.repositories.auth_sessions import (
 
 @pytest_asyncio.fixture
 async def database(monkeypatch):
-    url = os.environ.get("AUTH_TEST_DATABASE_URL")
+    url = os.environ.get("DATABASE_URL")
     if not url:
-        pytest.skip(
-            "AUTH_TEST_DATABASE_URL must point to a disposable PostgreSQL database"
-        )
+        pytest.skip("DATABASE_URL must point to a disposable PostgreSQL database")
     monkeypatch.setattr(auth_settings, "auth_dev_bypass", False)
     schema = "auth_test_" + uuid4().hex
     engine = create_async_engine(url)

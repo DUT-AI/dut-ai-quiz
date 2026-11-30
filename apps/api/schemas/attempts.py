@@ -8,15 +8,6 @@ from apps.api.schemas.questions import QuestionOut
 from modules.assessment.domain.value_objects import AttemptStatus
 
 
-class AnswerItem(BaseModel):
-    question_id: UUID
-    selected_option_id: str | None = None
-
-
-class AttemptAnswersPatch(BaseModel):
-    answers: list[AnswerItem] = Field(default_factory=list)
-
-
 class AttemptOut(BaseModel):
     id: UUID
     exam_id: UUID

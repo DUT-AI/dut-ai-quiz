@@ -47,6 +47,7 @@ worker-pdf-import = [
 
 [dependency-groups]
 dev = [
+  "pyright>=1.1.390",
   "pytest>=9.1.1",
   "pytest-asyncio>=1.4.0",
   "ruff>=0.8",
@@ -84,3 +85,11 @@ ignore = [
 [tool.pyrefly]
 python-interpreter-path = ".venv/bin/python"
 search-path = [".", "core", "modules", "apps", "tests"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "basic"
+include = ["core", "modules", "apps"]
+exclude = ["**/__pycache__", ".venv", "apps/web"]
