@@ -180,6 +180,8 @@ class PDFAIParserService:
         for img_info in page.get_images(full=True):
             xref = img_info[0]
             try:
+                if page.parent is None:
+                    continue
                 base_image = page.parent.extract_image(xref)
                 img_bytes = base_image["image"]
                 width = base_image.get("width", 0)

@@ -1,4 +1,5 @@
 import re
+from typing import Any, cast
 
 import fitz
 
@@ -21,7 +22,8 @@ class RegexPdfParserStrategy(IPdfParserStrategy):
 
         all_lines = []
         for page in doc:
-            blocks = page.get_text("dict")["blocks"]
+            text_dict = cast(dict[str, Any], page.get_text("dict"))
+            blocks = text_dict["blocks"]
             for b in blocks:
                 if "lines" in b:
                     for line in b["lines"]:

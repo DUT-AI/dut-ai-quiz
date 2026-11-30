@@ -25,6 +25,9 @@ class RedisHackathonEventSubscriber(IHackathonEventSubscriber):
                     data = message.get("data")
                     if isinstance(data, bytes):
                         data = data.decode("utf-8", errors="replace")
+                    if not isinstance(data, str):
+                        yield None
+                        continue
                     try:
                         event = json.loads(data)
                         yield event

@@ -2,9 +2,13 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from apps.api.schemas.modules import ModuleCreate, ModuleReorder, ModuleUpdate
 from core.exceptions import BadRequestException
 from core.utils import now_ict
+from modules.learning.application.dtos import (
+    ModuleCreateDTO,
+    ModuleReorderDTO,
+    ModuleUpdateDTO,
+)
 from modules.learning.application.use_cases import (
     CreateModuleUseCase,
     DeleteModuleUseCase,
@@ -109,7 +113,7 @@ async def test_modules_flow():
     delete_uc = DeleteModuleUseCase(module_repo)
 
     # 1. Create Module
-    payload = ModuleCreate(
+    payload = ModuleCreateDTO(
         name="Introduction to AI", description="Basic AI concepts", order=1
     )
     new_module = await create_uc.execute(payload)
@@ -139,7 +143,7 @@ async def test_modules_flow():
     assert modules_list[0]["lessons"][0].name == "What is ML?"
 
     # 4. Update Module
-    update_payload = ModuleUpdate(name="Intro to Machine Learning", order=2)
+    update_payload = ModuleUpdateDTO(name="Intro to Machine Learning", order=2)
     updated_module = await update_uc.execute(str(new_module.id), update_payload)
     assert updated_module is not None
     assert updated_module.name == "Intro to Machine Learning"
@@ -148,11 +152,13 @@ async def test_modules_flow():
 
     # 4b. Create second module and test reordering
     another_module = await create_uc.execute(
-        ModuleCreate(
+        ModuleCreateDTO(
             name="Advanced Neural Networks", description="Deep learning", order=5
         )
     )
-    reorder_payload = ModuleReorder(module_ids=[another_module.id, updated_module.id])
+    reorder_payload = ModuleReorderDTO(
+        module_ids=[another_module.id, updated_module.id]
+    )
     await reorder_uc.execute(reorder_payload)
 
     ordered_modules = await module_repo.list_all()
@@ -164,12 +170,12 @@ async def test_modules_flow():
 
     # 4c. Test duplicate name prevention
     with pytest.raises(BadRequestException):
-        await create_uc.execute(ModuleCreate(name="INTRO to Machine Learning"))
+        await create_uc.execute(ModuleCreateDTO(name="INTRO to Machine Learning"))
 
     # Test update to duplicate name fails
     with pytest.raises(BadRequestException):
         await update_uc.execute(
-            str(another_module.id), ModuleUpdate(name="intro to machine learning")
+            str(another_module.id), ModuleUpdateDTO(name="intro to machine learning")
         )
 
     # 4d. Test autocomplete suggest search

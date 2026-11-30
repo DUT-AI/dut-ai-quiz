@@ -6,27 +6,28 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from apps.api.deps import CurrentUser, EducatorUser, ManageService
 from apps.api.schemas.lessons import (
     LessonBulkIndexOut,
-    LessonCreate,
-    LessonDeleteAction,
     LessonDetailOut,
     LessonEssayQuestionBatchSync,
     LessonEssayQuestionOut,
     LessonIndexOut,
     LessonMetadataOut,
     LessonOut,
-    LessonReorder,
-    LessonUpdate,
     LessonVideoBatchSync,
     LessonVideoOut,
 )
 from apps.api.schemas.questions import (
-    QuestionListQuery,
     QuestionOut,
     QuestionToStudent,
 )
 from core.ai.interface import EmbeddingServiceError
 from core.security.auth_types import SystemPermission
 from modules.homework.application.dtos.homework import LessonExercisesMetadataOutDTO
+from modules.learning.application.dtos import (
+    LessonCreateDTO,
+    LessonDeleteAction,
+    LessonReorderDTO,
+    LessonUpdateDTO,
+)
 from modules.learning.application.use_cases import (
     CreateLessonUseCase,
     DeleteLessonUseCase,
@@ -45,6 +46,7 @@ from modules.learning.application.use_cases import (
     UpdateLessonUseCase,
 )
 from modules.learning.domain.interfaces import ILessonVideoRepository
+from modules.question_bank.application.dtos import QuestionListQueryDTO
 from modules.question_bank.application.use_cases import ListQuestionsUseCase
 from modules.question_bank.domain.entities import Difficulty, PoolType
 
@@ -94,7 +96,7 @@ async def list_lesson_questions(
     if not is_teacher:
         pool_type = PoolType.PRACTICE
 
-    query = QuestionListQuery(
+    query = QuestionListQueryDTO(
         pool_type=pool_type,
         difficulty=difficulty,
         lesson_id=lesson_id,
@@ -133,7 +135,7 @@ async def get_lesson(
 @inject
 async def create_lesson(
     user: EducatorUser,
-    body: LessonCreate,
+    body: LessonCreateDTO,
     use_case: FromDishka[CreateLessonUseCase],
 ):
     return await use_case.execute(body)
@@ -211,7 +213,7 @@ async def import_notion_lesson(
 @inject
 async def reorder_lessons(
     user: EducatorUser,
-    body: LessonReorder,
+    body: LessonReorderDTO,
     use_case: FromDishka[ReorderLessonsUseCase],
 ):
     """Reorder lessons in the system. Educator or Admin only."""
@@ -237,7 +239,7 @@ async def reindex_all_lessons(
 async def update_lesson(
     user: EducatorUser,
     lesson_id: str,
-    body: LessonUpdate,
+    body: LessonUpdateDTO,
     use_case: FromDishka[UpdateLessonUseCase],
 ):
     res = await use_case.execute(lesson_id, body)

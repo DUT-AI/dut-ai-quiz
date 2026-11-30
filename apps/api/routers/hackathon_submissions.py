@@ -6,10 +6,10 @@ from fastapi import APIRouter
 from apps.api.deps import CurrentUser
 from apps.api.schemas.submissions import (
     PresignSubmitIn,
-    PresignSubmitOut,
     SubmissionOut,
     SubmitTaskIn,
 )
+from modules.hackathon.application.dtos.hackathon import PresignSubmitOut
 from modules.hackathon.application.use_cases.submissions import (
     CancelSubmissionUseCase,
     GetSubmissionLogsUseCase,

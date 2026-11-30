@@ -21,10 +21,10 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile
 
 from apps.api.deps import EducatorUser
-from apps.api.schemas.pdf_import import StartPdfImportResponse
 from apps.api.schemas.pdf_import_v2 import (
     ApproveQuestionRequest,
     ApproveQuestionResponse,
+    DraftQuestionOut,
     DraftQuestionsListResponse,
     ImportSessionStatusResponse,
     LockResponse,
@@ -33,6 +33,7 @@ from apps.api.schemas.pdf_import_v2 import (
     RegenerateSolutionResponse,
     RejectQuestionResponse,
 )
+from modules.pdf_import.application.dtos import StartPdfImportResponseDTO
 from modules.pdf_import.application.use_cases import (
     AcquireLockUseCase,
     ApproveQuestionUseCase,
@@ -52,7 +53,7 @@ router = APIRouter(prefix="/pdf-import", tags=["pdf-import"])
 # ---------------------------------------------------------------------------
 
 
-@router.post("/import-pdf", response_model=StartPdfImportResponse, status_code=202)
+@router.post("/import-pdf", response_model=StartPdfImportResponseDTO, status_code=202)
 @inject
 async def import_pdf_route(
     user: EducatorUser,
@@ -196,7 +197,10 @@ async def list_draft_questions(
 ):
     """Lấy danh sách câu hỏi DRAFT để admin review."""
     questions = await uc.execute(import_session_id=job_id, offset=offset, limit=limit)
-    return DraftQuestionsListResponse(questions=questions, total=len(questions))
+    return DraftQuestionsListResponse(
+        questions=[DraftQuestionOut.model_validate(q) for q in questions],
+        total=len(questions),
+    )
 
 
 # ---------------------------------------------------------------------------

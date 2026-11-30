@@ -90,7 +90,7 @@ class PresignSubmitUseCase:
             if not reg or reg.status != RegistrationStatus.APPROVED:
                 raise AppException("Bạn chưa được duyệt đăng ký tham gia cuộc thi", 400)
             user_info = await self._user_service.get_user_info(user_id)
-            sender_name = user_info.name
+            sender_name = user_info.name if user_info else f"User {user_id}"
             team_id = None
 
         # 5. Kiểm tra Quota số lượt nộp bài hợp lệ

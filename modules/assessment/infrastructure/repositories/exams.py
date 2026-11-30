@@ -28,7 +28,7 @@ class ExamRepository(IExamRepository):
                     (Exam.access_scope == ExamAccessScope.PUBLIC)
                     | (
                         (Exam.access_scope == ExamAccessScope.RESTRICTED)
-                        & (Exam.participant_ids.any(user_id))
+                        & (Exam.participant_ids.any(user_id))  # type: ignore[arg-type]
                     )
                 )
             )
@@ -44,7 +44,7 @@ class ExamRepository(IExamRepository):
             Exam.access_scope == ExamAccessScope.PUBLIC,
             and_(
                 Exam.access_scope == ExamAccessScope.RESTRICTED,
-                Exam.participant_ids.any(user_id),
+                Exam.participant_ids.any(user_id),  # type: ignore[arg-type]
             ),
         )
         participant_cond = (

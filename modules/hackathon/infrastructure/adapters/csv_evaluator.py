@@ -173,18 +173,21 @@ class CsvEvaluator(IEvaluator):
 
     def _gpu_accuracy(self, y_true: Any, y_pred: Any) -> float:
         cp = self._cupy
+        assert cp is not None
         if int(y_true.size) == 0:
             return 0.0
         return float(cp.mean(y_true == y_pred).get())
 
     def _gpu_rmse(self, y_true: Any, y_pred: Any) -> float:
         cp = self._cupy
+        assert cp is not None
         if int(y_true.size) == 0:
             return 0.0
         return float(cp.sqrt(cp.mean((y_true - y_pred) ** 2)).get())
 
     def _gpu_f1(self, y_true: Any, y_pred: Any) -> float:
         cp = self._cupy
+        assert cp is not None
         if int(y_true.size) == 0:
             return 0.0
 
@@ -217,7 +220,7 @@ class CsvEvaluator(IEvaluator):
 
     def _load_cupy(self) -> Any | None:
         try:
-            import cupy as cp
+            import cupy as cp  # type: ignore[import-not-found]
 
             if cp.cuda.runtime.getDeviceCount() < 1:
                 return None

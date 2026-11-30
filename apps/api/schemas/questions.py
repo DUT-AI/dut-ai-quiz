@@ -12,13 +12,6 @@ from modules.question_bank.domain.entities import (
 )
 
 
-class QuestionOptionIn(BaseModel):
-    id: str | None = None
-    text: str
-    is_correct: bool
-    fixed: bool = False
-
-
 class QuestionOptionOut(BaseModel):
     id: str
     text: str
@@ -26,28 +19,6 @@ class QuestionOptionOut(BaseModel):
     fixed: bool
 
     model_config = {"from_attributes": True}
-
-
-class QuestionCreate(BaseModel):
-    pool_type: PoolType
-    difficulty: Difficulty = Difficulty.EASY
-    content: str = ""
-    options: list[QuestionOptionIn] = Field(default_factory=list)
-    solution: str | None = None
-    lesson_id: UUID | None = None
-    tags: list[UUID] = Field(default_factory=list)
-    created_by: int | None = None
-
-
-class QuestionUpdate(BaseModel):
-    pool_type: PoolType | None = None
-    difficulty: Difficulty | None = None
-    content: str | None = None
-    options: list[QuestionOptionIn] | None = None
-    solution: str | None = None
-    lesson_id: UUID | None = None
-    tags: list[UUID] | None = None
-    created_by: int | None = None
 
 
 class QuestionOptionToStudent(BaseModel):
@@ -127,43 +98,12 @@ class QuestionOut(BaseModel):
         return [str(item) for item in v]
 
 
-class QuestionListQuery(BaseModel):
-    pool_type: PoolType | None = None
-    difficulty: Difficulty | None = None
-    lesson_id: UUID | None = None
-    tag: str | None = None
-    import_session_id: UUID | None = None
-    status: QuestionStatus | None = None
-    related_questions: bool | None = None
-    search: str | None = None
-    offset: int = 0
-    limit: int = 50
-
-
 class PaginatedQuestionsOut(BaseModel):
     items: list[QuestionOut]
     total: int
     page: int
     page_size: int
     total_pages: int
-
-
-class QuestionBulkItem(BaseModel):
-    question: str
-    options: list[QuestionOptionIn]
-    solution: str | None = None
-    difficulty: Difficulty | None = None
-    pool_type: PoolType | None = None
-    tags: list[str] = Field(default_factory=list)
-
-
-class QuestionBulkCreate(BaseModel):
-    questions: list[QuestionBulkItem]
-    pool_type: PoolType = PoolType.PRACTICE
-    difficulty: Difficulty = Difficulty.EASY
-    lesson_id: UUID | None = None
-    tags: list[UUID] = Field(default_factory=list)
-    created_by: int | None = None
 
 
 class QuestionBulkDeleteIn(BaseModel):

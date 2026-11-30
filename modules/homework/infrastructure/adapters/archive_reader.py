@@ -8,7 +8,7 @@ import tarfile
 import tempfile
 import zipfile
 from pathlib import PurePosixPath
-from typing import Any, BinaryIO
+from typing import Any
 from urllib.parse import urlparse
 
 import fitz
@@ -165,7 +165,7 @@ class S3HomeworkArtifactReader:
     def _extract_pdf_text(content: bytes) -> str:
         try:
             with fitz.open(stream=content, filetype="pdf") as document:
-                text = "\n\n".join(page.get_text() for page in document)
+                text = "\n\n".join(str(page.get_text()) for page in document)
         except Exception as exc:
             raise InvalidArtifactError("Không thể đọc PDF đề bài") from exc
         if not text.strip():
@@ -411,7 +411,7 @@ def _ensure_entry_count(count: int) -> None:
         )
 
 
-def _read_limited(stream: BinaryIO) -> bytes:
+def _read_limited(stream: Any) -> bytes:
     limit = homework_settings.homework_grading_max_source_bytes
     chunks: list[bytes] = []
     total = 0

@@ -74,7 +74,7 @@ class MinioArtifactStore(IArtifactStore):
         self, source_path: str, key: str, content_type: str | None = None
     ) -> str:
         extra_args = {"ContentType": content_type} if content_type else None
-        upload_kwargs = {
+        upload_kwargs: dict[str, object] = {
             "Filename": source_path,
             "Bucket": self._bucket_name,
             "Key": key,

@@ -64,7 +64,7 @@ class QuestionEntity:
     options: list[QuestionOptionEntity]
     solution: str | None
     lesson_id: UUID | None
-    tags: list[str]
+    tags: list[UUID] | list[str]
     created_by: int
     created_at: datetime
     embedding: list[float] | None = None

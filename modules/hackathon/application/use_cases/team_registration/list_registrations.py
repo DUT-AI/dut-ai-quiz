@@ -58,7 +58,7 @@ class ListRegistrationsUseCase:
                         code=t.code,
                         leader_id=t.leader_id,
                         member_ids=t.member_ids,
-                        members=team_members,
+                        members=[m for m in team_members if m is not None],
                         created_at=t.created_at,
                     )
 

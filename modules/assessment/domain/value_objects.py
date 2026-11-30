@@ -80,7 +80,7 @@ class ShuffledSnapshot:
                     question_id=qid_str,
                     content=q.content,
                     options=shuffled_opts,
-                    tags=q.tags,
+                    tags=[str(t) for t in q.tags],
                 )
             )
         return out

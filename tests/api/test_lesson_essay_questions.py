@@ -5,11 +5,9 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from apps.api.schemas.lessons import (
-    LessonDetailOut,
-    LessonEssayQuestionCreate,
-)
+from apps.api.schemas.lessons import LessonDetailOut
 from core.exceptions import NotFoundException
+from modules.learning.application.dtos import LessonEssayQuestionCreateDTO
 from modules.learning.application.use_cases import (
     GetLessonBySlugUseCase,
     GetLessonDetailUseCase,
@@ -178,13 +176,13 @@ async def test_sync_lesson_essay_questions_creates_updates_and_normalizes_order(
     )
 
     payload = [
-        LessonEssayQuestionCreate(
+        LessonEssayQuestionCreateDTO(
             id=existing_id,
             question_md="  Câu hỏi đã sửa  ",
             answer_md="  Đáp án đã sửa  ",
             order=99,
         ),
-        LessonEssayQuestionCreate(
+        LessonEssayQuestionCreateDTO(
             question_md="Câu hỏi mới",
             answer_md="```python\nprint('ok')\n```",
             order=5,
@@ -249,7 +247,7 @@ def test_essay_question_schema_rejects_blank_or_whitespace_markdown(
     question_md: str, answer_md: str
 ):
     with pytest.raises(ValidationError):
-        LessonEssayQuestionCreate(question_md=question_md, answer_md=answer_md)
+        LessonEssayQuestionCreateDTO(question_md=question_md, answer_md=answer_md)
 
 
 def test_essay_question_model_has_on_delete_cascade_fk():

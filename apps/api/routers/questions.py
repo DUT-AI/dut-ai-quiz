@@ -10,14 +10,10 @@ from apps.api.schemas.questions import (
     PaginatedQuestionsOut,
     QuestionAnswerIn,
     QuestionAnswerOut,
-    QuestionBulkCreate,
     QuestionBulkDeleteIn,
     QuestionBulkDeleteOut,
-    QuestionCreate,
-    QuestionListQuery,
     QuestionOut,
     QuestionToStudent,
-    QuestionUpdate,
     RelatedQuestionOut,
     RelatedQuestionsIn,
 )
@@ -25,6 +21,12 @@ from core.ai.interface import EmbeddingServiceError
 from core.config import ai_settings
 from core.security.auth_types import SystemPermission
 from modules.learning.application.use_cases import GetRelatedLessonsUseCase
+from modules.question_bank.application.dtos import (
+    QuestionBulkCreateDTO,
+    QuestionCreateDTO,
+    QuestionListQueryDTO,
+    QuestionUpdateDTO,
+)
 from modules.question_bank.application.use_cases import (
     AiRegenerateSolutionUseCase,
     AnswerQuestionUseCase,
@@ -93,7 +95,7 @@ async def list_questions_route(
     elif status is None:
         status = QuestionStatus.PUBLIC
 
-    q = QuestionListQuery(
+    q = QuestionListQueryDTO(
         pool_type=pool_type,
         difficulty=difficulty,
         lesson_id=lesson_id,
@@ -131,7 +133,7 @@ async def list_questions_route(
 @inject
 async def create_question_route(
     user: EducatorUser,
-    body: QuestionCreate,
+    body: QuestionCreateDTO,
     use_case: FromDishka[CreateQuestionUseCase],
 ):
     body.created_by = user.id
@@ -184,7 +186,7 @@ async def get_question_route(
 async def update_question_route(
     user: EducatorUser,
     question_id: UUID,
-    body: QuestionUpdate,
+    body: QuestionUpdateDTO,
     use_case: FromDishka[UpdateQuestionUseCase],
 ):
     q = await use_case.execute(question_id, body)
@@ -210,7 +212,7 @@ async def delete_question_route(
 @inject
 async def bulk_create_questions_route(
     user: EducatorUser,
-    body: QuestionBulkCreate,
+    body: QuestionBulkCreateDTO,
     use_case: FromDishka[BulkCreateQuestionsUseCase],
 ):
     body.created_by = user.id

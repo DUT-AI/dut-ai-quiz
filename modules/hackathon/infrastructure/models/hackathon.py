@@ -15,6 +15,7 @@ from modules.hackathon.domain.entities import (
     HackathonTaskEntity,
     HackathonTeamEntity,
     MetricType,
+    ParticipationMode,
     RegistrationStatus,
     SubmissionStatus,
 )
@@ -49,7 +50,7 @@ class Hackathon(Base):
             rules=self.rules,
             start_time=self.start_time,
             end_time=self.end_time,
-            participation_mode=self.participation_mode,
+            participation_mode=ParticipationMode(self.participation_mode),
             max_team_members=self.max_team_members,
             created_by=self.created_by,
             created_at=self.created_at,

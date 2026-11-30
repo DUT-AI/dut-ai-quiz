@@ -140,7 +140,7 @@ async def test_get_lesson_detail_includes_videos():
 
 @pytest.mark.asyncio
 async def test_sync_lesson_videos_use_case():
-    from apps.api.schemas.lessons import LessonVideoCreate
+    from modules.learning.application.dtos import LessonVideoCreateDTO
     from modules.learning.application.use_cases import (
         SyncLessonVideosUseCase,
     )
@@ -164,13 +164,13 @@ async def test_sync_lesson_videos_use_case():
     use_case = SyncLessonVideosUseCase(lesson_repo=lesson_repo, video_repo=video_repo)
 
     items = [
-        LessonVideoCreate(
+        LessonVideoCreateDTO(
             title="Video 1",
             url="https://www.youtube.com/watch?v=Zf-VMEgCxGE&t=3179s",
             description="Phần 1",
             order=0,
         ),
-        LessonVideoCreate(
+        LessonVideoCreateDTO(
             title="Video 2",
             url="https://youtu.be/12345678901?t=15",
             order=1,
@@ -205,7 +205,7 @@ async def test_sync_lesson_videos_not_found():
 
 @pytest.mark.asyncio
 async def test_sync_lesson_videos_invalid_url():
-    from apps.api.schemas.lessons import LessonVideoCreate
+    from modules.learning.application.dtos import LessonVideoCreateDTO
     from modules.learning.application.use_cases import (
         SyncLessonVideosUseCase,
     )
@@ -227,7 +227,7 @@ async def test_sync_lesson_videos_invalid_url():
     use_case = SyncLessonVideosUseCase(lesson_repo=lesson_repo, video_repo=video_repo)
 
     items = [
-        LessonVideoCreate(
+        LessonVideoCreateDTO(
             title="Video không hợp lệ",
             url="https://not-youtube.com/video123",
         )

@@ -2,12 +2,11 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, HTTPException, Query
 
 from apps.api.deps import CurrentUser, EducatorUser
-from apps.api.schemas.modules import (
-    ModuleCreate,
-    ModuleDetailOut,
-    ModuleOut,
-    ModuleReorder,
-    ModuleUpdate,
+from apps.api.schemas.modules import ModuleDetailOut, ModuleOut
+from modules.learning.application.dtos import (
+    ModuleCreateDTO,
+    ModuleReorderDTO,
+    ModuleUpdateDTO,
 )
 from modules.learning.application.use_cases import (
     CreateModuleUseCase,
@@ -53,7 +52,7 @@ async def list_modules(
 @inject
 async def create_module(
     user: EducatorUser,
-    body: ModuleCreate,
+    body: ModuleCreateDTO,
     use_case: FromDishka[CreateModuleUseCase],
 ):
     """Create a new module. Educator or Admin only."""
@@ -64,7 +63,7 @@ async def create_module(
 @inject
 async def reorder_modules(
     user: EducatorUser,
-    body: ModuleReorder,
+    body: ModuleReorderDTO,
     use_case: FromDishka[ReorderModulesUseCase],
 ):
     """Reorder modules in the system. Educator or Admin only."""
@@ -77,7 +76,7 @@ async def reorder_modules(
 async def update_module(
     user: EducatorUser,
     module_id: str,
-    body: ModuleUpdate,
+    body: ModuleUpdateDTO,
     use_case: FromDishka[UpdateModuleUseCase],
 ):
     """Update an existing module. Educator or Admin only."""

@@ -23,3 +23,7 @@ class IS3Client(Protocol):
     ) -> str:
         """Generate a short-lived URL for downloading a private object."""
         ...
+
+    def delete_object(self, bucket: str, key: str) -> None:
+        """Delete an object from a specific S3 bucket and key."""
+        ...

@@ -4,12 +4,6 @@ from uuid import UUID
 from pydantic import BaseModel
 
 
-class TagCreate(BaseModel):
-    """Schema for creating a tag."""
-
-    name: str
-
-
 class TagOut(BaseModel):
     """Schema for returning a tag."""
 

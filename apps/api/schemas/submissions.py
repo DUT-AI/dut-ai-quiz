@@ -29,17 +29,5 @@ class PresignSubmitIn(BaseModel):
     model_filename: str | None = None
 
 
-class PresignURLInfo(BaseModel):
-    upload_url: str
-    s3_key: str
-    download_url: str
-
-
-class PresignSubmitOut(BaseModel):
-    submission_id: UUID
-    script: PresignURLInfo
-    model: PresignURLInfo | None = None
-
-
 class SubmitTaskIn(BaseModel):
     submission_id: UUID
