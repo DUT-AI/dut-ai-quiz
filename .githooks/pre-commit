@@ -104,7 +104,7 @@ if [ -n "$STAGED_PYTHON" ]; then
     fi
 
     # 2d. Pyright Static Type Check
-    if [ -n "$PYRIGHT_CMD" ] && [ -x "$(echo "$PYRIGHT_CMD" | awk '{print $1}')" ] || command -v "$(echo "$PYRIGHT_CMD" | awk '{print $1}')" >/dev/null 2>&1; then
+    if [ -n "$PYRIGHT_CMD" ] && { [ -x "${PYRIGHT_CMD%% *}" ] || command -v "${PYRIGHT_CMD%% *}" >/dev/null 2>&1; }; then
         echo -e "  - Đang chạy static typecheck: ${CYAN}$PYRIGHT_CMD core modules apps${NC}..."
         if ! $PYRIGHT_CMD core modules apps; then
             echo -e "${RED}✗ Lỗi Pyright static typecheck!${NC}"
@@ -115,7 +115,7 @@ if [ -n "$STAGED_PYTHON" ]; then
     fi
 
     # 2e. Pytest Suite
-    if [ -n "$PYTEST_CMD" ] && [ -x "$(echo "$PYTEST_CMD" | awk '{print $1}')" ] || command -v "$(echo "$PYTEST_CMD" | awk '{print $1}')" >/dev/null 2>&1; then
+    if [ -n "$PYTEST_CMD" ] && { [ -x "${PYTEST_CMD%% *}" ] || command -v "${PYTEST_CMD%% *}" >/dev/null 2>&1; }; then
         echo -e "  - Đang chạy test suite: ${CYAN}$PYTEST_CMD tests/ -q${NC}..."
         if ! $PYTEST_CMD tests/ -q; then
             echo -e "${RED}✗ Có test case thất bại trong pytest!${NC}"
