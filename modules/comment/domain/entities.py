@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
@@ -22,7 +22,7 @@ class CommentEntity:
     content: str
     target_id: UUID | None = None
     parent_id: UUID | None = None
-    image_urls: list[str] | None = None
+    image_urls: list[str] = field(default_factory=list)
     like_count: int = 0
     dislike_count: int = 0
     created_at: datetime | None = None
@@ -34,13 +34,7 @@ class CommentEntity:
     user_avatar: str | None = None
 
     # For tree structure in responses
-    replies: list["CommentEntity"] | None = None
-
-    def __post_init__(self):
-        if self.image_urls is None:
-            self.image_urls = []
-        if self.replies is None:
-            self.replies = []
+    replies: list["CommentEntity"] = field(default_factory=list)
 
 
 @dataclass

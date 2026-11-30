@@ -4,7 +4,8 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter
 
 from apps.api.deps import CurrentUser, EducatorUser
-from apps.api.schemas.tags import TagCreate, TagOut
+from apps.api.schemas.tags import TagOut
+from modules.question_bank.application.dtos import TagCreateDTO
 from modules.question_bank.application.use_cases import (
     CreateTagUseCase,
     DeleteTagUseCase,
@@ -28,7 +29,7 @@ async def list_tags_route(
 @inject
 async def create_tag_route(
     user: EducatorUser,
-    body: TagCreate,
+    body: TagCreateDTO,
     use_case: FromDishka[CreateTagUseCase],
 ):
     """Create a new tag. Educator or Admin only."""

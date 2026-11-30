@@ -85,7 +85,9 @@ class DockerSandbox(ISandbox):
         except ContainerError as e:
             result["error"] = f"Container error: {str(e)}"
             result["logs"] = (
-                e.stderr.decode("utf-8", errors="replace") if e.stderr else ""
+                e.stderr.decode("utf-8", errors="replace")
+                if isinstance(e.stderr, bytes)
+                else (e.stderr or "")
             )
         except APIError as e:
             result["error"] = f"Docker API error: {str(e)}"
@@ -132,7 +134,9 @@ class DockerSandbox(ISandbox):
         return kwargs
 
     def _remove_existing_container(self, submission_id: str) -> None:
-        filters = {"label": f"dut-ai-quiz.submission_id={submission_id}"}
+        filters: dict[str, str | list[str] | bool] = {
+            "label": f"dut-ai-quiz.submission_id={submission_id}"
+        }
         for container in self.client.containers.list(all=True, filters=filters):
             try:
                 container.remove(force=True)

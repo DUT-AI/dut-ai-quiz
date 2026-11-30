@@ -52,6 +52,7 @@ class EvaluateHomeworkSubmissionUseCase:
         attempt = await self._repository.claim_submission(submission_id)
         if attempt is None:
             return None
+        homework = None
         try:
             homework = await self._repository.get_homework(submission.homework_id)
             if homework is None:
@@ -109,7 +110,7 @@ class EvaluateHomeworkSubmissionUseCase:
                 final=final_failure,
                 retryable=should_retry,
             )
-            if final_failure and "homework" in locals() and homework:
+            if final_failure and homework is not None:
                 await self._notifier.notify_failed(
                     submission, homework, "Worker grading timeout hoặc bị dừng"
                 )
@@ -136,7 +137,7 @@ class EvaluateHomeworkSubmissionUseCase:
             )
             if not saved:
                 return None
-            if final_failure and "homework" in locals() and homework:
+            if final_failure and homework is not None:
                 await self._notifier.notify_failed(submission, homework, str(failure))
             if should_retry:
                 raise RetryGradingRequested(

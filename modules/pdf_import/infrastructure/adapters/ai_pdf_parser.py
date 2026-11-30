@@ -3,6 +3,7 @@ import os
 import re
 import tempfile
 import time
+from typing import Any
 
 import opendataloader_pdf
 from google import genai
@@ -111,7 +112,7 @@ class AIPdfParserStrategy(IPdfParserStrategy):
                 f"\n\nText:\n{markdown_text}"
             )
 
-            gemini_contents = [prompt] + gemini_images
+            gemini_contents: list[Any] = [prompt, *gemini_images]
             model_name = "gemma-4-31b-it"
 
             response = client.models.generate_content(

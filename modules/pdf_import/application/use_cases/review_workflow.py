@@ -167,8 +167,8 @@ class RejectQuestionUseCase:
             try:
                 key = self._extract_s3_key(url)
                 if key:
-                    self._s3._client.delete_object(
-                        Bucket=pdf_settings.pdf_upload_bucket, Key=key
+                    self._s3.delete_object(
+                        bucket=pdf_settings.pdf_upload_bucket, key=key
                     )
                     logger.info(f"Deleted MinIO object: {key}")
             except Exception as exc:

@@ -1,38 +1,13 @@
 from datetime import datetime
-from enum import StrEnum
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel
 
 from apps.api.schemas.questions import QuestionOut
-
-
-class LessonDeleteAction(StrEnum):
-    REASSIGN = "reassign"
-    UNASSIGN = "unassign"
-    DELETE = "delete"
-
-
-class LessonCreate(BaseModel):
-    """Schema for creating a lesson."""
-
-    name: str
-    description: str = ""
-    content_md: str | None = None
-    order: int = 0
-    slug: str | None = None
-    module_id: UUID | None = None
-
-
-class LessonUpdate(BaseModel):
-    """Schema for updating a lesson."""
-
-    name: str | None = None
-    description: str | None = None
-    content_md: str | None = None
-    order: int | None = None
-    slug: str | None = None
-    module_id: UUID | None = None
+from modules.learning.application.dtos import (
+    LessonEssayQuestionCreateDTO,
+    LessonVideoCreateDTO,
+)
 
 
 class LessonOut(BaseModel):
@@ -59,22 +34,6 @@ class LessonDetailOut(LessonOut):
     essay_questions: list["LessonEssayQuestionOut"] = []
 
 
-class LessonEssayQuestionCreate(BaseModel):
-    """Schema for creating or updating a Markdown essay question for a lesson."""
-
-    id: UUID | None = None
-    question_md: str
-    answer_md: str
-    order: int = Field(default=0, ge=0)
-
-    @field_validator("question_md", "answer_md")
-    @classmethod
-    def must_not_be_blank(cls, value: str) -> str:
-        if not value or not value.strip():
-            raise ValueError("Markdown content must not be empty or whitespace-only")
-        return value.strip()
-
-
 class LessonEssayQuestionOut(BaseModel):
     """Schema for essay reflection question output data."""
 
@@ -92,14 +51,7 @@ class LessonEssayQuestionOut(BaseModel):
 class LessonEssayQuestionBatchSync(BaseModel):
     """Schema for atomically syncing all essay questions of a lesson."""
 
-    essay_questions: list[LessonEssayQuestionCreate] = []
-
-
-class LessonVideoCreate(BaseModel):
-    title: str
-    url: str
-    description: str = ""
-    order: int = 0
+    essay_questions: list[LessonEssayQuestionCreateDTO] = []
 
 
 class LessonVideoUpdate(BaseModel):
@@ -125,17 +77,7 @@ class LessonVideoOut(BaseModel):
 
 
 class LessonVideoBatchSync(BaseModel):
-    videos: list[LessonVideoCreate] = []
-
-
-class LessonReorderItem(BaseModel):
-    id: UUID
-    order: int
-    module_id: UUID | None = None
-
-
-class LessonReorder(BaseModel):
-    items: list[LessonReorderItem]
+    videos: list[LessonVideoCreateDTO] = []
 
 
 class RelatedLessonOut(BaseModel):

@@ -1,13 +1,14 @@
 from datetime import datetime
-from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, field_validator
 
-from modules.hackathon.domain.entities import MetricType, RegistrationStatus
+from modules.hackathon.domain.entities import (
+    MetricType,
+    ParticipationMode,
+    RegistrationStatus,
+)
 from modules.identity.application.dtos import UserOut
-
-ParticipationMode = Literal["individual", "team", "both"]
 
 
 class HackathonCreate(BaseModel):
@@ -16,7 +17,7 @@ class HackathonCreate(BaseModel):
     rules: str = ""
     start_time: datetime | None = None
     end_time: datetime | None = None
-    participation_mode: ParticipationMode = "both"
+    participation_mode: ParticipationMode = ParticipationMode.BOTH
     max_team_members: int = 5
 
 

@@ -36,9 +36,7 @@ from modules.homework.infrastructure.repositories.homeworks import HomeworkRepos
 
 @pytest_asyncio.fixture
 async def repository(retry_policy):
-    url = make_url(
-        os.environ.get("DATABASE_URL", db_settings.database_url)
-    )
+    url = make_url(os.environ.get("DATABASE_URL", db_settings.database_url))
     schema = "codex_homework_test_" + uuid4().hex
     engine = create_async_engine(
         url, connect_args={"server_settings": {"search_path": schema}}
@@ -251,7 +249,10 @@ async def test_recovery_selects_context_only_and_preserves_status_score(
         ]
         session.add_all(others)
         await session.commit()
-    path = Path(__file__).resolve().parents[1] / "scripts/retry_context_failures.py"
+    path = (
+        Path(__file__).resolve().parents[3]
+        / "apps/worker/evaluate_homework/scripts/retry_context_failures.py"
+    )
     spec = importlib.util.spec_from_file_location("context_recovery", path)
     recovery = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(recovery)

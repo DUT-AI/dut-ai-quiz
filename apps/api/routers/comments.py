@@ -117,6 +117,6 @@ async def delete_comment(
 ) -> None:
     await use_case.execute(
         user_id=current_user.id,
-        user_role=current_user.role_name,
+        user_role="admin" if current_user.is_admin() else "user",
         comment_id=comment_id,
     )

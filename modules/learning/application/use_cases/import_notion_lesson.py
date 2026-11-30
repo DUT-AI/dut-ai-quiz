@@ -40,8 +40,8 @@ class ImportNotionLessonUseCase:
         except zipfile.BadZipFile as exc:
             raise ValueError("Invalid ZIP file") from exc
 
-        md_filename = None
-        md_content = None
+        md_filename: str | None = None
+        md_content: str | None = None
         images_data: dict[str, bytes] = {}
         image_extensions = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"}
 
@@ -69,14 +69,15 @@ class ImportNotionLessonUseCase:
 
         process_zip(z)
 
-        if not md_filename or md_content is None:
+        if not md_filename or not isinstance(md_content, str):
             raise ValueError("No markdown file (.md) found in ZIP")
+        raw_md: str = md_content
 
         lesson_name = custom_name
         if lesson_name and lesson_name.strip().lower() == "string":
             lesson_name = None
         if not lesson_name:
-            h1_match = re.search(r"^#\s+(.+)$", md_content, re.MULTILINE)
+            h1_match = re.search(r"^#\s+(.+)$", raw_md, re.MULTILINE)
             if h1_match:
                 lesson_name = h1_match.group(1).strip()
             else:
@@ -87,7 +88,7 @@ class ImportNotionLessonUseCase:
         if lesson_description and lesson_description.strip().lower() == "string":
             lesson_description = None
         if not lesson_description:
-            lines = [line.strip() for line in md_content.splitlines() if line.strip()]
+            lines = [line.strip() for line in raw_md.splitlines() if line.strip()]
             text_lines = [
                 line
                 for line in lines

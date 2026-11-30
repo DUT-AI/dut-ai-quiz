@@ -51,7 +51,7 @@ class GetRelatedLessonsUseCase:
 
         matches = await self._chunk_repo.search(
             question.embedding,
-            question.embedding_model,
+            question.embedding_model or "",
             candidate_limit=candidate_limit,
         )
         return question, matches

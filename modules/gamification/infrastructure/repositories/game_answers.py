@@ -14,8 +14,8 @@ class GameSessionAnswerRepository(IGameSessionAnswerRepository):
     def __init__(self, session: AsyncSession) -> None:
         self._s = session
 
-    async def add(self, entity: GameSessionAnswerEntity) -> GameSessionAnswerEntity:
-        model = GameSessionAnswer.from_entity(entity)
+    async def add(self, answer: GameSessionAnswerEntity) -> GameSessionAnswerEntity:
+        model = GameSessionAnswer.from_entity(answer)
         self._s.add(model)
         try:
             await self._s.flush()

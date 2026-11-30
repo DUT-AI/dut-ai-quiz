@@ -34,11 +34,13 @@ class FocusEventRepository(IFocusEventRepository):
     async def delete(self, event_id) -> bool:
         r = await self._s.execute(delete(FocusEvent).where(FocusEvent.id == event_id))
         await self._s.flush()
-        return (r.rowcount or 0) > 0
+        rowcount: int = getattr(r, "rowcount", 0) or 0
+        return rowcount > 0
 
     async def delete_for_attempt(self, attempt_id) -> int:
         r = await self._s.execute(
             delete(FocusEvent).where(FocusEvent.attempt_id == attempt_id)
         )
         await self._s.flush()
-        return r.rowcount or 0
+        rowcount: int = getattr(r, "rowcount", 0) or 0
+        return rowcount

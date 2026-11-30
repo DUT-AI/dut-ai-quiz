@@ -62,6 +62,9 @@ class MinioClient(IS3Client):
     def download_fileobj(self, bucket: str, key: str, file_obj: Any) -> None:
         self._client.download_fileobj(bucket, key, file_obj)
 
+    def delete_object(self, bucket: str, key: str) -> None:
+        self._client.delete_object(Bucket=bucket, Key=key)
+
     def get_object_url(self, bucket: str, key: str) -> str:
         encoded_key = quote(key.lstrip("/"), safe="/")
         base_url = self._public_endpoint_url or self._endpoint_url

@@ -2,8 +2,8 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from apps.api.schemas.lessons import LessonDeleteAction
 from core.utils import now_ict
+from modules.learning.application.dtos import LessonDeleteAction
 from modules.learning.application.use_cases import DeleteLessonUseCase
 from modules.learning.domain.entities import LessonEntity
 from modules.learning.domain.interfaces import ILessonRepository

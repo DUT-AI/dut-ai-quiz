@@ -44,7 +44,7 @@ class GetRegistrationStatusUseCase:
                 code=team.code,
                 leader_id=team.leader_id,
                 member_ids=team.member_ids,
-                members=members_info,
+                members=[m for m in members_info if m is not None],
                 created_at=team.created_at,
             )
 
@@ -72,7 +72,7 @@ class GetRegistrationStatusUseCase:
                             code=t.code,
                             leader_id=t.leader_id,
                             member_ids=t.member_ids,
-                            members=team_members,
+                            members=[m for m in team_members if m is not None],
                             created_at=t.created_at,
                         )
 

@@ -82,7 +82,9 @@ def find_plagiarism(
         key=lambda user_id: candidate_scores[user_id],
         default=None,
     )
-    best_score = candidate_scores.get(best_user_id, 0.0)
+    best_score = (
+        candidate_scores.get(best_user_id, 0.0) if best_user_id is not None else 0.0
+    )
     if best_score == 0.0:
         best_user_id = None
     return results, best_score, best_user_id

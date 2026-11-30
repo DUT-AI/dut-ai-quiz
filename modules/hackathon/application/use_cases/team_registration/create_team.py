@@ -112,6 +112,6 @@ class CreateTeamUseCase:
             code=saved_team.code,
             leader_id=saved_team.leader_id,
             member_ids=saved_team.member_ids,
-            members=members_info,
+            members=[m for m in members_info if m is not None],
             created_at=saved_team.created_at,
         )

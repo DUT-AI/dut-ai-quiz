@@ -162,7 +162,7 @@ class ExamEntity:
                     question_id=str(q.id),
                     content=q.content,
                     options=shuffled_opts,
-                    tags=q.tags,
+                    tags=[str(t) for t in q.tags],
                 )
             )
 

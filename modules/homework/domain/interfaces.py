@@ -2,6 +2,8 @@ from abc import ABC, abstractmethod
 from typing import Any, Protocol, TypeVar
 from uuid import UUID
 
+from pydantic import BaseModel
+
 from modules.homework.domain.entities import (
     HomeworkEntity,
     HomeworkSubmissionEntity,
@@ -16,7 +18,7 @@ from modules.homework.domain.models import (
 )
 from modules.homework.domain.retry import GradingAttempt
 
-T = TypeVar("T")
+T = TypeVar("T", bound=BaseModel)
 
 
 class IHomeworkRepository(ABC):

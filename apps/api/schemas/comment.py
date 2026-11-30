@@ -11,7 +11,7 @@ class CommentCreate(BaseModel):
     target_id: UUID | None = None
     parent_id: UUID | None = None
     content: str = Field(..., max_length=5000)
-    image_urls: list[str] | None = Field(default=[], max_items=3)
+    image_urls: list[str] = Field(default_factory=list, max_length=3)
 
 
 class CommentResponse(BaseModel):
@@ -43,12 +43,12 @@ class CommentResponse(BaseModel):
             user_avatar=entity.user_avatar,
             user_role=entity.user_role,
             content=entity.content,
-            image_urls=entity.image_urls,
+            image_urls=entity.image_urls or [],
             like_count=entity.like_count,
             dislike_count=entity.dislike_count,
-            created_at=entity.created_at,
-            updated_at=entity.updated_at,
-            replies=[cls.from_entity(r) for r in entity.replies],
+            created_at=entity.created_at or datetime.now(),
+            updated_at=entity.updated_at or datetime.now(),
+            replies=[cls.from_entity(r) for r in (entity.replies or [])],
         )
 
 

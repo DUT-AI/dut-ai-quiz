@@ -210,7 +210,8 @@ class AttemptRepository(IAttemptRepository):
         )
         res = await self._s.execute(delete(Attempt).where(Attempt.id == attempt_id))
         await self._s.flush()
-        return bool(res.rowcount and res.rowcount > 0)
+        rowcount: int = getattr(res, "rowcount", 0) or 0
+        return rowcount > 0
 
 
 class AttemptAnswerRepository(IAttemptAnswerRepository):

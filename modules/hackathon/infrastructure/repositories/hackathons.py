@@ -174,7 +174,7 @@ class HackathonTeamRepository(IHackathonTeamRepository):
         r = await self._s.execute(
             select(HackathonTeam).where(
                 HackathonTeam.hackathon_id == hackathon_id,
-                HackathonTeam.member_ids.any(user_id),
+                HackathonTeam.member_ids.any(user_id),  # type: ignore[arg-type]
             )
         )
         model = r.scalar_one_or_none()
@@ -361,7 +361,7 @@ class HackathonSubmissionRepository(IHackathonSubmissionRepository):
         elif user_id:
             stmt = stmt.where(
                 HackathonSubmission.user_id == user_id,
-                HackathonSubmission.team_id is None,
+                HackathonSubmission.team_id.is_(None),
             )
         stmt = stmt.order_by(HackathonSubmission.created_at.desc())
         r = await self._s.execute(stmt)
@@ -385,7 +385,7 @@ class HackathonSubmissionRepository(IHackathonSubmissionRepository):
         elif user_id:
             stmt = stmt.where(
                 HackathonSubmission.user_id == user_id,
-                HackathonSubmission.team_id is None,
+                HackathonSubmission.team_id.is_(None),
             )
 
         r = await self._s.execute(stmt)
@@ -411,7 +411,7 @@ class HackathonSubmissionRepository(IHackathonSubmissionRepository):
         elif user_id:
             stmt = stmt.where(
                 HackathonSubmission.user_id == user_id,
-                HackathonSubmission.team_id is None,
+                HackathonSubmission.team_id.is_(None),
             )
         stmt = stmt.order_by(HackathonSubmission.created_at.desc()).limit(1)
         r = await self._s.execute(stmt)
