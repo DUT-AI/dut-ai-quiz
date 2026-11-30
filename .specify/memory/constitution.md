@@ -1,10 +1,10 @@
 <!--
 # Sync Impact Report
-- Version change: 2.0.0 -> 2.1.0
+- Version change: 2.1.0 -> 2.2.0
 - List of modified principles:
-  - I. 3-Layer Modular Monolith & Lightweight DDD: Added boundary normalization rule (normalize/coerce types once at `from_dict`/`to_entity` boundaries instead of scattered `getattr`/`str()` casts in use cases) and API-layer role authorization rule (enforce role RBAC in `apps/api/deps.py` rather than passing `user_role` into use cases).
-  - II. Single Source of Truth API Contracts (Contract-Driven): Added Canonical Application DTOs & Thin API Schemas rule (define shared DTOs once in `modules/<domain>/application/dtos/`; reserve `apps/api/schemas/` strictly for API-specific wrappers or delivery-only schemas).
-- Added sections: None
+  - II. Single Source of Truth API Contracts (Contract-Driven): Clarified that `apps/api/schemas/` MUST NOT keep DTO alias/re-export shims (`X = XDTO`); routers and tests MUST import `*DTO` directly from `modules/<domain>/application/dtos`.
+  - IV. Test-Driven Verification & Quality Gates (NON-NEGOTIABLE): Added mandatory `uv run pyright core modules apps` static type checking gate (zero errors) alongside Ruff, Pytest, and frontend checks.
+- Added sections: None (updated Tooling Standards and Pre-Commit Verification to include `pyright`).
 - Removed sections: None
 - Follow-up TODOs: None
 -->
@@ -32,7 +32,7 @@ Backend architecture MUST strictly separate shared infrastructure, business doma
 
 ### II. Single Source of Truth API Contracts (Contract-Driven)
 All client-server interactions MUST adhere to strict, typed schemas:
-- **Canonical Application DTOs & Thin API Schemas**: Shared DTOs MUST be defined once in `modules/<domain>/application/dtos/` and imported directly by `apps/api/routers/`. `apps/api/schemas/` MUST ONLY hold API-specific wrappers/envelopes (e.g., `HomeworkListResponse`) or delivery-only schemas without duplicating application DTOs.
+- **Canonical Application DTOs & Thin API Schemas**: Shared DTOs MUST be defined once in `modules/<domain>/application/dtos/` (or `dtos.py`) and imported directly by `apps/api/routers/` and tests. `apps/api/schemas/` MUST ONLY hold API-specific wrappers/envelopes (e.g., `HomeworkListResponse`) or delivery-only schemas; keeping duplicate definitions or DTO alias/re-export shims (`X = XDTO`) in `apps/api/schemas/` is strictly prohibited.
 - Every FastAPI endpoint MUST define explicit Pydantic `response_model` and input body types. Raw untyped dictionaries or loose JSON payloads are strictly prohibited.
 - The frontend (`apps/web`) MUST generate and synchronize types directly from FastAPI's OpenAPI specification using `openapi-typescript` (`make generate-api` / `npm run generate:api`).
 - Schema definitions in `apps/web/types/api.generated.d.ts` serve as the canonical contract. Frontend features MUST consume them via the centralized `Schema<"ModelName">` utility (as established in `features/game/types.ts` and `features/attempts/types.ts`).
@@ -52,6 +52,7 @@ The frontend codebase MUST be organized by business domain features:
 ### IV. Test-Driven Verification & Quality Gates (NON-NEGOTIABLE)
 Every change to application logic, architectural boundaries, or API contracts MUST be verified:
 - **Architectural Boundary Gate**: AST boundary checks (`uv run pytest tests/test_architecture_boundaries.py`) MUST pass with zero violations (`core` isolation, `modules/*/domain` purity, zero `modules -> apps`, zero cross-app dependencies, and no monolithic `settings` shim).
+- **Backend Static Type Gate**: `uv run pyright core modules apps` (`typeCheckingMode = "basic"`) MUST pass with zero errors to catch attribute, method-override, and router-to-DTO signature mismatches before runtime.
 - **Backend Suites**: Unified Pytest suites (`uv run pytest tests/`) MUST cover `tests/core/`, isolated `tests/modules/`, API routes (`tests/api/`), and worker logic (`tests/workers/`).
 - **Frontend**: TypeScript type checking (`make type-check`) and linting (`npm run lint`) MUST pass with zero errors.
 - **Pre-commit Gate**: Automated checks (`make check` / `.githooks/pre-commit`) MUST verify Ruff linting/formatting across `core modules apps tests`, ESLint/TypeScript integrity, and tests before any commit is accepted.
@@ -72,7 +73,7 @@ The project MUST strictly adhere to the standardized tooling stack:
 - **Monorepo Packaging**: Unified root `pyproject.toml` and `uv.lock` (`uv sync --all-extras --group dev` locally) with per-runtime optional extras (`api`, `worker-evaluate-homework`, `worker-hackathon`, `worker-lesson-index`, `worker-pdf-import`) so Docker containers install only their required dependencies and copy only `core/`, `modules/`, and their target `apps/<service>/`.
 - **Backend Stack**: Python `3.12` (`>=3.11, <3.13`), `uv`, FastAPI, Dishka (dependency injection), SQLAlchemy 2.0 (async) + `pgvector`, PostgreSQL, Redis + ARQ workers, and root Alembic (`alembic.ini` + `migrations/`) importing all ORM models from `modules.*.infrastructure.models`.
 - **Frontend Stack**: Next.js 14 (App Router), React 18, TypeScript 5, Tailwind CSS, TanStack Query v5 for server state.
-- **Tooling Standards**: `ruff` for Python formatting and linting across `core`, `modules`, `apps`, `tests`, `migrations`, `scripts`; ESLint & TypeScript (`tsc --noEmit`) for `apps/web`.
+- **Tooling Standards**: `ruff` for Python formatting and linting across `core`, `modules`, `apps`, `tests`, `migrations`, `scripts`; `pyright` (`typeCheckingMode = "basic"`) for backend static type checking across `core`, `modules`, `apps`; ESLint & TypeScript (`tsc --noEmit`) for `apps/web`.
 
 ## Development Workflow & Quality Gates
 
@@ -80,7 +81,7 @@ Development MUST follow a disciplined lifecycle:
 1. **API Changes**: When modifying backend endpoints or schemas, ensure explicit `response_model` is defined in `apps/api/routers/` & `apps/api/schemas/`, then run `make generate-api` to synchronize frontend contract types.
 2. **Database Changes**: Place ORM models in `modules/<domain>/infrastructure/models/` registered in `migrations/env.py`, then generate revisions from repo root via `make alembic-revision MSG="description"` and apply via `make migrate`.
 3. **Pre-Commit Verification**: Run the full verification suite before committing:
-   - Python linting & formatting (`uv run ruff check core modules apps tests` and `uv run ruff format --check core modules apps tests`).
+   - Python linting, formatting & static type checking (`uv run ruff check core modules apps tests`, `uv run ruff format --check core modules apps tests`, and `uv run pyright core modules apps`).
    - Architecture & regression tests (`uv run pytest tests/`).
    - Frontend linting & type verification (`make lint` and `make type-check`).
 4. **Code Reviews**: Code changes MUST pass all AST architectural boundary tests and satisfy all core principles without introducing untested legacy backward-compatibility shims.
@@ -96,4 +97,4 @@ This Constitution is the supreme development policy for the `dut-ai-quiz` projec
   - **PATCH** (e.g., 2.0.1): Clarifications, wording corrections, or minor adjustments.
 - **Compliance**: All pull requests, architecture decisions, and code reviews MUST verify compliance with this Constitution.
 
-**Version**: 2.1.0 | **Ratified**: 2026-10-25 | **Last Amended**: 2026-12-01
+**Version**: 2.2.0 | **Ratified**: 2026-10-25 | **Last Amended**: 2026-12-01

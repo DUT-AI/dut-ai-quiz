@@ -33,3 +33,17 @@ repos:
         language: system
         files: ^apps/web/
         pass_filenames: false
+
+      - id: pyright
+        name: Pyright Type Check (core, modules, apps)
+        entry: bash -c "if command -v uv >/dev/null 2>&1; then uv run pyright core modules apps; else .venv/bin/pyright core modules apps; fi"
+        language: system
+        files: ^(core|modules|apps/api|apps/worker)/.*\.py$
+        pass_filenames: false
+
+      - id: pytest
+        name: Pytest Suite (tests/)
+        entry: bash -c "if command -v uv >/dev/null 2>&1; then uv run pytest tests/ -q; else .venv/bin/pytest tests/ -q; fi"
+        language: system
+        files: ^(core|modules|apps/api|apps/worker|tests)/.*\.py$
+        pass_filenames: false
