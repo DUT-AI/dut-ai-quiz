@@ -1,1 +1,0 @@
-"""Lesson indexing worker package."""

@@ -1,0 +1,98 @@
+from loguru import logger
+
+from core.config import homework_settings
+from core.storage import IS3Client
+from core.utils import now_ict
+from modules.homework.application.dtos.homework import (
+    HomeworkSubmissionOutDTO,
+    SubmitHomeworkDTO,
+)
+from modules.homework.domain.entities import (
+    HomeworkSubmissionEntity,
+    HomeworkSubmissionStatus,
+)
+from modules.homework.domain.interfaces import (
+    IHomeworkEvaluationQueue,
+    IHomeworkRepository,
+)
+from modules.learning.domain.interfaces import ILessonRepository
+
+from ._shared import (
+    HOMEWORK_SUBMISSION_SUFFIXES,
+    get_homework_or_raise,
+    upload_homework_file,
+)
+
+
+class SubmitHomeworkUseCase:
+    def __init__(
+        self,
+        repository: IHomeworkRepository,
+        storage: IS3Client,
+        queue: IHomeworkEvaluationQueue,
+        lesson_repo: ILessonRepository | None = None,
+    ) -> None:
+        self._repository = repository
+        self._storage = storage
+        self._queue = queue
+        self._lesson_repo = lesson_repo
+
+    async def execute(
+        self,
+        payload: SubmitHomeworkDTO,
+    ) -> HomeworkSubmissionOutDTO:
+        await get_homework_or_raise(
+            self._repository,
+            payload.homework_id,
+        )
+        if payload.object_key:
+            key = payload.object_key.strip()
+            expected_prefix = (
+                f"homeworks/{payload.homework_id}/submissions/{payload.user_id}/"
+            )
+            if not key.startswith(expected_prefix):
+                raise ValueError("Khóa tệp nộp bài không hợp lệ")
+            if not any(
+                key.casefold().endswith(suffix)
+                for suffix in HOMEWORK_SUBMISSION_SUFFIXES
+            ):
+                raise ValueError("Định dạng file nộp bài không được hỗ trợ")
+            original_filename = payload.original_filename or key.split("/")[-1]
+        elif payload.file:
+            key = await upload_homework_file(
+                self._storage,
+                payload.file,
+                prefix=(
+                    f"homeworks/{payload.homework_id}/submissions/{payload.user_id}"
+                ),
+                allowed_suffixes=HOMEWORK_SUBMISSION_SUFFIXES,
+            )
+            if key is None:
+                raise ValueError("Submission file is required")
+            original_filename = payload.file.filename
+        else:
+            raise ValueError("Submission file or object key is required")
+
+        submitted_at = now_ict()
+        submission = await self._repository.create_submission(
+            HomeworkSubmissionEntity(
+                homework_id=payload.homework_id,
+                user_id=payload.user_id,
+                object_key=key,
+                original_filename=original_filename,
+                submitted_at=submitted_at,
+                is_late=False,
+                attempt_number=0,
+                status=(
+                    HomeworkSubmissionStatus.GRADING
+                    if homework_settings.homework_grading_enabled
+                    else HomeworkSubmissionStatus.UPLOADED
+                ),
+            )
+        )
+        try:
+            await self._queue.enqueue_evaluation(submission.id)
+        except Exception as e:
+            logger.warning(f"Error enqueuing homework evaluation: {e}")
+
+        return HomeworkSubmissionOutDTO.from_entity(submission)

@@ -1,2 +1,2 @@
 python-interpreter-path = ".venv/bin/python"
-search-path = ["apps/api"]
+search-path = [".", "core", "modules", "apps", "tests"]

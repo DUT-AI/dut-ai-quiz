@@ -1,10 +1,10 @@
 <!--
 # Sync Impact Report
-- Version change: 1.0.0 → 1.1.0
+- Version change: 1.1.0 -> 2.0.0
 - List of modified principles:
-  - II. Single Source of Truth API Contracts (Contract-Driven): Added mandatory explicit `response_model` requirement on all FastAPI routes, ban on manual duplicate Zod schemas in favor of direct `Schema<"Model">` consumption from `@/types/api`, ban on defensive union types (e.g. `z.union([z.boolean(), z.string(), z.number()])`), and canonical `id` entity identification banishing dual `id`/`question_id` aliasing.
-  - V. Authority & State Separation: Added explicit timing authority and grace periods policy (10s patch cutoff, 60s submit grace), along with in-memory calculation principle for derived metrics (`correct_count`, `total_questions`) to avoid unnecessary DB schema migrations.
-- Added sections: None
+  - I. Lightweight Domain-Driven Design (Lightweight DDD) -> I. 3-Layer Modular Monolith & Lightweight DDD: Redefined backend governance from a single `apps/api` package to the strict 3-layer separation across `core/`, `modules/<domain>/`, and `apps/{api,worker/*}`, enforcing framework-pure domain layers, strict scoped configuration (forbidding any monolithic `settings` compatibility shim), lazy worker factories (`di_worker.py`), and zero cross-delivery dependencies enforced by AST boundary tests.
+  - IV. Test-Driven Verification & Quality Gates (NON-NEGOTIABLE): Updated test and lint commands to the unified root suite (`uv run pytest tests/`, including `tests/test_architecture_boundaries.py`, `tests/core/`, `tests/modules/`) and root Ruff targets (`core modules apps tests`).
+- Added sections: None (updated Technology Standards & Monorepo Tooling and Development Workflow & Quality Gates to reflect unified root `pyproject.toml` extras, root `migrations/`, and slim per-service Docker builds).
 - Removed sections: None
 - Follow-up TODOs: None
 -->
@@ -13,13 +13,21 @@
 
 ## Core Principles
 
-### I. Lightweight Domain-Driven Design (Lightweight DDD)
-The backend (`apps/api`) MUST strictly separate concerns across architectural layers:
-- `presentation/`: FastAPI routers, Pydantic schemas, and dependency injection (`dishka`). Every route MUST declare explicit `response_model` types. No direct database queries or raw SQL.
-- `application/use_cases/`: Granular use case interactors (`execute(...)`) coordinating application flow.
-- `application/services/`: Pure business logic (e.g. scoring, question shuffling, item application).
-- `infrastructure/`: Persistence (SQLModel, repositories), external auth integration, and third-party APIs.
-- *Rationale*: Keeps domain business rules decoupled from database implementations and HTTP transport, enabling fast unit testing and safe refactoring.
+### I. 3-Layer Modular Monolith & Lightweight DDD
+Backend architecture MUST strictly separate shared infrastructure, business domains, and delivery entrypoints across three isolated top-level packages (`core/`, `modules/`, `apps/`):
+- **`core/` (Domain-Agnostic Shared Infrastructure)**: Houses cross-cutting technical primitives (`config/`, `database/`, `security/`, `storage/`, `cache/`, `events/`, `exceptions/`, `http/`, `ai/`, `utils/`). `core/` MUST NEVER import from `modules/` or `apps/`.
+- **Strict Scoped Configuration (No Compatibility Shims)**: `core/config/` MUST expose domain-scoped settings singletons (`app_settings`, `db_settings`, `redis_settings`, `s3_settings`, `auth_settings`, `manage_settings`, `ai_settings`, `homework_settings`, `sandbox_settings`, `queue_settings`, `pdf_settings`). Re-introducing a monolithic `settings` shim or importing `app.config` is strictly prohibited.
+- **`modules/<domain>/` (Self-Contained Business Domains)**: All domain logic lives in cohesive modules (`identity`, `learning`, `question_bank`, `pdf_import`, `homework`, `hackathon`, `assessment`, `gamification`, `comment`, `media`), each structured as:
+  - `domain/`: Entities, value objects, domain services, domain events, domain exceptions, and repository/adapter interfaces (`Protocol`/`ABC`). `domain/` MUST stay framework-pure (MUST NOT import `fastapi`, `starlette`, `sqlalchemy`, `arq`, `uvicorn`, `dishka`, `boto3`, `botocore`, `redis`, `google.genai`, `docker`, or its own `infrastructure/`).
+  - `application/`: Use case interactors (`execute(...)`), pure application services, event handlers, and DTOs.
+  - `infrastructure/`: SQLAlchemy ORM models, repository implementations, queue/cache/storage/LLM/sandbox adapters.
+  - `di.py` (and `di_worker.py` where workers pull heavy dependencies): Dishka `Provider` classes for API composition and lazy worker factories so `apps/api` never loads worker-only libraries (`docker`, `py7zr`, `rarfile`, `paddleocr`, etc.).
+  - `modules/` MUST NEVER import `apps/`, `fastapi`, or legacy `worker_*` packages; `arq` imports inside `modules/` are permitted only inside `infrastructure/`. Cross-module coupling MUST remain acyclic, using domain protocols or `sqlalchemy.table(...)` rather than cross-domain ORM model coupling.
+- **`apps/` (Thin Delivery Layer)**:
+  - `apps/api`: Thin FastAPI HTTP shell (`main.py`, `di.py`, `deps.py`, `abac.py`, `exceptions.py`, `routers/`, `schemas/`). Every route MUST declare explicit `response_model` types; raw SQL or direct database queries in routers are prohibited.
+  - `apps/worker/<name>`: Thin ARQ worker entrypoints (`evaluate_homework`, `hackathon`, `lesson_index`, `pdf_import` exporting `arq_tasks.WorkerSettings`).
+  - Delivery apps depend ONLY on `core/` and `modules/`, with ZERO cross-dependencies between `apps/api` and `apps/worker/*` or between sibling workers.
+- *Rationale*: Keeps domain rules testable without FastAPI or ARQ, enables slim independent container builds per runtime, and guarantees acyclic dependencies verified mechanically by AST checks.
 
 ### II. Single Source of Truth API Contracts (Contract-Driven)
 All client-server interactions MUST adhere to strict, typed schemas:
@@ -40,11 +48,12 @@ The frontend codebase MUST be organized by business domain features:
 - *Rationale*: Prevents spaghetti dependencies, eliminates cross-feature import tangles, and maximizes maintainability and component reusability.
 
 ### IV. Test-Driven Verification & Quality Gates (NON-NEGOTIABLE)
-Every change to application logic or API contracts MUST be verified:
-- Backend: Pytest suites (`uv run pytest`) MUST cover use cases, domain state transitions, scoring logic, and edge cases.
-- Frontend: TypeScript type checking (`npm run type-check`) and linting (`npm run lint`) MUST pass with zero errors.
-- Pre-commit verification (`make check` / `make api-lint` + `make type-check`) MUST verify formatting, linting, type integrity, and unit tests before any commit is accepted into git history.
-- *Rationale*: Guarantees regressions are caught immediately at the developer workstation before reaching staging or production.
+Every change to application logic, architectural boundaries, or API contracts MUST be verified:
+- **Architectural Boundary Gate**: AST boundary checks (`uv run pytest tests/test_architecture_boundaries.py`) MUST pass with zero violations (`core` isolation, `modules/*/domain` purity, zero `modules -> apps`, zero cross-app dependencies, and no monolithic `settings` shim).
+- **Backend Suites**: Unified Pytest suites (`uv run pytest tests/`) MUST cover `tests/core/`, isolated `tests/modules/`, API routes (`tests/api/`), and worker logic (`tests/workers/`).
+- **Frontend**: TypeScript type checking (`make type-check`) and linting (`npm run lint`) MUST pass with zero errors.
+- **Pre-commit Gate**: Automated checks (`make check` / `.githooks/pre-commit`) MUST verify Ruff linting/formatting across `core modules apps tests`, ESLint/TypeScript integrity, and tests before any commit is accepted.
+- *Rationale*: Guarantees architectural decay and functional regressions are caught automatically at the developer workstation before reaching staging or production.
 
 ### V. Authority, Timing & In-Memory Computation Separation
 State, timing authority, and persistence MUST have a single, unambiguous owner:
@@ -58,21 +67,21 @@ State, timing authority, and persistence MUST have a single, unambiguous owner:
 ## Technology Standards & Monorepo Tooling
 
 The project MUST strictly adhere to the standardized tooling stack:
-- **Monorepo Management**: Root `Makefile` orchestrates development, testing, linting, and API generation tasks.
-- **Backend Stack**: Python 3.11+, `uv` package manager, FastAPI, Dishka (dependency injection), SQLModel / SQLAlchemy, PostgreSQL, and Alembic for database migrations.
+- **Monorepo Packaging**: Unified root `pyproject.toml` and `uv.lock` (`uv sync --all-extras --group dev` locally) with per-runtime optional extras (`api`, `worker-evaluate-homework`, `worker-hackathon`, `worker-lesson-index`, `worker-pdf-import`) so Docker containers install only their required dependencies and copy only `core/`, `modules/`, and their target `apps/<service>/`.
+- **Backend Stack**: Python `3.12` (`>=3.11, <3.13`), `uv`, FastAPI, Dishka (dependency injection), SQLAlchemy 2.0 (async) + `pgvector`, PostgreSQL, Redis + ARQ workers, and root Alembic (`alembic.ini` + `migrations/`) importing all ORM models from `modules.*.infrastructure.models`.
 - **Frontend Stack**: Next.js 14 (App Router), React 18, TypeScript 5, Tailwind CSS, TanStack Query v5 for server state.
-- **Tooling Standards**: `ruff` for Python formatting and linting; ESLint & Prettier for TypeScript/JavaScript.
+- **Tooling Standards**: `ruff` for Python formatting and linting across `core`, `modules`, `apps`, `tests`, `migrations`, `scripts`; ESLint & TypeScript (`tsc --noEmit`) for `apps/web`.
 
 ## Development Workflow & Quality Gates
 
 Development MUST follow a disciplined lifecycle:
-1. **API Changes**: When modifying backend endpoints or schemas, ensure explicit `response_model` is defined, then run `make generate-api` (`npm run generate:api`) to synchronize frontend contract types.
-2. **Database Changes**: Schema updates require an explicit Alembic migration generated via `make alembic-revision MSG="description"` and applied via `make migrate`.
+1. **API Changes**: When modifying backend endpoints or schemas, ensure explicit `response_model` is defined in `apps/api/routers/` & `apps/api/schemas/`, then run `make generate-api` to synchronize frontend contract types.
+2. **Database Changes**: Place ORM models in `modules/<domain>/infrastructure/models/` registered in `migrations/env.py`, then generate revisions from repo root via `make alembic-revision MSG="description"` and apply via `make migrate`.
 3. **Pre-Commit Verification**: Run the full verification suite before committing:
-   - Python linting and formatting (`make api-lint` or `ruff check apps/api apps/worker --fix`).
-   - Frontend linting (`npm run lint`) and TypeScript verification (`npm run type-check`).
-   - Automated unit and regression tests (`uv run pytest`).
-4. **Code Reviews**: Code changes must satisfy all core principles without introducing untested legacy backward-compatibility shims.
+   - Python linting & formatting (`uv run ruff check core modules apps tests` and `uv run ruff format --check core modules apps tests`).
+   - Architecture & regression tests (`uv run pytest tests/`).
+   - Frontend linting & type verification (`make lint` and `make type-check`).
+4. **Code Reviews**: Code changes MUST pass all AST architectural boundary tests and satisfy all core principles without introducing untested legacy backward-compatibility shims.
 
 ## Governance
 
@@ -81,8 +90,8 @@ This Constitution is the supreme development policy for the `dut-ai-quiz` projec
 - **Amendments**: Amendments require formal documentation, explicit justification, a semantic version increment, and team consensus.
 - **Versioning Policy**: Semantic versioning MUST be applied:
   - **MAJOR** (e.g., 2.0.0): Incompatible principle removal or core architectural shift.
-  - **MINOR** (e.g., 1.1.0): New principles, expanded guidance, or added technology standards.
-  - **PATCH** (e.g., 1.0.1): Clarifications, wording corrections, or minor adjustments.
+  - **MINOR** (e.g., 2.1.0): New principles, expanded guidance, or added technology standards.
+  - **PATCH** (e.g., 2.0.1): Clarifications, wording corrections, or minor adjustments.
 - **Compliance**: All pull requests, architecture decisions, and code reviews MUST verify compliance with this Constitution.
 
-**Version**: 1.1.0 | **Ratified**: 2026-10-25 | **Last Amended**: 2026-11-07
+**Version**: 2.0.0 | **Ratified**: 2026-10-25 | **Last Amended**: 2026-12-01

@@ -1,0 +1,112 @@
+from loguru import logger
+
+from core.exceptions import AppException
+from core.security.auth_types import UserSource
+from modules.identity.application.dtos import AuthTokens
+from modules.identity.application.services import AuthSessionService
+from modules.identity.domain.entities import ManageUserProfile, UserEntity
+from modules.identity.domain.interfaces import (
+    IGoogleOAuthClient,
+    IManageService,
+    IUserRepository,
+)
+
+
+class GoogleAuthUseCase:
+    def __init__(
+        self,
+        user_repo: IUserRepository,
+        google_client: IGoogleOAuthClient,
+        manage_client: IManageService,
+        sessions: AuthSessionService,
+    ) -> None:
+        self._user_repo = user_repo
+        self._google_client = google_client
+        self._manage_client = manage_client
+        self._sessions = sessions
+
+    async def handle_login_by_google_email_guest(
+        self, google_user: dict[str, str]
+    ) -> AuthTokens:
+        email = google_user.get("email", "anonymos@gmail.com")
+        name = google_user.get("name") or google_user.get("given_name", "Google User")
+        picture = google_user.get("picture")
+        sub = google_user.get("sub", "no-id")
+
+        db_user = await self._user_repo.get_by_email(email)
+
+        if not db_user:
+            logger.info(f"Creating new Google-only user locally: {email}")
+            db_user = UserEntity(
+                email=email,
+                role="guest",
+                google_id=sub,
+                name=name,
+                avatar_url=picture,
+                user_source=UserSource.GOOGLE,
+            )
+            db_user = await self._user_repo.add(db_user)
+        else:
+            if picture and db_user.avatar_url != picture:
+                db_user.avatar_url = picture
+                await self._user_repo.update(db_user)
+
+        if db_user.id is None:
+            raise AppException("Không thể tạo tài khoản Google", 500)
+        return await self._sessions.create(
+            db_user.id,
+            UserSource.GOOGLE.value,
+            db_user.roles or [db_user.role or "guest"],
+        )
+
+    async def handle_login_by_manage_email(
+        self, profile: ManageUserProfile
+    ) -> AuthTokens:
+        service_a_user_id = int(profile.id)
+        role_names = profile.role_names
+
+        logger.info(
+            f"Linking Google user {profile.email} to Service A user ID: {service_a_user_id}"
+        )
+        return await self._sessions.create(
+            service_a_user_id, UserSource.MANAGE.value, role_names or ["guest"]
+        )
+
+    async def execute(self, code: str) -> AuthTokens:
+        try:
+            google_access_token = await self._google_client.exchange_code(code)
+            if not google_access_token:
+                raise AppException(
+                    "Không thể lấy Google Access Token từ OAuth code", 400
+                )
+
+            google_user = await self._google_client.get_user_info(google_access_token)
+            if not google_user:
+                raise AppException("Không thể lấy thông tin người dùng từ Google", 400)
+
+            email = google_user.get("email")
+            if not email:
+                logger.error("Google account has no email associated")
+                raise AppException("Tài khoản Google không có email liên kết", 400)
+
+            logger.info(f"Checking email {email} on Manage Service")
+            user_profiles = await self._manage_client.find_user_by_email(email)
+
+            matched_profile = None
+            if user_profiles:
+                for u in user_profiles:
+                    if u.email == email:
+                        matched_profile = u
+                        break
+
+            if matched_profile:
+                return await self.handle_login_by_manage_email(matched_profile)
+
+            logger.info(f"Google-only user {email}. Checking local DB.")
+            return await self.handle_login_by_google_email_guest(google_user)
+
+        except AppException:
+            raise
+        except Exception as e:
+            logger.exception(f"Unexpected error during Google login: {e}")
+            raise AppException(f"Đăng nhập Google thất bại: {str(e)}", 500) from e

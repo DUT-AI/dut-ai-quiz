@@ -8,11 +8,12 @@ if (-not (Test-Path -LiteralPath $Python)) {
 }
 
 Set-Location -LiteralPath $RepoRoot
-$env:PYTHONPATH = "$(Join-Path $RepoRoot 'apps\worker');$(Join-Path $RepoRoot 'apps\api')"
+$env:PYTHONPATH = "$RepoRoot"
 $Entrypoints = @{
-    "hackathon" = "worker_hackathon.presentation.arq_tasks.WorkerSettings"
-    "lesson-index" = "worker_lesson_index.presentation.arq_tasks.WorkerSettings"
-    "evaluate-homework" = "worker_evaluate_homework.presentation.arq_tasks.WorkerSettings"
+    "hackathon" = "apps.worker.hackathon.arq_tasks.WorkerSettings"
+    "lesson-index" = "apps.worker.lesson_index.arq_tasks.WorkerSettings"
+    "evaluate-homework" = "apps.worker.evaluate_homework.arq_tasks.WorkerSettings"
+    "pdf-import" = "apps.worker.pdf_import.arq_tasks.WorkerSettings"
 }
 Write-Host "Starting $Worker worker. Keep this window open." -ForegroundColor Green
 Write-Host "Press Ctrl+C to stop the worker." -ForegroundColor Yellow

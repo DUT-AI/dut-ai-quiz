@@ -1,11 +1,21 @@
 # dut-ai-quiz
 
-Monorepo: **FastAPI** (`apps/api`) + **Next.js** (`apps/web`). Tài liệu: [docs/README.md](docs/README.md).
+Monorepo theo kiến trúc 3 lớp **Modular Monolith** (`core/` + `modules/` + `apps/`) gồm **FastAPI** (`apps/api`), 4 **ARQ Workers** (`apps/worker/*`), và **Next.js** (`apps/web`). Tài liệu: [docs/README.md](docs/README.md).
+
+## Cấu trúc thư mục
+
+- `core/`: Hạ tầng dùng chung domain-agnostic (`config/`, `database/`, `security/`, `storage/`, `cache/`, `events/`, `exceptions/`, `http/`, `ai/`, `utils/`).
+- `modules/`: 10 domain module độc lập (`identity`, `learning`, `question_bank`, `pdf_import`, `homework`, `hackathon`, `assessment`, `gamification`, `comment`, `media`), mỗi module tự quản lý `domain/`, `application/`, `infrastructure/`, và `di.py`.
+- `apps/api`: Thin FastAPI HTTP delivery layer (`main.py`, `di.py`, `deps.py`, `abac.py`, `exceptions.py`, `routers/`, `schemas/`).
+- `apps/worker`: 4 ARQ worker entrypoints độc lập (`evaluate_homework`, `hackathon`, `lesson_index`, `pdf_import`), chỉ phụ thuộc vào `core/` và `modules/`.
+- `apps/web`: Frontend Next.js.
+- `migrations/` & `alembic.ini`: Cấu hình Alembic thống nhất ở root repo.
+- `tests/`: Bộ test thống nhất (`test_architecture_boundaries.py`, `tests/core/`, `tests/modules/`, `tests/api/`, `tests/workers/`).
 
 ## Yêu cầu
 
-- Docker (PostgreSQL)
-- Python 3.11+
+- Docker (PostgreSQL / Redis)
+- Python 3.12+ & `uv`
 - Node.js 20+
 
 ## Chạy nhanh (local)
@@ -21,21 +31,33 @@ Monorepo: **FastAPI** (`apps/api`) + **Next.js** (`apps/web`). Tài liệu: [doc
 2. Khởi động Postgres:
 
    ```bash
-   docker compose up -d postgres
+   docker compose up -d postgres redis
    ```
 
-3. Backend (UV):
+3. Backend (UV từ root repo):
 
    ```bash
-   cd apps/api
-   uv sync --group dev
-   # Tạo bảng (dev): khởi động API sẽ gọi create_all, hoặc dùng Alembic khi đã cấu hình
-   uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+   uv sync --all-extras --group dev
+   uv run alembic upgrade head
+   uv run uvicorn apps.api.main:app --reload --host 0.0.0.0 --port 8000
    ```
 
-   Chi tiết cấu trúc module (DDD nhẹ): [apps/api/README.md](apps/api/README.md).
+   Hoặc chạy từng worker bằng `Makefile`:
 
-4. Frontend (terminal khác):
+   ```bash
+   make worker-evaluate-homework
+   make worker-hackathon
+   make worker-lesson-index
+   make worker-pdf-import
+   ```
+
+4. Kiểm thử kiến trúc & unit tests:
+
+   ```bash
+   uv run pytest tests/
+   ```
+
+5. Frontend (terminal khác):
 
    ```bash
    cd apps/web
