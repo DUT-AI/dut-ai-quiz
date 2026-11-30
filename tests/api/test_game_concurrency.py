@@ -3,9 +3,9 @@ from uuid import uuid4
 
 import pytest
 
-from apps.api.schemas.game import GamificationAnswerPatchIn
 from core.exceptions import DomainValidationException
 from core.utils import now_ict
+from modules.gamification.application.dtos.game import GamificationAnswerPatchIn
 from modules.gamification.application.services.game_hydration import (
     GameHydrationService,
 )
@@ -23,7 +23,7 @@ from modules.gamification.domain.value_objects import (
 
 class MockOption:
     def __init__(self, id, content, is_correct=False):
-        self.id = id
+        self.id = str(id)
         self.content = content
         self.text = content
         self.is_correct = is_correct

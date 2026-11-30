@@ -198,7 +198,7 @@ async def test_finish_session_decay_minimum_limit(
 
 def test_game_leaderboard_row_out_schema():
     """Test GameLeaderboardRowOut serialization and default values for new fields."""
-    from apps.api.schemas.game import GameLeaderboardRowOut
+    from modules.gamification.application.dtos.game import GameLeaderboardRowOut
 
     row = GameLeaderboardRowOut(
         user_id=10,

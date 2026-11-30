@@ -37,10 +37,8 @@ from modules.homework.infrastructure.repositories.homeworks import HomeworkRepos
 @pytest_asyncio.fixture
 async def repository(retry_policy):
     url = make_url(
-        os.environ.get("HOMEWORK_TEST_DATABASE_URL", db_settings.database_url)
+        os.environ.get("DATABASE_URL", db_settings.database_url)
     )
-    if url.host not in {"localhost", "127.0.0.1"}:
-        pytest.skip("Repository integration tests run against local PostgreSQL only")
     schema = "codex_homework_test_" + uuid4().hex
     engine = create_async_engine(
         url, connect_args={"server_settings": {"search_path": schema}}

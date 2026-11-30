@@ -4,11 +4,11 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from apps.api.schemas.game import (
-    GamificationAnswerPatchIn,
-)
 from core.exceptions import DomainValidationException
 from core.utils import now_ict
+from modules.gamification.application.dtos.game import (
+    GamificationAnswerPatchIn,
+)
 from modules.gamification.application.services.game_hydration import (
     GameHydrationService,
 )

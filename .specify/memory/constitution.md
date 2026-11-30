@@ -1,10 +1,10 @@
 <!--
 # Sync Impact Report
-- Version change: 1.1.0 -> 2.0.0
+- Version change: 2.0.0 -> 2.1.0
 - List of modified principles:
-  - I. Lightweight Domain-Driven Design (Lightweight DDD) -> I. 3-Layer Modular Monolith & Lightweight DDD: Redefined backend governance from a single `apps/api` package to the strict 3-layer separation across `core/`, `modules/<domain>/`, and `apps/{api,worker/*}`, enforcing framework-pure domain layers, strict scoped configuration (forbidding any monolithic `settings` compatibility shim), lazy worker factories (`di_worker.py`), and zero cross-delivery dependencies enforced by AST boundary tests.
-  - IV. Test-Driven Verification & Quality Gates (NON-NEGOTIABLE): Updated test and lint commands to the unified root suite (`uv run pytest tests/`, including `tests/test_architecture_boundaries.py`, `tests/core/`, `tests/modules/`) and root Ruff targets (`core modules apps tests`).
-- Added sections: None (updated Technology Standards & Monorepo Tooling and Development Workflow & Quality Gates to reflect unified root `pyproject.toml` extras, root `migrations/`, and slim per-service Docker builds).
+  - I. 3-Layer Modular Monolith & Lightweight DDD: Added boundary normalization rule (normalize/coerce types once at `from_dict`/`to_entity` boundaries instead of scattered `getattr`/`str()` casts in use cases) and API-layer role authorization rule (enforce role RBAC in `apps/api/deps.py` rather than passing `user_role` into use cases).
+  - II. Single Source of Truth API Contracts (Contract-Driven): Added Canonical Application DTOs & Thin API Schemas rule (define shared DTOs once in `modules/<domain>/application/dtos/`; reserve `apps/api/schemas/` strictly for API-specific wrappers or delivery-only schemas).
+- Added sections: None
 - Removed sections: None
 - Follow-up TODOs: None
 -->
@@ -19,18 +19,20 @@ Backend architecture MUST strictly separate shared infrastructure, business doma
 - **Strict Scoped Configuration (No Compatibility Shims)**: `core/config/` MUST expose domain-scoped settings singletons (`app_settings`, `db_settings`, `redis_settings`, `s3_settings`, `auth_settings`, `manage_settings`, `ai_settings`, `homework_settings`, `sandbox_settings`, `queue_settings`, `pdf_settings`). Re-introducing a monolithic `settings` shim or importing `app.config` is strictly prohibited.
 - **`modules/<domain>/` (Self-Contained Business Domains)**: All domain logic lives in cohesive modules (`identity`, `learning`, `question_bank`, `pdf_import`, `homework`, `hackathon`, `assessment`, `gamification`, `comment`, `media`), each structured as:
   - `domain/`: Entities, value objects, domain services, domain events, domain exceptions, and repository/adapter interfaces (`Protocol`/`ABC`). `domain/` MUST stay framework-pure (MUST NOT import `fastapi`, `starlette`, `sqlalchemy`, `arq`, `uvicorn`, `dishka`, `boto3`, `botocore`, `redis`, `google.genai`, `docker`, or its own `infrastructure/`).
-  - `application/`: Use case interactors (`execute(...)`), pure application services, event handlers, and DTOs.
+  - `application/`: Use case interactors (`execute(...)`), pure application services, event handlers, and canonical DTOs (`application/dtos/`). Use cases MUST NOT accept `user_role` for role-based RBAC; `user_id` is passed only when required for resource ownership checks or audit logging.
+  - **Boundary Normalization (No Scattered `getattr`)**: Type coercion and legacy payload normalization (e.g., `QuestionOptionEntity.from_dict`) MUST happen once at the domain/infrastructure deserialization boundary. Application services and use cases MUST rely on typed entity attributes directly rather than defensive `getattr(...)` chains.
   - `infrastructure/`: SQLAlchemy ORM models, repository implementations, queue/cache/storage/LLM/sandbox adapters.
   - `di.py` (and `di_worker.py` where workers pull heavy dependencies): Dishka `Provider` classes for API composition and lazy worker factories so `apps/api` never loads worker-only libraries (`docker`, `py7zr`, `rarfile`, `paddleocr`, etc.).
   - `modules/` MUST NEVER import `apps/`, `fastapi`, or legacy `worker_*` packages; `arq` imports inside `modules/` are permitted only inside `infrastructure/`. Cross-module coupling MUST remain acyclic, using domain protocols or `sqlalchemy.table(...)` rather than cross-domain ORM model coupling.
 - **`apps/` (Thin Delivery Layer)**:
-  - `apps/api`: Thin FastAPI HTTP shell (`main.py`, `di.py`, `deps.py`, `abac.py`, `exceptions.py`, `routers/`, `schemas/`). Every route MUST declare explicit `response_model` types; raw SQL or direct database queries in routers are prohibited.
+  - `apps/api`: Thin FastAPI HTTP shell (`main.py`, `di.py`, `deps.py`, `abac.py`, `exceptions.py`, `routers/`, `schemas/`). Role-based authorization MUST be enforced at the API layer via `deps.py` dependencies (`TeacherUser`, `AdminUser`, `RequirePermissions`). Every route MUST declare explicit `response_model` types; raw SQL or direct database queries in routers are prohibited.
   - `apps/worker/<name>`: Thin ARQ worker entrypoints (`evaluate_homework`, `hackathon`, `lesson_index`, `pdf_import` exporting `arq_tasks.WorkerSettings`).
   - Delivery apps depend ONLY on `core/` and `modules/`, with ZERO cross-dependencies between `apps/api` and `apps/worker/*` or between sibling workers.
 - *Rationale*: Keeps domain rules testable without FastAPI or ARQ, enables slim independent container builds per runtime, and guarantees acyclic dependencies verified mechanically by AST checks.
 
 ### II. Single Source of Truth API Contracts (Contract-Driven)
 All client-server interactions MUST adhere to strict, typed schemas:
+- **Canonical Application DTOs & Thin API Schemas**: Shared DTOs MUST be defined once in `modules/<domain>/application/dtos/` and imported directly by `apps/api/routers/`. `apps/api/schemas/` MUST ONLY hold API-specific wrappers/envelopes (e.g., `HomeworkListResponse`) or delivery-only schemas without duplicating application DTOs.
 - Every FastAPI endpoint MUST define explicit Pydantic `response_model` and input body types. Raw untyped dictionaries or loose JSON payloads are strictly prohibited.
 - The frontend (`apps/web`) MUST generate and synchronize types directly from FastAPI's OpenAPI specification using `openapi-typescript` (`make generate-api` / `npm run generate:api`).
 - Schema definitions in `apps/web/types/api.generated.d.ts` serve as the canonical contract. Frontend features MUST consume them via the centralized `Schema<"ModelName">` utility (as established in `features/game/types.ts` and `features/attempts/types.ts`).
@@ -94,4 +96,4 @@ This Constitution is the supreme development policy for the `dut-ai-quiz` projec
   - **PATCH** (e.g., 2.0.1): Clarifications, wording corrections, or minor adjustments.
 - **Compliance**: All pull requests, architecture decisions, and code reviews MUST verify compliance with this Constitution.
 
-**Version**: 2.0.0 | **Ratified**: 2026-10-25 | **Last Amended**: 2026-12-01
+**Version**: 2.1.0 | **Ratified**: 2026-10-25 | **Last Amended**: 2026-12-01

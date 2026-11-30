@@ -5,12 +5,12 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, Depends, HTTPException
 
 from apps.api.deps import CurrentUser, RequirePermissions, UserContext
-from apps.api.schemas.hackathons import (
+from apps.api.schemas.hackathons import HackathonOut
+from core.security.auth_types import SystemPermission
+from modules.hackathon.application.dtos.hackathon import (
     HackathonCreate,
-    HackathonOut,
     HackathonUpdate,
 )
-from core.security.auth_types import SystemPermission
 from modules.hackathon.application.use_cases import (
     CreateHackathonUseCase,
     DeleteHackathonUseCase,

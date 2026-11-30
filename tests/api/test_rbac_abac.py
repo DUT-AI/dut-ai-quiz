@@ -12,7 +12,6 @@ from apps.api.deps import (
     get_current_user,
     get_optional_current_user,
 )
-from apps.api.schemas.hackathons import HackathonUpdate
 from core.config import auth_settings, manage_settings
 from core.exceptions import ForbiddenException
 from core.security import create_access_token
@@ -22,6 +21,7 @@ from core.security.auth_types import (
     UserRole,
     resolve_permissions_for_roles,
 )
+from modules.hackathon.application.dtos.hackathon import HackathonUpdate
 from modules.hackathon.application.use_cases.crud_hackathon import (
     DeleteHackathonUseCase,
     UpdateHackathonUseCase,

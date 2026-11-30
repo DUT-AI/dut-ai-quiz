@@ -61,8 +61,6 @@ async def test_delete_focus_event_decrements_tab_out_count():
         exam_id=exam_id,
         attempt_id=attempt_id,
         event_id=event_id,
-        user_id=user_id,
-        user_role="educator",
     )
 
     assert res["success"] is True
@@ -119,8 +117,6 @@ async def test_clear_attempt_focus_events_resets_tab_out_count_to_zero():
     res = await use_case.execute(
         exam_id=exam_id,
         attempt_id=attempt_id,
-        user_id=user_id,
-        user_roles={"educator"},
     )
 
     assert res["success"] is True

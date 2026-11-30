@@ -46,11 +46,12 @@ class QuestionOptionEntity:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "QuestionOptionEntity":
+        raw_text = data["text"] if "text" in data else data.get("content", "")
         return cls(
-            id=data["id"],
-            text=data["text"],
-            is_correct=data["is_correct"],
-            fixed=data.get("fixed", False),
+            id=str(data["id"]),
+            text=str(raw_text) if raw_text is not None else "",
+            is_correct=data.get("is_correct"),
+            fixed=bool(data.get("fixed", False)),
         )
 
 

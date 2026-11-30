@@ -4,7 +4,7 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, HTTPException
 
 from apps.api.deps import CurrentUser, ManageService
-from apps.api.schemas.game import (
+from modules.gamification.application.dtos.game import (
     GameLeaderboardRowOut,
     GameLessonSummaryOut,
     GameSessionOut,

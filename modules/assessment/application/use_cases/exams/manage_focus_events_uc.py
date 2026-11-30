@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from core.exceptions import ForbiddenException, NotFoundException
+from core.exceptions import NotFoundException
 from modules.assessment.domain.interfaces import (
     IAttemptRepository,
     IExamRepository,
@@ -26,16 +26,10 @@ class DeleteFocusEventUseCase:
         exam_id: UUID,
         attempt_id: UUID,
         event_id: UUID,
-        user_id: int,
-        user_role: str = "educator",
     ) -> dict:
         exam = await self._exam_repo.get(exam_id)
         if not exam:
             raise NotFoundException("Exam not found")
-
-        is_admin = user_role.lower() in ("admin", "sub_admin")
-        if not is_admin and exam.created_by != user_id:
-            raise ForbiddenException("Only exam creator or admin can manage violations")
 
         att = await self._att_repo.get(attempt_id)
         if not att or att.exam_id != exam_id:
@@ -73,16 +67,10 @@ class ClearAttemptFocusEventsUseCase:
         self,
         exam_id: UUID,
         attempt_id: UUID,
-        user_id: int,
-        user_roles: set[str],
     ) -> dict:
         exam = await self._exam_repo.get(exam_id)
         if not exam:
             raise NotFoundException("Exam not found")
-
-        is_admin = user_roles & set("admin")
-        if not is_admin and exam.created_by != user_id:
-            raise ForbiddenException("Only exam creator or admin can manage violations")
 
         att = await self._att_repo.get(attempt_id)
         if not att or att.exam_id != exam_id:

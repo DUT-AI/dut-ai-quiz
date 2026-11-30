@@ -4,9 +4,9 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, HTTPException
 
 from apps.api.deps import CurrentUser, ProjectDevUser
-from apps.api.schemas.hackathons import (
+from apps.api.schemas.hackathons import HackathonTaskOut
+from modules.hackathon.application.dtos.hackathon import (
     HackathonTaskCreate,
-    HackathonTaskOut,
     HackathonTaskUpdate,
 )
 from modules.hackathon.application.use_cases import (

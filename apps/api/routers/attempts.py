@@ -7,7 +7,6 @@ from apps.api.deps import CurrentUser, EducatorUser
 from apps.api.schemas.attempts import (
     ActiveAttemptOut,
     AttemptAnswerOut,
-    AttemptAnswersPatch,
     AttemptOut,
     AttemptReviewOut,
     AttemptSavedAnswerItem,
@@ -16,9 +15,12 @@ from apps.api.schemas.attempts import (
     StartAttemptIn,
     StartAttemptOut,
 )
-from apps.api.schemas.common import FocusEventIn
 from apps.api.schemas.questions import QuestionOut
 from core.utils import now_ict
+from modules.assessment.application.dtos.attempts import (
+    AttemptAnswersPatch,
+    FocusEventIn,
+)
 from modules.assessment.application.use_cases.attempts import (
     GetActiveAttemptUseCase,
     GetAttemptDetailUseCase,

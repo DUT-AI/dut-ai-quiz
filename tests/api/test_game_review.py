@@ -19,7 +19,7 @@ from modules.gamification.domain.value_objects import (
 
 class MockOption:
     def __init__(self, id, content, is_correct=False):
-        self.id = id
+        self.id = str(id)
         self.content = content
         self.text = content
         self.is_correct = is_correct

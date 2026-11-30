@@ -4,20 +4,16 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, HTTPException
 
 from apps.api.deps import CurrentUser, TeacherUser
-from apps.api.schemas.exam_attempts import (
+from apps.api.schemas.exams import ExamOut, ExamQuestionsPut
+from apps.api.schemas.questions import QuestionOut
+from core.security.auth_types import SystemPermission
+from core.utils import now_ict
+from modules.assessment.application.dtos.exam_attempts import (
     DeleteAttemptResponse,
     StudentExamAttemptsResponse,
 )
-from apps.api.schemas.exams import (
-    ExamCreate,
-    ExamOut,
-    ExamQuestionsPut,
-    ExamUpdate,
-)
-from apps.api.schemas.questions import QuestionOut
-from apps.api.schemas.stats import ExamStatsOut
-from core.security.auth_types import SystemPermission
-from core.utils import now_ict
+from modules.assessment.application.dtos.exams import ExamCreate, ExamUpdate
+from modules.assessment.application.dtos.stats import ExamStatsOut
 from modules.assessment.application.use_cases.exams import (
     CreateExamUseCase,
     DeleteExamUseCase,
@@ -163,13 +159,10 @@ async def delete_exam_attempt_route(
     attempt_id: UUID,
     use_case: FromDishka[DeleteExamAttemptUseCase],
 ):
-    role = getattr(user, "role", "educator")
-    user_id = getattr(user, "id", 0)
     return await use_case.execute(
         exam_id=exam_id,
         attempt_id=attempt_id,
-        operator_user_id=user_id,
-        operator_role=role,
+        operator_user_id=user.id,
     )
 
 
@@ -184,14 +177,10 @@ async def delete_focus_event_route(
     event_id: UUID,
     use_case: FromDishka[DeleteFocusEventUseCase],
 ):
-    user_id = getattr(user, "id", 0)
-    role_val = getattr(user, "role", "educator")
     return await use_case.execute(
         exam_id=exam_id,
         attempt_id=attempt_id,
         event_id=event_id,
-        user_id=user_id,
-        user_role=role_val,
     )
 
 
@@ -205,11 +194,7 @@ async def clear_attempt_focus_events_route(
     attempt_id: UUID,
     use_case: FromDishka[ClearAttemptFocusEventsUseCase],
 ):
-    user_id = user.id
-    role_val = user.roles
     return await use_case.execute(
         exam_id=exam_id,
         attempt_id=attempt_id,
-        user_id=user_id,
-        user_role=role_val,
     )

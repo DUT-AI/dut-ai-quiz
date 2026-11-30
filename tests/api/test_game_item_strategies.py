@@ -3,12 +3,12 @@ from uuid import uuid4
 
 import pytest
 
-from apps.api.schemas.game import GamificationUseItemIn
 from core.exceptions import (
     DomainValidationException,
     EntityNotFoundException,
     InsufficientResourceException,
 )
+from modules.gamification.application.dtos.game import GamificationUseItemIn
 from modules.gamification.application.services.game_items.microscope import (
     MicroscopeItemStrategy,
 )
@@ -93,10 +93,10 @@ async def test_microscope_strategy_eliminates_two_incorrect_options(mock_questio
     q_id = uuid4()
     session = create_dummy_session(current_q_id=str(q_id))
 
-    opt_correct = MagicMock(id=uuid4(), is_correct=True)
-    opt_wrong1 = MagicMock(id=uuid4(), is_correct=False)
-    opt_wrong2 = MagicMock(id=uuid4(), is_correct=False)
-    opt_wrong3 = MagicMock(id=uuid4(), is_correct=False)
+    opt_correct = MagicMock(id=str(uuid4()), is_correct=True)
+    opt_wrong1 = MagicMock(id=str(uuid4()), is_correct=False)
+    opt_wrong2 = MagicMock(id=str(uuid4()), is_correct=False)
+    opt_wrong3 = MagicMock(id=str(uuid4()), is_correct=False)
     mock_q = MagicMock(options=[opt_correct, opt_wrong1, opt_wrong2, opt_wrong3])
     mock_question_repo.get.return_value = mock_q
 
@@ -233,9 +233,9 @@ async def test_use_item_use_case_success_and_atomic_gold_deduction(
     session = create_dummy_session(gold=150, current_q_id=str(q_id))
     mock_session_repo.get.return_value = session
 
-    opt_correct = MagicMock(id=uuid4(), is_correct=True)
-    opt_wrong1 = MagicMock(id=uuid4(), is_correct=False)
-    opt_wrong2 = MagicMock(id=uuid4(), is_correct=False)
+    opt_correct = MagicMock(id=str(uuid4()), is_correct=True)
+    opt_wrong1 = MagicMock(id=str(uuid4()), is_correct=False)
+    opt_wrong2 = MagicMock(id=str(uuid4()), is_correct=False)
     mock_question_repo.get.return_value = MagicMock(
         options=[opt_correct, opt_wrong1, opt_wrong2]
     )
@@ -296,8 +296,8 @@ async def test_microscope_with_fewer_than_two_incorrect_options(mock_question_re
     q_id = uuid4()
     session = create_dummy_session(current_q_id=str(q_id))
 
-    opt_correct = MagicMock(id=uuid4(), is_correct=True)
-    opt_wrong1 = MagicMock(id=uuid4(), is_correct=False)
+    opt_correct = MagicMock(id=str(uuid4()), is_correct=True)
+    opt_wrong1 = MagicMock(id=str(uuid4()), is_correct=False)
     mock_question_repo.get.return_value = MagicMock(options=[opt_correct, opt_wrong1])
 
     strategy = MicroscopeItemStrategy(mock_question_repo)

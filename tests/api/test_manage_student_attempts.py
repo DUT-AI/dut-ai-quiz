@@ -3,7 +3,6 @@ from uuid import uuid4
 
 import pytest
 
-from core.exceptions import AppException
 from modules.assessment.application.use_cases.exams.delete_exam_attempt_uc import (
     DeleteExamAttemptUseCase,
 )
@@ -241,54 +240,8 @@ async def test_delete_exam_attempt_success():
         exam_id=exam_id,
         attempt_id=attempt_id,
         operator_user_id=10,
-        operator_role="educator",
     )
 
     assert res.success is True
     assert res.deleted_attempt_id == attempt_id
     assert len(att_repo.attempts) == 0
-
-
-@pytest.mark.asyncio
-async def test_delete_exam_attempt_forbidden():
-    exam_id = uuid4()
-    attempt_id = uuid4()
-    exam = ExamEntity(
-        id=exam_id,
-        title="Test Exam",
-        description="",
-        start_time=None,
-        end_time=None,
-        duration_minutes=60,
-        max_attempts=3,
-        is_published=True,
-        access_scope=ExamAccessScope.PUBLIC,
-        created_by=10,
-        participant_ids=[],
-    )
-    attempt = AttemptEntity(
-        id=attempt_id,
-        exam_id=exam_id,
-        user_id=101,
-        started_at=datetime.now(),
-        completed_at=datetime.now(),
-        expires_at=datetime.now(),
-        score=0.0,
-        status=AttemptStatus.COMPLETED,
-        tab_out_count=2,
-        shuffle_seed=None,
-        shuffle_snapshot=None,
-    )
-
-    exam_repo = MockExamRepo(exam)
-    att_repo = MockAttemptRepo([attempt], [])
-
-    uc = DeleteExamAttemptUseCase(exam_repo, att_repo)
-    with pytest.raises(AppException) as exc_info:
-        await uc.execute(
-            exam_id=exam_id,
-            attempt_id=attempt_id,
-            operator_user_id=999,  # Not creator and student role
-            operator_role="student",
-        )
-    assert exc_info.value.status_code == 403
