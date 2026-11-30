@@ -15,7 +15,8 @@ ENV TZ=Asia/Ho_Chi_Minh \
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --extra api --frozen --no-dev --no-install-project --no-cache
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --extra api --frozen --no-dev --no-install-project
 
 COPY core ./core
 COPY modules ./modules
@@ -26,4 +27,4 @@ COPY alembic.ini ./alembic.ini
 
 EXPOSE 8076
 
-CMD ["uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "8076"]
+CMD ["uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "8076", "--workers", "4"]

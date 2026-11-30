@@ -14,7 +14,8 @@ ENV TZ=Asia/Ho_Chi_Minh \
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --extra worker-lesson-index --frozen --no-dev --no-install-project --no-cache
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --extra worker-lesson-index --frozen --no-dev --no-install-project
 
 COPY core ./core
 COPY modules ./modules
