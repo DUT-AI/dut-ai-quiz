@@ -52,14 +52,24 @@ STAGED_PYTHON=$(echo "$STAGED_FILES" | grep -E '\.(py)$|^core/|^modules/|^apps/a
 if [ -n "$STAGED_PYTHON" ]; then
     echo -e "\n${BOLD}[2/4] Kiểm tra Python Linter & Formatter (Ruff)...${NC}"
     
-    # Check Ruff tool
+    # Check Ruff, Pyright, Pytest tools
     if command -v uv >/dev/null 2>&1; then
         RUFF_CMD="uv run ruff"
+        PYRIGHT_CMD="uv run pyright"
+        PYTEST_CMD="uv run pytest"
+    elif [ -x ".venv/bin/ruff" ]; then
+        RUFF_CMD=".venv/bin/ruff"
+        PYRIGHT_CMD=".venv/bin/pyright"
+        PYTEST_CMD=".venv/bin/pytest"
     elif command -v ruff >/dev/null 2>&1; then
         RUFF_CMD="ruff"
+        PYRIGHT_CMD="$(command -v pyright || true)"
+        PYTEST_CMD="$(command -v pytest || true)"
     else
-        echo -e "${YELLOW}⚠ Không tìm thấy 'uv' hoặc 'ruff'. Bỏ qua kiểm tra Python linting cục bộ.${NC}"
+        echo -e "${YELLOW}⚠ Không tìm thấy 'uv', '.venv' hoặc 'ruff'. Bỏ qua kiểm tra Python cục bộ.${NC}"
         RUFF_CMD=""
+        PYRIGHT_CMD=""
+        PYTEST_CMD=""
     fi
 
     if [ -n "$RUFF_CMD" ]; then
@@ -90,6 +100,28 @@ if [ -n "$STAGED_PYTHON" ]; then
             HAS_ERROR=1
         else
             echo -e "${GREEN}  ✓ Ruff formatting: PASS${NC}"
+        fi
+    fi
+
+    # 2d. Pyright Static Type Check
+    if [ -n "$PYRIGHT_CMD" ] && [ -x "$(echo "$PYRIGHT_CMD" | awk '{print $1}')" ] || command -v "$(echo "$PYRIGHT_CMD" | awk '{print $1}')" >/dev/null 2>&1; then
+        echo -e "  - Đang chạy static typecheck: ${CYAN}$PYRIGHT_CMD core modules apps${NC}..."
+        if ! $PYRIGHT_CMD core modules apps; then
+            echo -e "${RED}✗ Lỗi Pyright static typecheck!${NC}"
+            HAS_ERROR=1
+        else
+            echo -e "${GREEN}  ✓ Pyright typecheck: PASS${NC}"
+        fi
+    fi
+
+    # 2e. Pytest Suite
+    if [ -n "$PYTEST_CMD" ] && [ -x "$(echo "$PYTEST_CMD" | awk '{print $1}')" ] || command -v "$(echo "$PYTEST_CMD" | awk '{print $1}')" >/dev/null 2>&1; then
+        echo -e "  - Đang chạy test suite: ${CYAN}$PYTEST_CMD tests/ -q${NC}..."
+        if ! $PYTEST_CMD tests/ -q; then
+            echo -e "${RED}✗ Có test case thất bại trong pytest!${NC}"
+            HAS_ERROR=1
+        else
+            echo -e "${GREEN}  ✓ Pytest suite: PASS${NC}"
         fi
     fi
 else
