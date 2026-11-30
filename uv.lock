@@ -24,15 +24,6 @@ resolution-markers = [
     "(python_full_version < '3.12' and platform_machine != 'aarch64' and sys_platform == 'linux') or (python_full_version < '3.12' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32')",
 ]
 
-[manifest]
-members = [
-    "dut-ai-quiz-api",
-    "dut-ai-quiz-worker-evaluate-homework",
-    "dut-ai-quiz-worker-hackathon",
-    "dut-ai-quiz-worker-lesson-index",
-    "dut-ai-quiz-worker-pdf-import",
-]
-
 [[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
@@ -906,16 +897,15 @@ wheels = [
 ]
 
 [[package]]
-name = "dut-ai-quiz-api"
+name = "dut-ai-quiz"
 version = "0.1.0"
-source = { editable = "apps/api" }
+source = { editable = "." }
 dependencies = [
     { name = "alembic" },
     { name = "arq" },
     { name = "asyncpg" },
     { name = "boto3" },
     { name = "dishka" },
-    { name = "fastapi" },
     { name = "google-genai" },
     { name = "greenlet" },
     { name = "httpx" },
@@ -930,7 +920,24 @@ dependencies = [
     { name = "python-slugify" },
     { name = "redis" },
     { name = "sqlmodel" },
+]
+
+[package.optional-dependencies]
+api = [
+    { name = "fastapi" },
     { name = "uvicorn", extra = ["standard"] },
+]
+worker-evaluate-homework = [
+    { name = "py7zr" },
+    { name = "rarfile" },
+]
+worker-hackathon = [
+    { name = "docker" },
+]
+worker-pdf-import = [
+    { name = "opendataloader-pdf" },
+    { name = "paddleocr" },
+    { name = "paddlepaddle" },
 ]
 
 [package.dev-dependencies]
@@ -947,103 +954,36 @@ requires-dist = [
     { name = "asyncpg", specifier = ">=0.29" },
     { name = "boto3", specifier = ">=1.35" },
     { name = "dishka", specifier = ">=1.4.0" },
-    { name = "fastapi", specifier = ">=0.115" },
+    { name = "docker", marker = "extra == 'worker-hackathon'", specifier = ">=7.0.0" },
+    { name = "fastapi", marker = "extra == 'api'", specifier = ">=0.115" },
     { name = "google-genai", specifier = ">=1.0" },
     { name = "greenlet", specifier = ">=3.0" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "loguru", specifier = ">=0.7.3" },
     { name = "markdown-it-py", specifier = ">=3.0.0" },
+    { name = "opendataloader-pdf", marker = "extra == 'worker-pdf-import'", specifier = ">=0.2.0" },
+    { name = "paddleocr", marker = "extra == 'worker-pdf-import'", specifier = ">=2.8" },
+    { name = "paddlepaddle", marker = "extra == 'worker-pdf-import'", specifier = ">=2.6" },
     { name = "pgvector", specifier = ">=0.4.0" },
     { name = "pillow", specifier = ">=10.0" },
+    { name = "py7zr", marker = "extra == 'worker-evaluate-homework'", specifier = ">=1.1.0,<2" },
     { name = "pydantic-settings", specifier = ">=2.4" },
     { name = "pyjwt", specifier = ">=2.13.0" },
     { name = "pymupdf", specifier = ">=1.24" },
     { name = "python-multipart", specifier = ">=0.0.9" },
     { name = "python-slugify", specifier = ">=8.0.4" },
+    { name = "rarfile", marker = "extra == 'worker-evaluate-homework'", specifier = ">=4.2,<5" },
     { name = "redis", specifier = ">=5.0.1" },
     { name = "sqlmodel", specifier = ">=0.0.22" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
+    { name = "uvicorn", extras = ["standard"], marker = "extra == 'api'", specifier = ">=0.30" },
 ]
+provides-extras = ["api", "worker-evaluate-homework", "worker-hackathon", "worker-lesson-index", "worker-pdf-import"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-asyncio", specifier = ">=1.4.0" },
     { name = "ruff", specifier = ">=0.8" },
-]
-
-[[package]]
-name = "dut-ai-quiz-worker-evaluate-homework"
-version = "0.1.0"
-source = { editable = "apps/worker/worker-evaluate-homework" }
-dependencies = [
-    { name = "arq" },
-    { name = "dut-ai-quiz-api" },
-    { name = "py7zr" },
-    { name = "rarfile" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "arq", specifier = ">=0.26.0" },
-    { name = "dut-ai-quiz-api", editable = "apps/api" },
-    { name = "py7zr", specifier = ">=1.1.0,<2" },
-    { name = "rarfile", specifier = ">=4.2,<5" },
-]
-
-[[package]]
-name = "dut-ai-quiz-worker-hackathon"
-version = "0.1.0"
-source = { editable = "apps/worker/worker-hackathon" }
-dependencies = [
-    { name = "arq" },
-    { name = "docker" },
-    { name = "dut-ai-quiz-api" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "arq", specifier = ">=0.26.0" },
-    { name = "docker", specifier = ">=7.0.0" },
-    { name = "dut-ai-quiz-api", editable = "apps/api" },
-]
-
-[[package]]
-name = "dut-ai-quiz-worker-lesson-index"
-version = "0.1.0"
-source = { editable = "apps/worker/worker-lesson-index" }
-dependencies = [
-    { name = "arq" },
-    { name = "dut-ai-quiz-api" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "arq", specifier = ">=0.26.0" },
-    { name = "dut-ai-quiz-api", editable = "apps/api" },
-]
-
-[[package]]
-name = "dut-ai-quiz-worker-pdf-import"
-version = "0.1.0"
-source = { editable = "apps/worker/worker-pdf-import" }
-dependencies = [
-    { name = "arq" },
-    { name = "dut-ai-quiz-api" },
-    { name = "opendataloader-pdf" },
-    { name = "paddleocr" },
-    { name = "paddlepaddle" },
-    { name = "pillow" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "arq", specifier = ">=0.26.0" },
-    { name = "dut-ai-quiz-api", editable = "apps/api" },
-    { name = "opendataloader-pdf", specifier = ">=0.2.0" },
-    { name = "paddleocr", specifier = ">=2.8" },
-    { name = "paddlepaddle", specifier = ">=2.6" },
-    { name = "pillow", specifier = ">=10.0" },
 ]
 
 [[package]]

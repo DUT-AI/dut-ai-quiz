@@ -45,9 +45,9 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# 2. Kiểm tra Python Backend & Workers (apps/api, apps/worker)
+# 2. Kiểm tra Python Backend & Workers (core, modules, apps, tests)
 # ------------------------------------------------------------------------------
-STAGED_PYTHON=$(echo "$STAGED_FILES" | grep -E '\.(py)$|^apps/api/|^apps/worker/' || true)
+STAGED_PYTHON=$(echo "$STAGED_FILES" | grep -E '\.(py)$|^core/|^modules/|^apps/api/|^apps/worker/|^tests/|^migrations/' || true)
 
 if [ -n "$STAGED_PYTHON" ]; then
     echo -e "\n${BOLD}[2/4] Kiểm tra Python Linter & Formatter (Ruff)...${NC}"
@@ -64,18 +64,18 @@ if [ -n "$STAGED_PYTHON" ]; then
 
     if [ -n "$RUFF_CMD" ]; then
         # 2a. Tự động sửa lỗi và định dạng trước khi verify
-        echo -e "  - Đang tự động fix lỗi: ${CYAN}$RUFF_CMD check --fix apps/api apps/worker${NC}..."
-        $RUFF_CMD check --fix apps/api apps/worker || true
+        echo -e "  - Đang tự động fix lỗi: ${CYAN}$RUFF_CMD check --fix core modules apps tests${NC}..."
+        $RUFF_CMD check --fix core modules apps tests || true
 
-        echo -e "  - Đang tự động format: ${CYAN}$RUFF_CMD format apps/api apps/worker${NC}..."
-        $RUFF_CMD format apps/api apps/worker || true
+        echo -e "  - Đang tự động format: ${CYAN}$RUFF_CMD format core modules apps tests${NC}..."
+        $RUFF_CMD format core modules apps tests || true
 
         # Re-stage các file Python đã được tự động fix/format vào commit
         echo "$STAGED_PYTHON" | xargs git add 2>/dev/null || true
 
         # 2b. Ruff Check Verification
-        echo -e "  - Đang xác thực linting: ${CYAN}$RUFF_CMD check apps/api apps/worker${NC}..."
-        if ! $RUFF_CMD check apps/api apps/worker; then
+        echo -e "  - Đang xác thực linting: ${CYAN}$RUFF_CMD check core modules apps tests${NC}..."
+        if ! $RUFF_CMD check core modules apps tests; then
             echo -e "${RED}✗ Lỗi Python linting phát hiện bởi Ruff không thể tự động sửa!${NC}"
             echo -e "${YELLOW}  Vui lòng kiểm tra và sửa lỗi thủ công.${NC}"
             HAS_ERROR=1
@@ -84,8 +84,8 @@ if [ -n "$STAGED_PYTHON" ]; then
         fi
 
         # 2c. Ruff Format Verification
-        echo -e "  - Đang xác thực formatting: ${CYAN}$RUFF_CMD format --check apps/api apps/worker${NC}..."
-        if ! $RUFF_CMD format --check apps/api apps/worker; then
+        echo -e "  - Đang xác thực formatting: ${CYAN}$RUFF_CMD format --check core modules apps tests${NC}..."
+        if ! $RUFF_CMD format --check core modules apps tests; then
             echo -e "${RED}✗ Code Python chưa được format theo chuẩn!${NC}"
             HAS_ERROR=1
         else

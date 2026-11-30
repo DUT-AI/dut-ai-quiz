@@ -8,7 +8,7 @@ from urllib.parse import quote
 import boto3
 from botocore.client import Config
 
-from app.config import settings
+from core.config import s3_settings
 
 
 def parse_args() -> argparse.Namespace:
@@ -34,46 +34,46 @@ def main() -> None:
         raise SystemExit("Object key must not be empty.")
 
     required_settings = {
-        "S3_ENDPOINT": settings.s3_endpoint,
-        "S3_ACCESS_KEY": settings.s3_access_key,
-        "S3_SECRET_KEY": settings.s3_secret_key,
-        "S3_BUCKET_NAME": settings.s3_bucket_name,
+        "S3_ENDPOINT": s3_settings.s3_endpoint,
+        "S3_ACCESS_KEY": s3_settings.s3_access_key,
+        "S3_SECRET_KEY": s3_settings.s3_secret_key,
+        "S3_BUCKET_NAME": s3_settings.s3_bucket_name,
     }
     missing = [name for name, value in required_settings.items() if not value]
     if missing:
         raise SystemExit(f"Missing S3 settings in .env: {', '.join(missing)}")
 
-    endpoint = settings.s3_endpoint_url
+    endpoint = s3_settings.s3_endpoint_url
     client = boto3.client(
         "s3",
         endpoint_url=endpoint,
-        aws_access_key_id=settings.s3_access_key,
-        aws_secret_access_key=settings.s3_secret_key,
+        aws_access_key_id=s3_settings.s3_access_key,
+        aws_secret_access_key=s3_settings.s3_secret_key,
         config=Config(
             signature_version="s3v4",
             s3={
                 "addressing_style": (
-                    "path" if settings.s3_force_path_style else "virtual"
+                    "path" if s3_settings.s3_force_path_style else "virtual"
                 )
             },
         ),
-        region_name=settings.s3_region,
+        region_name=s3_settings.s3_region,
     )
 
     content_type = mimetypes.guess_type(source.name)[0] or "application/octet-stream"
     client.upload_file(
         str(source),
-        settings.s3_bucket_name,
+        s3_settings.s3_bucket_name,
         object_key,
         ExtraArgs={"ContentType": content_type},
     )
-    client.head_object(Bucket=settings.s3_bucket_name, Key=object_key)
+    client.head_object(Bucket=s3_settings.s3_bucket_name, Key=object_key)
 
     public_url = (
-        f"{endpoint}/{settings.s3_bucket_name}/{quote(object_key, safe='/')}"
+        f"{endpoint}/{s3_settings.s3_bucket_name}/{quote(object_key, safe='/')}"
     )
     print("Upload successful")
-    print(f"S3 key: s3://{settings.s3_bucket_name}/{object_key}")
+    print(f"S3 key: s3://{s3_settings.s3_bucket_name}/{object_key}")
     print(f"URL for the task form: {public_url}")
     print("A 403 response in the browser is normal when the bucket is private.")
 

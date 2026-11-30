@@ -13,10 +13,11 @@ if not exist "%PYTHON%" (
 )
 
 cd /d "%REPO_ROOT%"
-set "PYTHONPATH=%REPO_ROOT%\apps\worker;%REPO_ROOT%\apps\api"
-if "%WORKER%"=="hackathon" set "ENTRYPOINT=worker_hackathon.presentation.arq_tasks.WorkerSettings"
-if "%WORKER%"=="lesson-index" set "ENTRYPOINT=worker_lesson_index.presentation.arq_tasks.WorkerSettings"
-if "%WORKER%"=="evaluate-homework" set "ENTRYPOINT=worker_evaluate_homework.presentation.arq_tasks.WorkerSettings"
+set "PYTHONPATH=%REPO_ROOT%"
+if "%WORKER%"=="hackathon" set "ENTRYPOINT=apps.worker.hackathon.arq_tasks.WorkerSettings"
+if "%WORKER%"=="lesson-index" set "ENTRYPOINT=apps.worker.lesson_index.arq_tasks.WorkerSettings"
+if "%WORKER%"=="evaluate-homework" set "ENTRYPOINT=apps.worker.evaluate_homework.arq_tasks.WorkerSettings"
+if "%WORKER%"=="pdf-import" set "ENTRYPOINT=apps.worker.pdf_import.arq_tasks.WorkerSettings"
 if "%ENTRYPOINT%"=="" (
     echo Unknown worker: %WORKER%
     exit /b 1

@@ -35,54 +35,57 @@ help:
 	@echo "  hooks-install    - cài đặt và kích hoạt Git Pre-commit Hook"
 
 test:
-	cd $(API_DIR) && uv run pytest
+	uv run pytest tests/
 
 api-sync:
-	cd $(API_DIR) && uv sync --group dev
+	uv sync --all-extras --group dev
 
 api-dev backend-dev: api-sync
-	cd $(API_DIR) && uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+	uv run uvicorn apps.api.main:app --reload --host 0.0.0.0 --port 8000
 
 api-lint:
-	uv run ruff check apps/api apps/worker --fix
-	uv run ruff format apps/api apps/worker
+	uv run ruff check core modules apps tests --fix
+	uv run ruff format core modules apps tests
 
-migrate: 
-	cd $(API_DIR) && uv run alembic upgrade head
+migrate:
+	uv run alembic upgrade head
 
-migrate-down: 
-	cd $(API_DIR) && uv run alembic downgrade -1
+migrate-down:
+	uv run alembic downgrade -1
 
 # Ví dụ: make alembic-revision MSG="add column foo"
-alembic-revision: 
+alembic-revision:
 	@test -n "$(MSG)" || (echo "Đặt MSG, ví dụ: make alembic-revision MSG=add_users_table" && exit 1)
-	cd $(API_DIR) && uv run alembic revision --autogenerate -m "$(MSG)"
+	uv run alembic revision --autogenerate -m "$(MSG)"
 
-alembic-history: 
-	cd $(API_DIR) && uv run alembic history
+alembic-history:
+	uv run alembic history
 
-alembic-current: 
-	cd $(API_DIR) && uv run alembic current
+alembic-current:
+	uv run alembic current
 
 dev-web web-dev:
 	cd $(WEB_DIR) && npm run dev
 
 worker-hackathon:
-	cd $(WORKER_DIR) && uv run arq worker_hackathon.presentation.arq_tasks.WorkerSettings
+	uv run arq apps.worker.hackathon.arq_tasks.WorkerSettings
 
 worker-lesson-index:
-	cd $(WORKER_DIR) && uv run arq worker_lesson_index.presentation.arq_tasks.WorkerSettings
+	uv run arq apps.worker.lesson_index.arq_tasks.WorkerSettings
 
 worker-evaluate-homework:
-	cd $(WORKER_DIR) && uv run arq worker_evaluate_homework.presentation.arq_tasks.WorkerSettings
+	uv run arq apps.worker.evaluate_homework.arq_tasks.WorkerSettings
+
+worker-pdf-import:
+	uv run arq apps.worker.pdf_import.arq_tasks.WorkerSettings
 
 lint:
-	uv run ruff check apps/api apps/worker
+	uv run ruff check core modules apps tests
 	cd $(WEB_DIR) && npm run lint
 
 lint-fix:
-	uv run ruff check apps/api apps/worker --fix
-	uv run ruff format apps/api apps/worker
+	uv run ruff check core modules apps tests --fix
+	uv run ruff format core modules apps tests
 	cd $(WEB_DIR) && npm run lint:fix
 
 type-check:

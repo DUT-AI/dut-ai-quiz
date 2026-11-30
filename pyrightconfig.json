@@ -1,9 +1,12 @@
 {
     "include": [
-        "apps"
+        "core",
+        "modules",
+        "apps",
+        "tests"
     ],
     "extraPaths": [
-        "apps/api"
+        "."
     ],
     "venvPath": ".",
     "venv": ".venv"

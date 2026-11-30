@@ -98,7 +98,7 @@ services:
     worker-hackathon:
         build:
             context: .
-            dockerfile: apps/worker/worker-hackathon/Dockerfile
+            dockerfile: apps/worker/hackathon/Dockerfile
         container_name: dut-ai-quiz-worker-hackathon
         restart: unless-stopped
         init: true
@@ -121,12 +121,12 @@ services:
                 condition: service_healthy
             redis:
                 condition: service_healthy
-        command: ["uv", "run", "arq", "worker_hackathon.presentation.arq_tasks.WorkerSettings"]
+        command: ["arq", "apps.worker.hackathon.arq_tasks.WorkerSettings"]
 
     worker-lesson-index:
         build:
             context: .
-            dockerfile: apps/worker/worker-lesson-index/Dockerfile
+            dockerfile: apps/worker/lesson_index/Dockerfile
         container_name: dut-ai-quiz-worker-lesson-index
         restart: unless-stopped
         init: true
@@ -141,12 +141,12 @@ services:
                 condition: service_healthy
             redis:
                 condition: service_healthy
-        command: ["uv", "run", "arq", "worker_lesson_index.presentation.arq_tasks.WorkerSettings"]
+        command: ["arq", "apps.worker.lesson_index.arq_tasks.WorkerSettings"]
 
     worker-evaluate-homework:
         build:
             context: .
-            dockerfile: apps/worker/worker-evaluate-homework/Dockerfile
+            dockerfile: apps/worker/evaluate_homework/Dockerfile
         container_name: dut-ai-quiz-worker-evaluate-homework
         restart: unless-stopped
         init: true
@@ -166,12 +166,13 @@ services:
                 condition: service_healthy
             redis:
                 condition: service_healthy
-        command: ["uv", "run", "arq", "worker_evaluate_homework.presentation.arq_tasks.WorkerSettings"]
+        command: ["arq", "apps.worker.evaluate_homework.arq_tasks.WorkerSettings"]
 
     pdf-worker:
+        platform: linux/amd64
         build:
             context: .
-            dockerfile: apps/worker/worker-pdf-import/Dockerfile
+            dockerfile: apps/worker/pdf_import/Dockerfile
         container_name: dut-ai-quiz-pdf-worker
         restart: unless-stopped
         init: true
@@ -191,7 +192,7 @@ services:
                 condition: service_healthy
             redis:
                 condition: service_healthy
-        command: ["uv", "run", "arq", "worker_pdf_import.presentation.arq_tasks.WorkerSettings"]
+        command: ["arq", "apps.worker.pdf_import.arq_tasks.WorkerSettings"]
 
     web:
         build:

@@ -17,51 +17,42 @@ Usage:
 
 import argparse
 import asyncio
-import sys
-from pathlib import Path
 
-# Ensure apps/api is in python path
-ROOT_DIR = Path(__file__).resolve().parents[1]
-API_DIR = ROOT_DIR / "apps" / "api"
-if str(API_DIR) not in sys.path:
-    sys.path.insert(0, str(API_DIR))
-
+# Ensure repo root is in python path
 import httpx
-from app.application.services.lesson_chunker import LessonChunker
-from app.application.services.lesson_embedding_indexer import LessonEmbeddingIndexer
-from app.application.services.lesson_index_scheduler import LessonIndexScheduler
-from app.application.services.question_embedding import QuestionEmbeddingService
-from app.config import settings
-from app.infrastructure.clients.arq_lesson_index_queue import ArqLessonIndexQueue
-from app.infrastructure.clients.embedding_service import (
-    DutAiEmbeddingService,
-    LocalHashingEmbeddingService,
-    OpenAICompatibleEmbeddingService,
-)
-from app.infrastructure.database import AsyncSessionLocal
-from app.infrastructure.persistence.models import Question
-from app.infrastructure.repositories.lesson_chunks import LessonChunkRepository
-from app.infrastructure.repositories.lessons import LessonRepository
-from app.infrastructure.repositories.questions import QuestionRepository
 from loguru import logger
 from redis.asyncio import from_url
 from sqlalchemy import select
 
+from core.ai.di import create_embedding_service
+from core.config import ai_settings, queue_settings, redis_settings
+from core.database import AsyncSessionLocal
+from modules.learning.application.services import (
+    LessonChunker,
+    LessonEmbeddingIndexer,
+    LessonIndexScheduler,
+)
+from modules.learning.infrastructure.adapters import ArqLessonIndexQueue
+from modules.learning.infrastructure.repositories import (
+    LessonChunkRepository,
+    LessonRepository,
+)
+from modules.question_bank.application.services.question_embedding import (
+    QuestionEmbeddingService,
+)
+from modules.question_bank.infrastructure.models import Question
+
 
 def get_embedding_service(client: httpx.AsyncClient):
-    if settings.embedding_provider.casefold() == "local":
-        return LocalHashingEmbeddingService(settings)
-    if settings.embedding_provider.casefold() == "dutai":
-        return DutAiEmbeddingService(client, settings)
-    return OpenAICompatibleEmbeddingService(client, settings)
+    return create_embedding_service(client)
 
 
 async def reindex_lessons_sync(client: httpx.AsyncClient):
     logger.info("=== Starting Synchronous Reindexing of Lessons ===")
     embedding_service = get_embedding_service(client)
     chunker = LessonChunker(
-        target_tokens=settings.lesson_chunk_target_tokens,
-        max_tokens=settings.lesson_chunk_max_tokens,
+        target_tokens=ai_settings.lesson_chunk_target_tokens,
+        max_tokens=ai_settings.lesson_chunk_max_tokens,
     )
 
     async with AsyncSessionLocal() as session:
@@ -76,7 +67,12 @@ async def reindex_lessons_sync(client: httpx.AsyncClient):
         success_count = 0
         for i, lesson in enumerate(lessons, 1):
             if not lesson.content_md or not lesson.content_md.strip():
-                logger.info("[{}/{}] Skipping lesson '{}' (empty content)", i, len(lessons), lesson.name)
+                logger.info(
+                    "[{}/{}] Skipping lesson '{}' (empty content)",
+                    i,
+                    len(lessons),
+                    lesson.name,
+                )
                 continue
 
             try:
@@ -94,7 +90,12 @@ async def reindex_lessons_sync(client: httpx.AsyncClient):
                 )
             except Exception as exc:
                 await session.rollback()
-                logger.error("Failed to index lesson '{}' (ID: {}): {}", lesson.name, lesson.id, exc)
+                logger.error(
+                    "Failed to index lesson '{}' (ID: {}): {}",
+                    lesson.name,
+                    lesson.id,
+                    exc,
+                )
 
         logger.info(
             "=== Finished Lessons Reindexing: {}/{} lessons indexed, {} total chunks created ===",
@@ -106,7 +107,7 @@ async def reindex_lessons_sync(client: httpx.AsyncClient):
 
 async def reindex_lessons_queue(client: httpx.AsyncClient):
     logger.info("=== Enqueuing Lessons to Redis Worker Queue ===")
-    redis_client = from_url(settings.redis_url)
+    redis_client = from_url(redis_settings.redis_url)
     queue = ArqLessonIndexQueue(redis_client)
     embedding_service = get_embedding_service(client)
     scheduler = LessonIndexScheduler(queue, embedding_service)
@@ -123,12 +124,25 @@ async def reindex_lessons_queue(client: httpx.AsyncClient):
             ok = await scheduler.schedule(lesson)
             if ok:
                 enqueued_count += 1
-                logger.info("[{}/{}] Enqueued '{}' (ID: {})", i, len(lessons), lesson.name, lesson.id)
+                logger.info(
+                    "[{}/{}] Enqueued '{}' (ID: {})",
+                    i,
+                    len(lessons),
+                    lesson.name,
+                    lesson.id,
+                )
             else:
-                logger.warning("[{}/{}] Failed to enqueue '{}'", i, len(lessons), lesson.name)
+                logger.warning(
+                    "[{}/{}] Failed to enqueue '{}'", i, len(lessons), lesson.name
+                )
 
         await redis_client.aclose()
-        logger.info("=== Enqueued {}/{} lessons to queue: {} ===", enqueued_count, len(lessons), settings.lesson_index_queue_name)
+        logger.info(
+            "=== Enqueued {}/{} lessons to queue: {} ===",
+            enqueued_count,
+            len(lessons),
+            queue_settings.lesson_index_queue_name,
+        )
 
 
 async def reindex_questions(client: httpx.AsyncClient, force_all: bool = False):
@@ -142,17 +156,22 @@ async def reindex_questions(client: httpx.AsyncClient, force_all: bool = False):
             stmt = select(Question)
         else:
             stmt = select(Question).where(
-                (Question.embedding.is_(None)) | (Question.embedding_model != embedding_service.model_name)
+                (Question.embedding.is_(None))
+                | (Question.embedding_model != embedding_service.model_name)
             )
 
         rows = (await session.execute(stmt)).scalars().all()
-        logger.info("Found {} questions needing embeddings (model: {})", len(rows), embedding_service.model_name)
+        logger.info(
+            "Found {} questions needing embeddings (model: {})",
+            len(rows),
+            embedding_service.model_name,
+        )
 
         if not rows:
             logger.info("All questions already have current embeddings.")
             return
 
-        batch_size = max(1, settings.embedding_batch_size)
+        batch_size = max(1, ai_settings.embedding_batch_size)
         total = len(rows)
 
         for offset in range(0, total, batch_size):
@@ -176,16 +195,29 @@ async def reindex_questions(client: httpx.AsyncClient, force_all: bool = False):
                 )
             except Exception as exc:
                 await session.rollback()
-                logger.error("Error embedding question batch {}-{}: {}", offset, offset + batch_size, exc)
+                logger.error(
+                    "Error embedding question batch {}-{}: {}",
+                    offset,
+                    offset + batch_size,
+                    exc,
+                )
 
         logger.info("=== Finished Questions Reindexing ===")
 
 
 async def main():
-    parser = argparse.ArgumentParser(description="Re-embed lessons and questions with current embedding provider.")
+    parser = argparse.ArgumentParser(
+        description="Re-embed lessons and questions with current embedding provider."
+    )
     parser.add_argument("--lessons", action="store_true", help="Reindex all lessons")
-    parser.add_argument("--questions", action="store_true", help="Reindex all questions")
-    parser.add_argument("--all", action="store_true", help="Reindex both lessons and questions (default)")
+    parser.add_argument(
+        "--questions", action="store_true", help="Reindex all questions"
+    )
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="Reindex both lessons and questions (default)",
+    )
     parser.add_argument(
         "--queue",
         action="store_true",
@@ -199,12 +231,14 @@ async def main():
     args = parser.parse_args()
 
     do_lessons = args.lessons or args.all or (not args.lessons and not args.questions)
-    do_questions = args.questions or args.all or (not args.lessons and not args.questions)
+    do_questions = (
+        args.questions or args.all or (not args.lessons and not args.questions)
+    )
 
-    logger.info("Embedding Provider: {}", settings.embedding_provider)
-    logger.info("Embedding Model:    {}", settings.embedding_model)
-    logger.info("Embedding Endpoint: {}", settings.embedding_api_url)
-    logger.info("Dimensions:         {}", settings.embedding_dimensions)
+    logger.info("Embedding Provider: {}", ai_settings.embedding_provider)
+    logger.info("Embedding Model:    {}", ai_settings.embedding_model)
+    logger.info("Embedding Endpoint: {}", ai_settings.embedding_api_url)
+    logger.info("Dimensions:         {}", ai_settings.embedding_dimensions)
 
     async with httpx.AsyncClient() as http_client:
         if do_lessons:
