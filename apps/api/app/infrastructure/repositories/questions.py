@@ -1,21 +1,23 @@
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import or_
 from sqlalchemy.orm import aliased
 
-from app.domain.entities.question import QuestionEntity, QuestionStatus
+from app.domain.entities.question import DuplicateStatus, QuestionEntity, QuestionStatus
 from app.domain.interfaces import IQuestionRepository, QuestionSimilarityMatch
 from app.domain.value_objects import Difficulty, PoolType
-from app.infrastructure.persistence.models import Question, Tag
+from app.infrastructure.persistence.models import ExamQuestion, Question, Tag
 
 
 class QuestionRepository(IQuestionRepository):
     def __init__(self, session: AsyncSession) -> None:
         self._s = session
 
-    async def _resolve_tag_names(self, tag_ids_list: list[list[UUID]]) -> dict[UUID, str]:
+    async def _resolve_tag_names(
+        self, tag_ids_list: list[list[UUID]]
+    ) -> dict[UUID, str]:
         unique_ids = set()
         for ids in tag_ids_list:
             if ids:
@@ -37,6 +39,21 @@ class QuestionRepository(IQuestionRepository):
         entity = model.to_entity()
         entity.tags = [tag_map[tid] for tid in model.tags if tid in tag_map]
         return entity
+
+    async def get_by_ids(self, question_ids: list[UUID]) -> list[QuestionEntity]:
+        if not question_ids:
+            return []
+        r = await self._s.execute(select(Question).where(Question.id.in_(question_ids)))
+        models = list(r.scalars().all())
+        if not models:
+            return []
+        tag_map = await self._resolve_tag_names([m.tags for m in models])
+        entities = []
+        for m in models:
+            ent = m.to_entity()
+            ent.tags = [tag_map[tid] for tid in m.tags if tid in tag_map]
+            entities.append(ent)
+        return entities
 
     async def list_all(
         self,
@@ -103,12 +120,16 @@ class QuestionRepository(IQuestionRepository):
                 tag_uuid = tag_res.scalar_one_or_none()
 
             if tag_uuid:
-                stmt = stmt.where(func.array_position(Question.tags, tag_uuid).isnot(None))
+                stmt = stmt.where(
+                    func.array_position(Question.tags, tag_uuid).isnot(None)
+                )
             else:
                 # tag not found, force empty result
                 from uuid import uuid4
 
-                stmt = stmt.where(func.array_position(Question.tags, uuid4()).isnot(None))
+                stmt = stmt.where(
+                    func.array_position(Question.tags, uuid4()).isnot(None)
+                )
 
         stmt = (
             stmt.order_by(Question.created_at.desc(), Question.id.desc())
@@ -126,8 +147,6 @@ class QuestionRepository(IQuestionRepository):
             ent = model.to_entity()
             ent.tags = [tag_map[tid] for tid in model.tags if tid in tag_map]
             if has_duplicate:
-                from app.domain.entities.question import DuplicateStatus
-
                 ent.duplicate_status = DuplicateStatus.POSSIBLE_DUPLICATE
             entities.append(ent)
         return entities
@@ -310,7 +329,9 @@ class QuestionRepository(IQuestionRepository):
     async def delete_bulk(self, question_ids: list[UUID]) -> int:
         if not question_ids:
             return 0
-        stmt = delete(Question).where(Question.id.in_(question_ids)).returning(Question.id)
+        stmt = (
+            delete(Question).where(Question.id.in_(question_ids)).returning(Question.id)
+        )
         res = await self._s.execute(stmt)
         return len(res.scalars().all())
 
@@ -339,8 +360,12 @@ class QuestionRepository(IQuestionRepository):
         matches: list[QuestionSimilarityMatch] = []
         for model, score in rows:
             question = model.to_entity()
-            question.tags = [tag_map[tag_id] for tag_id in model.tags if tag_id in tag_map]
-            matches.append(QuestionSimilarityMatch(question=question, score=float(score)))
+            question.tags = [
+                tag_map[tag_id] for tag_id in model.tags if tag_id in tag_map
+            ]
+            matches.append(
+                QuestionSimilarityMatch(question=question, score=float(score))
+            )
         return matches
 
     async def count_by_lesson_and_pool(
@@ -353,3 +378,27 @@ class QuestionRepository(IQuestionRepository):
             stmt = stmt.where(Question.pool_type == pool_type)
         return int(await self._s.scalar(stmt) or 0)
 
+    async def reassign_lesson(
+        self,
+        source_lesson_id: UUID,
+        target_lesson_id: UUID | None,
+    ) -> int:
+        stmt = (
+            update(Question)
+            .where(Question.lesson_id == source_lesson_id)
+            .values(lesson_id=target_lesson_id)
+        )
+        res = await self._s.execute(stmt)
+        await self._s.flush()
+        return res.rowcount  # type: ignore[no-any-return]
+
+    async def check_questions_in_exams(self, question_ids: list[UUID]) -> bool:
+        if not question_ids:
+            return False
+        stmt = (
+            select(func.count(ExamQuestion.id))
+            .where(ExamQuestion.question_id.in_(question_ids))
+            .limit(1)
+        )
+        count = await self._s.scalar(stmt)
+        return bool(count and count > 0)

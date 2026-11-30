@@ -59,7 +59,8 @@ class UserContext(BaseModel):
         if self.is_admin():
             return True
         check_perms = {
-            p.value if isinstance(p, SystemPermission) else str(p) for p in required_permissions
+            p.value if isinstance(p, SystemPermission) else str(p)
+            for p in required_permissions
         }
         return bool(self.permissions & check_perms)
 
@@ -82,7 +83,7 @@ def extract_auth_context_from_request(
     # 1. Check API Key for third-party integrations
     api_key = request.headers.get("X-API-Key") or request.query_params.get("api_key")
     if api_key:
-        if api_key in settings.third_party_api_key_list:
+        if any(compare_digest(api_key, k) for k in settings.third_party_api_key_list):
             return UserContext(
                 id=0,
                 roles=["THIRD_PARTY", UserRole.TEAMMATE.value],
@@ -108,17 +109,29 @@ def extract_auth_context_from_request(
     if not payload:
         raise HTTPException(status_code=401, detail="Unauthorized: Invalid session")
 
-    uid = payload.get("user_id")
-    roles = payload.get("roles")
+    uid = payload.get("user_id") or payload.get("sub")
+    raw_roles = payload.get("roles") or payload.get("role_names")
+    if isinstance(raw_roles, list):
+        roles = [str(r) for r in raw_roles]
+    elif isinstance(raw_roles, str) and raw_roles:
+        roles = [raw_roles]
+    elif payload.get("role"):
+        roles = [str(payload.get("role"))]
+    else:
+        roles = ["STUDENT"]
 
-    if uid is None or roles is None or not isinstance(roles, list):
-        raise HTTPException(status_code=401, detail="Unauthorized: Invalid token payload")
+    if uid is None:
+        raise HTTPException(
+            status_code=401, detail="Unauthorized: Invalid token payload"
+        )
 
-    raw_source = payload.get("user_source") or payload.get("source") or payload.get("type")
+    raw_source = (
+        payload.get("user_source") or payload.get("source") or payload.get("type")
+    )
     user_source = UserSource.MANAGE
     if raw_source in ("google", "GOOGLE", "internal", "INTERNAL"):
         user_source = UserSource.INTERNAL
-    elif raw_source in ("manage", "MANAGE"):
+    elif raw_source in ("manage", "MANAGE", "access"):
         user_source = UserSource.MANAGE
 
     return UserContext(
@@ -131,7 +144,9 @@ def extract_auth_context_from_request(
 @inject
 async def get_current_user(
     request: Request,
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)] = None,
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None, Depends(bearer_scheme)
+    ] = None,
 ) -> UserContext:
     user = extract_auth_context_from_request(request, credentials)
     if not user:
@@ -144,7 +159,9 @@ async def get_current_user(
 @inject
 async def get_optional_current_user(
     request: Request,
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)] = None,
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None, Depends(bearer_scheme)
+    ] = None,
 ) -> UserContext | None:
     return extract_auth_context_from_request(request, credentials)
 
@@ -160,7 +177,8 @@ def RequirePermissions(
     - require_all: True to require all permissions, False (default) to require at least one.
     """
     req_list = [
-        p.value if isinstance(p, SystemPermission) else str(p) for p in required_permissions
+        p.value if isinstance(p, SystemPermission) else str(p)
+        for p in required_permissions
     ]
 
     async def dependency(
@@ -185,7 +203,9 @@ def RequirePermissions(
 
 
 def require_roles(*allowed_roles: str | UserRole):
-    allowed_list = [r.value if isinstance(r, UserRole) else str(r) for r in allowed_roles]
+    allowed_list = [
+        r.value if isinstance(r, UserRole) else str(r) for r in allowed_roles
+    ]
 
     async def dependency(
         user: Annotated[UserContext, Depends(get_current_user)],
@@ -202,7 +222,7 @@ def require_roles(*allowed_roles: str | UserRole):
 async def require_manage_service(
     authorization: Annotated[str | None, Header()] = None,
 ) -> None:
-    expected_key = settings.manage_api_key.strip()
+    expected_key = settings.quiz_webhook_secret.strip()
     if not expected_key:
         raise HTTPException(
             status_code=503,
@@ -226,7 +246,11 @@ CurrentUser = Annotated[UserContext, Depends(get_current_user)]
 AdminUser = Annotated[UserContext, Depends(require_roles(UserRole.ADMIN, "admin"))]
 EducatorUser = Annotated[
     UserContext,
-    Depends(require_roles(UserRole.ADMIN, UserRole.EDUCATOR, "admin", "EDUCATOR", "educator")),
+    Depends(
+        require_roles(
+            UserRole.ADMIN, UserRole.EDUCATOR, "admin", "EDUCATOR", "educator"
+        )
+    ),
 ]
 AdminOrEducatorUser = EducatorUser
 TeacherUser = EducatorUser

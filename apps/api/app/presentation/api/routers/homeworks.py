@@ -13,16 +13,16 @@ from app.application.dtos.homework import (
 from app.application.use_cases.homeworks import (
     ArchiveHomeworkUseCase,
     CreateHomeworkUseCase,
-    GetHomeworkUseCase,
     GetHomeworkAttachmentUrlUseCase,
     GetHomeworkSubmissionDownloadUrlUseCase,
+    GetHomeworkUseCase,
     GetMyHomeworkSubmissionUseCase,
     ListCompletedHomeworkMembersUseCase,
     ListHomeworkSubmissionsForSyncUseCase,
     ListHomeworkSubmissionsUseCase,
     ListHomeworksUseCase,
-    ListMyHomeworksUseCase,
     ListMyHomeworkSubmissionsUseCase,
+    ListMyHomeworksUseCase,
     PresignHomeworkSubmissionUseCase,
     RetryHomeworkRubricUseCase,
     RetryHomeworkSubmissionUseCase,
@@ -30,9 +30,9 @@ from app.application.use_cases.homeworks import (
     UpdateHomeworkUseCase,
 )
 from app.config import settings
-from app.domain.entities.auth_enums import SystemPermission, UserRole
+from app.domain.entities.auth_enums import SystemPermission
 from app.domain.exceptions.exceptions import AppException
-from app.presentation.api.deps import CurrentUser, EducatorUser
+from app.presentation.api.deps import CurrentUser, EducatorUser, ManageService
 from app.presentation.schemas.homeworks import (
     CompletedHomeworkMembersResponse,
     DownloadUrlData,
@@ -72,7 +72,9 @@ async def list_my_homeworks(
     use_case: FromDishka[ListMyHomeworksUseCase],
     lesson_id: UUID | None = None,
 ) -> HomeworkListResponse:
-    return HomeworkListResponse(data=await use_case.execute(user.id, lesson_id=lesson_id))
+    return HomeworkListResponse(
+        data=await use_case.execute(user.id, lesson_id=lesson_id)
+    )
 
 
 @router.get("", response_model=HomeworkListResponse)
@@ -232,9 +234,7 @@ async def retry_homework_submission(
     user: CurrentUser,
     use_case: FromDishka[RetryHomeworkSubmissionUseCase],
 ) -> SubmissionResponse:
-    return SubmissionResponse(
-        data=await use_case.execute(submission_id)
-    )
+    return SubmissionResponse(data=await use_case.execute(submission_id))
 
 
 @router.get(
@@ -283,6 +283,7 @@ async def list_submissions(
 @inject
 async def list_completed_members_for_manage(
     lesson_slug: str,
+    _service: ManageService,
     use_case: FromDishka[ListCompletedHomeworkMembersUseCase],
 ) -> CompletedHomeworkMembersResponse:
     return CompletedHomeworkMembersResponse(data=await use_case.execute(lesson_slug))
@@ -295,6 +296,7 @@ async def list_completed_members_for_manage(
 @inject
 async def list_submissions_for_sync_for_manage(
     lesson_slug: str,
+    _service: ManageService,
     use_case: FromDishka[ListHomeworkSubmissionsForSyncUseCase],
 ) -> HomeworkSubmissionsSyncResponse:
     return HomeworkSubmissionsSyncResponse(data=await use_case.execute(lesson_slug))
@@ -310,7 +312,9 @@ async def homework_attachment_url(
     user: CurrentUser,
     use_case: FromDishka[GetHomeworkAttachmentUrlUseCase],
 ) -> DownloadUrlResponse:
-    return DownloadUrlResponse(data=DownloadUrlData(url=await use_case.execute(homework_id)))
+    return DownloadUrlResponse(
+        data=DownloadUrlData(url=await use_case.execute(homework_id))
+    )
 
 
 @router.get(

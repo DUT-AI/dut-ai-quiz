@@ -31,6 +31,9 @@ export const VIOLATION_MESSAGES: Record<string, string> = {
   devtools_detected: "Phát hiện mở công cụ Developer Tools.",
 };
 
+const RELOAD_GRACE_PREFIX = "exam_reload_grace_";
+const RELOAD_GRACE_WINDOW_MS = 10000; // 10 seconds grace period on reload
+
 /**
  * Comprehensive anti-cheat hook for exam environment.
  *
@@ -62,10 +65,49 @@ export function useAntiCheat({
   const isSubmittingRef = useRef(isSubmitting);
   const hasEnteredRef = useRef(false);
   const stabilizedAtRef = useRef<number | null>(null);
+  const mouseLeaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isUnloadingRef = useRef(false);
 
   useEffect(() => { isSubmittingRef.current = isSubmitting; }, [isSubmitting]);
   useEffect(() => { hasEnteredRef.current = hasEnteredFirstTime; }, [hasEnteredFirstTime]);
   useEffect(() => { stabilizedAtRef.current = stabilizedAt; }, [stabilizedAt]);
+
+  // Handle page reload grace period to prevent false-positive anti-cheat penalties
+  useEffect(() => {
+    if (typeof window === "undefined" || !attemptId) return;
+
+    // Check if this mount is immediately following a page reload
+    const key = `${RELOAD_GRACE_PREFIX}${attemptId}`;
+    try {
+      const graceTimestamp = sessionStorage.getItem(key);
+      if (graceTimestamp) {
+        const diff = Date.now() - parseInt(graceTimestamp, 10);
+        if (diff < RELOAD_GRACE_WINDOW_MS) {
+          // Provide 5s cooldown for the reloaded page to re-render without trigger
+          const cooldown = Date.now() + 5000;
+          setStabilizedAt(cooldown);
+          stabilizedAtRef.current = cooldown;
+        }
+        sessionStorage.removeItem(key);
+      }
+    } catch {
+      // ignore sessionStorage access errors
+    }
+
+    const onBeforeUnload = () => {
+      isUnloadingRef.current = true;
+      try {
+        sessionStorage.setItem(key, String(Date.now()));
+      } catch {
+        // ignore
+      }
+    };
+
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    };
+  }, [attemptId]);
 
   const enterFullScreen = useCallback(async () => {
     try {
@@ -73,24 +115,31 @@ export function useAntiCheat({
       if (el.requestFullscreen) {
         await el.requestFullscreen();
         setHasEnteredFirstTime(true);
-        setStabilizedAt(Date.now());
+        const cooldown = Date.now() + 3000;
+        setStabilizedAt(cooldown);
+        stabilizedAtRef.current = cooldown;
       }
     } catch (err) {
       console.error("Fullscreen failed:", err);
     }
   }, []);
 
-  const dismissViolation = useCallback(() => {
+  const dismissViolation = useCallback(async () => {
     setShowViolationModal(false);
+    const cooldown = Date.now() + 3000;
+    setStabilizedAt(cooldown);
+    stabilizedAtRef.current = cooldown;
+    await enterFullScreen();
     isViolatingRef.current = false;
-    enterFullScreen();
   }, [enterFullScreen]);
 
   // ─── Core violation handler ───
   const handleViolation = useCallback(
     (eventType: string) => {
+      // Suppress if unloading, not ready, or within cooldown
+      if (isUnloadingRef.current) return;
       if (!hasEnteredRef.current || !stabilizedAtRef.current) return;
-      if (Date.now() - stabilizedAtRef.current < 3000) return;
+      if (Date.now() < stabilizedAtRef.current) return;
       if (isViolatingRef.current || isSubmittingRef.current) return;
 
       isViolatingRef.current = true;
@@ -126,11 +175,14 @@ export function useAntiCheat({
     if (!isActive) return;
 
     const onFullScreenChange = () => {
+      if (isUnloadingRef.current) return;
       const active = !!document.fullscreenElement;
       setIsFullScreen(active);
       if (active) {
         setHasEnteredFirstTime(true);
-        setStabilizedAt(Date.now());
+        const cooldown = Date.now() + 3000;
+        setStabilizedAt(cooldown);
+        stabilizedAtRef.current = cooldown;
       }
       if (!active && !isSubmittingRef.current && hasEnteredRef.current) {
         handleViolation("exit_fullscreen");
@@ -138,27 +190,44 @@ export function useAntiCheat({
     };
 
     const onVisibilityChange = () => {
+      if (isUnloadingRef.current) return;
       if (document.visibilityState === "hidden" && hasEnteredRef.current) {
         handleViolation("visibility_hidden");
       }
     };
 
     const onBlur = () => {
+      if (isUnloadingRef.current) return;
       if (hasEnteredRef.current) handleViolation("window_blur");
     };
 
     const onMouseLeave = () => {
-      if (hasEnteredRef.current) handleViolation("mouse_leave");
+      if (isUnloadingRef.current || !hasEnteredRef.current) return;
+      if (mouseLeaveTimerRef.current) clearTimeout(mouseLeaveTimerRef.current);
+      mouseLeaveTimerRef.current = setTimeout(() => {
+        if (!isUnloadingRef.current) {
+          handleViolation("mouse_leave");
+        }
+        mouseLeaveTimerRef.current = null;
+      }, 2000);
+    };
+
+    const onMouseEnter = () => {
+      if (mouseLeaveTimerRef.current) {
+        clearTimeout(mouseLeaveTimerRef.current);
+        mouseLeaveTimerRef.current = null;
+      }
     };
 
     document.addEventListener("fullscreenchange", onFullScreenChange);
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("blur", onBlur);
     document.addEventListener("mouseleave", onMouseLeave);
+    document.addEventListener("mouseenter", onMouseEnter);
 
     // Heartbeat polling (500ms)
     const heartbeat = setInterval(() => {
-      if (isSubmittingRef.current || !hasEnteredRef.current) return;
+      if (isUnloadingRef.current || isSubmittingRef.current || !hasEnteredRef.current) return;
       if (!document.hasFocus()) handleViolation("poll_loss_focus");
       if (!document.fullscreenElement && hasEnteredRef.current) {
         setIsFullScreen(false);
@@ -171,14 +240,16 @@ export function useAntiCheat({
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("mouseleave", onMouseLeave);
+      document.removeEventListener("mouseenter", onMouseEnter);
+      if (mouseLeaveTimerRef.current) {
+        clearTimeout(mouseLeaveTimerRef.current);
+        mouseLeaveTimerRef.current = null;
+      }
       clearInterval(heartbeat);
     };
   }, [isActive, handleViolation]);
 
   // ─── Layer 4: RAF-based timer throttle detection ───
-  // Chrome throttles RAF in hidden tabs. Extensions can fake visibilityState
-  // but CANNOT prevent browser-level RAF throttling.
-  // Normal: ~16ms between frames. Hidden/throttled: RAF paused or > 500ms.
   useEffect(() => {
     if (!isActive) return;
 
@@ -187,12 +258,10 @@ export function useAntiCheat({
     let wasThrottled = false;
 
     const checkFrame = (timestamp: number) => {
+      if (isUnloadingRef.current) return;
       if (lastFrameTime > 0 && hasEnteredRef.current && !isSubmittingRef.current) {
         const delta = timestamp - lastFrameTime;
 
-        // If delta > 500ms, tab was likely hidden (RAF was paused).
-        // Normal visible tab: ~16ms. Background tab: RAF paused entirely.
-        // When tab returns, first frame has a huge delta.
         if (delta > 500 && !wasThrottled) {
           wasThrottled = true;
           handleViolation("timer_throttled");
@@ -209,8 +278,6 @@ export function useAntiCheat({
   }, [isActive, handleViolation]);
 
   // ─── Layer 5: DevTools detection ───
-  // In fullscreen, outerWidth == innerWidth normally.
-  // If DevTools is docked, innerWidth shrinks → diff > threshold.
   useEffect(() => {
     if (!isActive) return;
 
@@ -218,7 +285,7 @@ export function useAntiCheat({
     let devtoolsWasOpen = false;
 
     const check = setInterval(() => {
-      if (!hasEnteredRef.current || isSubmittingRef.current) return;
+      if (isUnloadingRef.current || !hasEnteredRef.current || isSubmittingRef.current) return;
 
       const widthDiff = window.outerWidth - window.innerWidth;
       const heightDiff = window.outerHeight - window.innerHeight;
@@ -240,31 +307,40 @@ export function useAntiCheat({
     if (!isActive) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
+      const isCmdOrCtrl = e.ctrlKey || e.metaKey;
+      const keyUpper = e.key.toUpperCase();
+
       // F12
       if (e.key === "F12") {
         e.preventDefault();
         e.stopPropagation();
         return;
       }
-      // Ctrl+Shift+I/J/C (DevTools)
-      if (e.ctrlKey && e.shiftKey && ["I", "J", "C"].includes(e.key.toUpperCase())) {
+      // Mac Option+Cmd+I / Option+Cmd+J / Option+Cmd+C (DevTools)
+      if (e.altKey && e.metaKey && ["I", "J", "C"].includes(keyUpper)) {
         e.preventDefault();
         e.stopPropagation();
         return;
       }
-      // Ctrl+U (view source)
-      if (e.ctrlKey && e.key.toUpperCase() === "U") {
+      // Ctrl+Shift+I/J/C or Cmd+Shift+I/J/C (DevTools)
+      if (isCmdOrCtrl && e.shiftKey && ["I", "J", "C"].includes(keyUpper)) {
         e.preventDefault();
         e.stopPropagation();
         return;
       }
-      // Ctrl+S (save page)
-      if (e.ctrlKey && e.key.toUpperCase() === "S") {
+      // Ctrl+U or Cmd+U (view source / Option+Cmd+U)
+      if ((isCmdOrCtrl && keyUpper === "U") || (e.altKey && e.metaKey && keyUpper === "U")) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      // Ctrl+S or Cmd+S (save page)
+      if (isCmdOrCtrl && keyUpper === "S") {
         e.preventDefault();
         return;
       }
-      // Ctrl+P (print)
-      if (e.ctrlKey && e.key.toUpperCase() === "P") {
+      // Ctrl+P or Cmd+P (print)
+      if (isCmdOrCtrl && keyUpper === "P") {
         e.preventDefault();
         return;
       }

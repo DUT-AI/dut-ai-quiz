@@ -1,12 +1,13 @@
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.attempt import AttemptAnswerEntity, AttemptEntity
 from app.domain.interfaces import IAttemptAnswerRepository, IAttemptRepository
 from app.domain.value_objects import AttemptStatus
 from app.infrastructure.persistence.models import Attempt, AttemptAnswer, Exam
+from app.infrastructure.persistence.models.attempt import FocusEvent
 
 
 class AttemptRepository(IAttemptRepository):
@@ -32,6 +33,22 @@ class AttemptRepository(IAttemptRepository):
             )
         )
         return int(r.scalar_one() or 0)
+
+    async def get_active_for_user_exam(
+        self, user_id: int, exam_id: UUID
+    ) -> AttemptEntity | None:
+        r = await self._s.execute(
+            select(Attempt)
+            .where(
+                Attempt.user_id == user_id,
+                Attempt.exam_id == exam_id,
+                Attempt.status == AttemptStatus.IN_PROGRESS,
+            )
+            .order_by(Attempt.started_at.desc())
+            .limit(1)
+        )
+        model = r.scalar_one_or_none()
+        return model.to_entity() if model else None
 
     async def get(self, attempt_id: UUID) -> AttemptEntity | None:
         r = await self._s.execute(select(Attempt).where(Attempt.id == attempt_id))
@@ -105,13 +122,18 @@ class AttemptRepository(IAttemptRepository):
         self, exam_id: UUID, offset: int = 0, limit: int = 100
     ) -> list[AttemptEntity]:
         r = await self._s.execute(
-            select(Attempt).where(Attempt.exam_id == exam_id).offset(offset).limit(limit)
+            select(Attempt)
+            .where(Attempt.exam_id == exam_id)
+            .offset(offset)
+            .limit(limit)
         )
         return [m.to_entity() for m in r.scalars().all()]
 
     async def list_all_for_exam(self, exam_id: UUID) -> list[AttemptEntity]:
         r = await self._s.execute(
-            select(Attempt).where(Attempt.exam_id == exam_id).order_by(Attempt.started_at)
+            select(Attempt)
+            .where(Attempt.exam_id == exam_id)
+            .order_by(Attempt.started_at)
         )
         return [m.to_entity() for m in r.scalars().all()]
 
@@ -153,13 +175,39 @@ class AttemptRepository(IAttemptRepository):
         )
         return [UUID(str(row)) for row in r.scalars().all()]
 
-    async def list_all_answers_for_exam(self, exam_id: UUID) -> list[AttemptAnswerEntity]:
+    async def list_all_answers_for_exam(
+        self, exam_id: UUID
+    ) -> list[AttemptAnswerEntity]:
         r = await self._s.execute(
             select(AttemptAnswer)
             .join(Attempt, Attempt.id == AttemptAnswer.attempt_id)
-            .where(Attempt.exam_id == exam_id, Attempt.status == AttemptStatus.COMPLETED)
+            .where(
+                Attempt.exam_id == exam_id, Attempt.status == AttemptStatus.COMPLETED
+            )
         )
         return [m.to_entity() for m in r.scalars().all()]
+
+    async def list_for_user_and_exam(
+        self, exam_id: UUID, user_id: int
+    ) -> list[AttemptEntity]:
+        r = await self._s.execute(
+            select(Attempt)
+            .where(Attempt.exam_id == exam_id, Attempt.user_id == user_id)
+            .order_by(Attempt.started_at.desc())
+        )
+        return [m.to_entity() for m in r.scalars().all()]
+
+    async def delete_attempt(self, attempt_id: UUID) -> bool:
+        # Atomic cascading delete
+        await self._s.execute(
+            delete(AttemptAnswer).where(AttemptAnswer.attempt_id == attempt_id)
+        )
+        await self._s.execute(
+            delete(FocusEvent).where(FocusEvent.attempt_id == attempt_id)
+        )
+        res = await self._s.execute(delete(Attempt).where(Attempt.id == attempt_id))
+        await self._s.flush()
+        return bool(res.rowcount and res.rowcount > 0)
 
 
 class AttemptAnswerRepository(IAttemptAnswerRepository):

@@ -7,6 +7,8 @@ from .embedding_service import EmbeddingServiceError, IEmbeddingService
 from .exam_question_repo import IExamQuestionRepository
 from .exam_repo import IExamRepository
 from .focus_event_repo import IFocusEventRepository
+from .game_answer_repo import IGameSessionAnswerRepository
+from .game_items import IGameItemStrategy
 from .game_session_repo import IGameSessionRepository
 from .hackathon_event_subscriber import IHackathonEventSubscriber
 from .hackathon_leaderboard_cache import IHackathonLeaderboardCache
@@ -22,8 +24,10 @@ from .homework_queue import IHomeworkEvaluationQueue
 from .homework_repo import IHomeworkRepository
 from .import_session_repo import IImportSessionRepository
 from .lesson_chunk_repo import ILessonChunkRepository
+from .lesson_essay_question_repo import ILessonEssayQuestionRepository
 from .lesson_index_queue import ILessonIndexQueue
 from .lesson_repo import ILessonRepository
+from .lesson_video_repo import ILessonVideoRepository
 from .manage_cache import IDUTAIManageCache
 from .manage_service import IManageService
 from .module_repo import IModuleRepository
@@ -41,6 +45,8 @@ __all__ = [
     "IExamRepository",
     "IFocusEventRepository",
     "ILessonRepository",
+    "ILessonVideoRepository",
+    "ILessonEssayQuestionRepository",
     "ILessonChunkRepository",
     "ILessonIndexQueue",
     "IEmbeddingService",
@@ -49,6 +55,8 @@ __all__ = [
     "RerankServiceError",
     "RerankItem",
     "IModuleRepository",
+    "IGameItemStrategy",
+    "IGameSessionAnswerRepository",
     "IGameSessionRepository",
     "IQuestionRepository",
     "QuestionSimilarityMatch",

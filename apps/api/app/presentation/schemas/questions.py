@@ -190,7 +190,9 @@ class RelatedQuestionsIn(BaseModel):
     def normalize_content(cls, value: str) -> str:
         value = value.strip()
         if len(value) < 3:
-            raise ValueError("content must contain at least 3 non-whitespace characters")
+            raise ValueError(
+                "content must contain at least 3 non-whitespace characters"
+            )
         return value
 
 

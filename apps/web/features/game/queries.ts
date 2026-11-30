@@ -1,26 +1,21 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch } from "@/lib/api";
-import { z } from "zod";
-import {
-  StartGameSessionResponseSchema,
-  GameSessionSchema,
-  GamificationAnswerResultOutSchema,
-  GameLeaderboardRowOutSchema,
-  GameLessonSummaryOutSchema,
-  type StartGameSessionResponse,
-  type GameSession,
-  type GamificationAnswerResultOut,
-  type GameLeaderboardRowOut,
-  type GameLessonSummaryOut,
+import type {
+  GameSession,
+  GamificationAnswerResult,
+  GamificationUseItemResult,
+  GameLeaderboardRow,
+  GameLessonSummary,
+  UserMatchHistoryResponse,
+  GameSessionReview,
 } from "./types";
 
 export function useActiveGameSession(lessonSlug: string, options?: any) {
-  return useQuery<StartGameSessionResponse, Error & { status?: number }>({
+  return useQuery<GameSession, Error & { status?: number }>({
     queryKey: ["game", "sessions", "active", lessonSlug],
     queryFn: () =>
-      apiGet<StartGameSessionResponse>(
-        `/api/v1/game/sessions/active?lesson_slug=${encodeURIComponent(lessonSlug)}`,
-        StartGameSessionResponseSchema
+      apiGet<GameSession>(
+        `/api/v1/game/sessions/active?lesson_slug=${encodeURIComponent(lessonSlug)}`
       ),
     staleTime: 0,
     gcTime: 0, // Disable caching so it's always fetched fresh when component mounts
@@ -35,11 +30,7 @@ export function useStartGameSession() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: { lesson_slug: string }) =>
-      apiPost<StartGameSessionResponse>(
-        "/api/v1/game/sessions",
-        body,
-        StartGameSessionResponseSchema
-      ),
+      apiPost<GameSession>("/api/v1/game/sessions", body),
     onSuccess: (data, variables) => {
       // Pre-populate the active session cache with the newly created session
       qc.setQueryData(
@@ -56,9 +47,18 @@ export function useStartGameSession() {
 export function useGetGameSession(sessionId: string, options?: any) {
   return useQuery<GameSession>({
     queryKey: ["game", "sessions", sessionId],
-    queryFn: () =>
-      apiGet<GameSession>(`/api/v1/game/sessions/${sessionId}`, GameSessionSchema),
+    queryFn: () => apiGet<GameSession>(`/api/v1/game/sessions/${sessionId}`),
     enabled: !!sessionId,
+    ...options,
+  });
+}
+
+export function useGameSessionReview(sessionId: string, options?: any) {
+  return useQuery<GameSessionReview>({
+    queryKey: ["game", "sessions", sessionId, "review"],
+    queryFn: () => apiGet<GameSessionReview>(`/api/v1/game/sessions/${sessionId}/review`),
+    enabled: !!sessionId,
+    staleTime: 60_000,
     ...options,
   });
 }
@@ -75,10 +75,9 @@ export function usePatchGameAnswer() {
       activate_double_points?: boolean;
     }) => {
       const { session_id, ...payload } = body;
-      return apiPatch<GamificationAnswerResultOut>(
+      return apiPatch<GamificationAnswerResult>(
         `/api/v1/game/sessions/${session_id}/answers`,
-        payload,
-        GamificationAnswerResultOutSchema
+        payload
       );
     },
     onSuccess: (data) => {
@@ -95,7 +94,10 @@ export function useUseGameItem() {
   return useMutation({
     mutationFn: (body: { session_id: string; item_name: string; question_id: string }) => {
       const { session_id, ...payload } = body;
-      return apiPost<any>(`/api/v1/game/sessions/${session_id}/use-item`, payload);
+      return apiPost<GamificationUseItemResult>(
+        `/api/v1/game/sessions/${session_id}/use-item`,
+        payload
+      );
     },
   });
 }
@@ -114,12 +116,11 @@ export function useFinishGameSession() {
 }
 
 export function useGameLeaderboard(lessonSlug: string, options?: any) {
-  return useQuery<GameLeaderboardRowOut[]>({
+  return useQuery<GameLeaderboardRow[]>({
     queryKey: ["game", "leaderboard", lessonSlug],
     queryFn: () =>
-      apiGet<GameLeaderboardRowOut[]>(
-        `/api/v1/game/${encodeURIComponent(lessonSlug)}/leaderboard`,
-        z.array(GameLeaderboardRowOutSchema)
+      apiGet<GameLeaderboardRow[]>(
+        `/api/v1/game/${encodeURIComponent(lessonSlug)}/leaderboard`
       ),
     enabled: !!lessonSlug,
     staleTime: 10_000,
@@ -128,14 +129,28 @@ export function useGameLeaderboard(lessonSlug: string, options?: any) {
 }
 
 export function useGameHistorySummary(options?: any) {
-  return useQuery<GameLessonSummaryOut[]>({
+  return useQuery<GameLessonSummary[]>({
     queryKey: ["game", "history", "summary"],
     queryFn: () =>
-      apiGet<GameLessonSummaryOut[]>(
-        "/api/v1/game/history/summary",
-        z.array(GameLessonSummaryOutSchema)
-      ),
+      apiGet<GameLessonSummary[]>("/api/v1/game/history/summary"),
     staleTime: 5000,
+    ...options,
+  });
+}
+
+export function useUserMatchHistory(
+  lessonSlug: string,
+  userId: number | null,
+  options?: any
+) {
+  return useQuery<UserMatchHistoryResponse>({
+    queryKey: ["game", "history", lessonSlug, userId],
+    queryFn: () =>
+      apiGet<UserMatchHistoryResponse>(
+        `/api/v1/game/${encodeURIComponent(lessonSlug)}/history/${userId!}`
+      ),
+    enabled: !!lessonSlug && !!userId,
+    staleTime: 10_000,
     ...options,
   });
 }

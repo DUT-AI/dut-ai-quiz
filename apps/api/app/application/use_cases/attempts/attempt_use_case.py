@@ -1,7 +1,8 @@
+from datetime import timedelta
 from uuid import UUID, uuid4
 
 from app.core.datetime_utils import now_ict
-from app.domain.entities.attempt import FocusEventEntity
+from app.domain.entities.attempt import AttemptEntity, FocusEventEntity
 from app.domain.events.attempts import AttemptViolationEvent
 from app.domain.events.bus import EventBus
 from app.domain.interfaces import (
@@ -16,7 +17,9 @@ from app.presentation.schemas.common import FocusEventIn
 
 
 class GetAttemptUseCase:
-    def __init__(self, att_repo: IAttemptRepository, question_repo: IQuestionRepository):
+    def __init__(
+        self, att_repo: IAttemptRepository, question_repo: IQuestionRepository
+    ):
         self._att_repo = att_repo
         self._question_repo = question_repo
 
@@ -32,13 +35,10 @@ class GetAttemptUseCase:
         if not ids:
             return {"attempt": att, "questions": [], "saved_answers": []}
 
-        ordered = []
-        for i in ids:
-            q = await self._question_repo.get(i)
-            if q:
-                ordered.append(q)
+        questions_list = await self._question_repo.get_by_ids(ids)
+        questions_by_id = {q.id: q for q in questions_list}
 
-        questions = att.shuffle_snapshot.reconstruct_presentation({q.id: q for q in ordered})
+        questions = att.shuffle_snapshot.reconstruct_presentation(questions_by_id)
 
         # Load saved answers so frontend can restore progress on reconnect
         saved_answers = await self._att_repo.list_answers(attempt_id)
@@ -76,7 +76,9 @@ class PatchAttemptAnswersUseCase:
     def __init__(self, att_repo: IAttemptRepository):
         self._att_repo = att_repo
 
-    async def execute(self, attempt_id: UUID, user_id: int, payload: AttemptAnswersPatch) -> bool:
+    async def execute(
+        self, attempt_id: UUID, user_id: int, payload: AttemptAnswersPatch
+    ) -> bool:
         att = await self._att_repo.get(attempt_id)
         if not att or att.user_id != user_id:
             return False
@@ -84,8 +86,13 @@ class PatchAttemptAnswersUseCase:
         if att.status != AttemptStatus.IN_PROGRESS:
             return False
 
+        if now_ict() > att.expires_at + timedelta(seconds=10):
+            return False
+
         for a in payload.answers:
-            await self._att_repo.upsert_answer(attempt_id, a.question_id, a.selected_option_id)
+            await self._att_repo.upsert_answer(
+                attempt_id, a.question_id, a.selected_option_id
+            )
         return True
 
 
@@ -162,7 +169,9 @@ class RecordFocusEventUseCase:
                 "attempt": {
                     "status": a.status.value if a else None,
                     "score": float(a.score) if a and a.score is not None else None,
-                    "completed_at": (a.completed_at.isoformat() if a and a.completed_at else None),
+                    "completed_at": (
+                        a.completed_at.isoformat() if a and a.completed_at else None
+                    ),
                 },
             }
 
@@ -186,3 +195,16 @@ class ListUserAttemptsUseCase:
             }
             for att, title in rows
         ]
+
+
+class GetActiveAttemptUseCase:
+    def __init__(self, att_repo: IAttemptRepository):
+        self._att_repo = att_repo
+
+    async def execute(self, exam_id: UUID, user_id: int) -> AttemptEntity | None:
+        from datetime import timedelta
+
+        att = await self._att_repo.get_active_for_user_exam(user_id, exam_id)
+        if att and now_ict() <= att.expires_at + timedelta(seconds=60):
+            return att
+        return None

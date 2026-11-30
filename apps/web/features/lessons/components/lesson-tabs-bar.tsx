@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Code2, Swords, ListRestart, ChevronDown } from "lucide-react";
-import { motion } from "framer-motion";
+import * as Popover from "@radix-ui/react-popover";
+import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getLessonNavigationGroups } from "../lib/lesson-navigation";
 
 interface LessonTabsBarProps {
   slug: string;
@@ -14,193 +15,60 @@ interface LessonTabsBarProps {
 
 export function LessonTabsBar({ slug, isPreview = false }: LessonTabsBarProps) {
   const pathname = usePathname();
-  const [isHovered, setIsHovered] = useState(false);
-  const [isMobileExpanded, setIsMobileExpanded] = useState(false);
-  const [isFullyOpen, setIsFullyOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const querySuffix = isPreview ? "?preview=true" : "";
-  const basePath = `/lessons/${slug}`;
-
-  const tabItems = [
-    {
-      id: "theory",
-      label: "Lý thuyết",
-      icon: BookOpen,
-      href: `${basePath}${querySuffix}`,
-      isActive: pathname === basePath || pathname === `${basePath}/`,
-    },
-    {
-      id: "practice",
-      label: "Luyện tập",
-      icon: ListRestart,
-      href: `${basePath}/practice${querySuffix}`,
-      isActive: pathname === `${basePath}/practice` || pathname.startsWith(`${basePath}/practice/`),
-    },
-    {
-      id: "arena",
-      label: "Luyện tập thi đấu",
-      icon: Swords,
-      href: `${basePath}/arena${querySuffix}`,
-      isActive: pathname === `${basePath}/arena` || pathname.startsWith(`${basePath}/arena/`),
-    },
-    {
-      id: "homework",
-      label: "Bài tập coding",
-      icon: Code2,
-      href: `${basePath}/homework${querySuffix}`,
-      isActive: pathname === `${basePath}/homework` || pathname.startsWith(`${basePath}/homework/`),
-    },
-  ] as const;
-
-  const activeTabItem = tabItems.find((t) => t.isActive) || tabItems[0];
-
-  const handleTabClick = () => {
-    setIsMobileExpanded(false);
-    const mainEl = document.querySelector("main");
-    if (mainEl) {
-      mainEl.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  };
-
-  useEffect(() => {
-    const mainEl = document.querySelector("main");
-    if (!mainEl) return;
-
-    const handleScroll = () => {
-      setIsScrolled(mainEl.scrollTop > 100);
-    };
-
-    mainEl.addEventListener("scroll", handleScroll);
-    handleScroll();
-    return () => mainEl.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
-    if (!isMobileExpanded) return;
-
-    const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setIsMobileExpanded(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isMobileExpanded]);
-
-  const isOpen = isHovered || isMobileExpanded;
-
-  useEffect(() => {
-    if (isOpen) {
-      const timer = setTimeout(() => {
-        setIsFullyOpen(true);
-      }, 300);
-      return () => clearTimeout(timer);
-    } else {
-      setIsFullyOpen(false);
-    }
-  }, [isOpen]);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const groups = getLessonNavigationGroups(slug, isPreview);
+  const activeGroup = groups.find((group) => group.items.some((item) => item.isActive(pathname)));
+  const activeItem = activeGroup?.items.find((item) => item.isActive(pathname));
 
   return (
-    <div
-      ref={containerRef}
-      onMouseEnter={() => {
-        if (typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches) {
-          setIsHovered(true);
-        }
-      }}
-      onMouseLeave={() => {
-        if (typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches) {
-          setIsHovered(false);
-        }
-      }}
-      className={cn(
-        "sticky top-0 z-30 transition-transform duration-300 ease-in-out",
-        isScrolled ? "!mt-0 -mx-4 sm:-mx-5 md:-mx-6 xl:-mx-8" : ""
-      )}
-      style={{
-        transform: isScrolled
-          ? isOpen
-            ? "translateY(0)"
-            : "translateY(calc(-100% + 6px))"
-          : "translateY(0)",
-      }}
-    >
-      {/* Scrollable tabs bar container */}
-      <div
-        className={cn(
-          "w-full flex border-b border-gray-150 dark:border-white/10 gap-2 md:gap-4 overflow-x-auto no-scrollbar scroll-smooth transition-all duration-300",
-          isScrolled
-            ? "bg-slate-50/80 dark:bg-zinc-950/20 pt-3 px-4 sm:px-5 md:px-6 xl:px-8"
-            : "pt-0 px-0"
-        )}
-        style={{
-          backgroundColor: isScrolled ? undefined : "transparent",
-          backdropFilter: isScrolled ? "blur(16px)" : "none",
-          WebkitBackdropFilter: isScrolled ? "blur(16px)" : "none",
-        }}
-      >
-        {tabItems.map((tab) => {
-          const Icon = tab.icon;
-
-          return (
-            <Link
-              key={tab.id}
-              href={tab.href}
-              onClick={handleTabClick}
-              className={cn(
-                "relative flex items-center gap-2 transition-all duration-200 text-nowrap border-b-2 border-transparent font-black",
-                isScrolled
-                  ? "px-5 py-2.5 text-xs sm:text-sm rounded-t-xl pb-2.5"
-                  : "px-6 py-4 text-sm rounded-t-2xl pb-4",
-                tab.isActive
-                  ? "text-primary"
-                  : "text-gray-navy dark:text-light-blue hover:text-primary opacity-70 hover:opacity-100"
-              )}
-            >
-              <Icon className="size-4" />
-              <span>{tab.label}</span>
-              {tab.isActive && (
-                <motion.div
-                  layoutId="lesson-active-tab-underline"
-                  className="absolute bottom-0 left-0 right-0 h-[3px] bg-primary"
-                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                />
-              )}
-            </Link>
-          );
-        })}
+    <nav aria-label="Nội dung bài học" className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-xl">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex gap-2 sm:gap-6">
+          {groups.map((group) => {
+            const Icon = group.icon;
+            const isActive = activeGroup?.id === group.id;
+            return (
+              <Popover.Root key={group.id} open={openGroup === group.id} onOpenChange={(open) => setOpenGroup(open ? group.id : null)}>
+                <Popover.Trigger asChild>
+                  <button type="button" className={cn(
+                    "relative flex items-center gap-2 border-b-[3px] px-3 py-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:px-5 sm:text-base",
+                    isActive ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-primary",
+                  )}>
+                    <Icon className="size-4" aria-hidden="true" />
+                    {group.label}
+                    <ChevronDown aria-hidden="true" className={cn("size-4 transition-transform", openGroup === group.id && "rotate-180")} />
+                  </button>
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Content align="start" sideOffset={8} aria-label={group.label} className="z-50 w-64 rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-xl shadow-black/10 focus:outline-none">
+                    <p className="px-3 pb-2 pt-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">{group.label}</p>
+                    {group.items.map((item) => {
+                      const ItemIcon = item.icon;
+                      const selected = item.isActive(pathname);
+                      return (
+                        <Popover.Close asChild key={item.id}>
+                          <Link href={item.href} aria-current={selected ? "page" : undefined} onClick={() => {
+                            setOpenGroup(null);
+                            document.querySelector("main")?.scrollTo({ top: 0, behavior: "smooth" });
+                          }} className={cn(
+                            "flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                            selected ? "bg-primary/10 font-bold text-primary" : "hover:bg-muted",
+                          )}>
+                            <ItemIcon className="size-4" aria-hidden="true" />
+                            {item.label}
+                            {selected && <Check className="ml-auto size-4" aria-hidden="true" />}
+                          </Link>
+                        </Popover.Close>
+                      );
+                    })}
+                  </Popover.Content>
+                </Popover.Portal>
+              </Popover.Root>
+            );
+          })}
+        </div>
+        {activeItem && <span className="hidden text-sm text-muted-foreground sm:block">Đang xem: <span className="font-semibold text-foreground">{activeItem.label}</span></span>}
       </div>
-
-      {/* Floating Pill Handle when collapsed on mobile/scroll */}
-      <button
-        type="button"
-        onClick={() => {
-          if (typeof window !== "undefined" && !window.matchMedia("(hover: hover)").matches) {
-            setIsMobileExpanded(!isMobileExpanded);
-          }
-        }}
-        className={cn(
-          "absolute left-1/2 -translate-x-1/2 bottom-0 translate-y-full flex items-center gap-1.5 px-4 py-1.5 rounded-b-2xl border-x border-b border-gray-150 dark:border-white/15 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md shadow-md text-xs font-black text-primary cursor-pointer transition-[opacity,transform] duration-300 ease-in-out whitespace-nowrap outline-none focus:outline-none",
-          isScrolled
-            ? isOpen
-              ? isFullyOpen
-                ? "opacity-0 scale-0 pointer-events-none"
-                : "opacity-0 scale-100 pointer-events-auto"
-              : "opacity-100 scale-100 pointer-events-auto"
-            : "opacity-0 scale-0 pointer-events-none"
-        )}
-      >
-        {activeTabItem && (
-          <>
-            <activeTabItem.icon className="size-3.5 pointer-events-none" />
-            <span className="pointer-events-none">{activeTabItem.label}</span>
-          </>
-        )}
-        <ChevronDown className="size-3 pointer-events-none" />
-      </button>
-    </div>
+    </nav>
   );
 }

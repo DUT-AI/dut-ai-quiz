@@ -2,6 +2,12 @@ from dishka import Provider, Scope, provide
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.services.auth_sessions import AuthSessionService
+from app.application.services.game_hydration import GameHydrationService
+from app.application.services.game_items.microscope import MicroscopeItemStrategy
+from app.application.services.game_items.registry import GameItemRegistry
+from app.application.services.game_items.time_freeze import TimeFreezeItemStrategy
+from app.application.services.game_items.turn_buff import TurnBuffItemStrategy
 from app.application.services.hackathon_leaderboard import (
     HackathonLeaderboardAppService,
 )
@@ -12,6 +18,7 @@ from app.application.services.pdf_ai_parser import PDFAIParserService
 from app.application.services.question_embedding import QuestionEmbeddingService
 from app.application.services.user_service import UserService
 from app.application.use_cases.attempts import (
+    GetActiveAttemptUseCase,
     GetAttemptDetailUseCase,
     GetAttemptUseCase,
     ListExamAttemptsUseCase,
@@ -28,11 +35,15 @@ from app.application.use_cases.auth import (
     LoginByManageAccountUseCase,
     LogoutUseCase,
 )
+from app.application.use_cases.auth.refresh import RefreshTokensUseCase
 from app.application.use_cases.comment import (
     CreateCommentUseCase,
     DeleteCommentUseCase,
     GetCommentsUseCase,
     ToggleReactionUseCase,
+)
+from app.application.use_cases.exams.delete_exam_attempt_uc import (
+    DeleteExamAttemptUseCase,
 )
 from app.application.use_cases.exams.exam_use_case import (
     CreateExamUseCase,
@@ -43,13 +54,22 @@ from app.application.use_cases.exams.exam_use_case import (
     SetExamQuestionsUseCase,
     UpdateExamUseCase,
 )
+from app.application.use_cases.exams.get_student_attempts_uc import (
+    GetStudentAttemptsUseCase,
+)
+from app.application.use_cases.exams.manage_focus_events_uc import (
+    ClearAttemptFocusEventsUseCase,
+    DeleteFocusEventUseCase,
+)
 from app.application.use_cases.exams.stats_use_case import GetExamStatsUseCase
 from app.application.use_cases.game import (
     FinishGameSessionUseCase,
     GetActiveGameSessionUseCase,
     GetGameHistorySummaryUseCase,
     GetGameLeaderboardUseCase,
+    GetGameSessionReviewUseCase,
     GetGameSessionUseCase,
+    GetUserMatchHistoryUseCase,
     ListGameHistoryUseCase,
     ListGameSessionsForSyncUseCase,
     PatchGameAnswerUseCase,
@@ -87,16 +107,16 @@ from app.application.use_cases.hackathon.submissions import (
 from app.application.use_cases.homeworks import (
     ArchiveHomeworkUseCase,
     CreateHomeworkUseCase,
-    GetHomeworkUseCase,
     GetHomeworkAttachmentUrlUseCase,
     GetHomeworkSubmissionDownloadUrlUseCase,
+    GetHomeworkUseCase,
     GetMyHomeworkSubmissionUseCase,
     ListCompletedHomeworkMembersUseCase,
     ListHomeworkSubmissionsForSyncUseCase,
     ListHomeworkSubmissionsUseCase,
     ListHomeworksUseCase,
-    ListMyHomeworksUseCase,
     ListMyHomeworkSubmissionsUseCase,
+    ListMyHomeworksUseCase,
     PresignHomeworkSubmissionUseCase,
     RetryHomeworkRubricUseCase,
     RetryHomeworkSubmissionUseCase,
@@ -127,9 +147,18 @@ from app.application.use_cases.lessons.index_lesson_uc import (
     IndexAllLessonsUseCase,
     IndexLessonUseCase,
 )
+from app.application.use_cases.lessons.list_lesson_essay_questions_uc import (
+    ListLessonEssayQuestionsUseCase,
+)
 from app.application.use_cases.lessons.list_lessons_uc import ListLessonsUseCase
 from app.application.use_cases.lessons.reorder_lessons_uc import (
     ReorderLessonsUseCase,
+)
+from app.application.use_cases.lessons.sync_lesson_essay_questions_uc import (
+    SyncLessonEssayQuestionsUseCase,
+)
+from app.application.use_cases.lessons.sync_lesson_videos_uc import (
+    SyncLessonVideosUseCase,
 )
 from app.application.use_cases.lessons.update_lesson_uc import UpdateLessonUseCase
 from app.application.use_cases.me.me_use_case import GetProfileUseCase
@@ -183,7 +212,10 @@ from app.domain.interfaces import (
     IS3Client,
     IUserRepository,
 )
+from app.domain.interfaces.auth_session_repo import IAuthSessionRepository
+from app.domain.interfaces.token_service import ITokenService
 from app.domain.services.hackathon_leaderboard import HackathonLeaderboardDomainService
+from app.domain.value_objects.gamification import GamificationItem
 from app.infrastructure.cache.redis_client import ProfileCache
 
 
@@ -191,37 +223,69 @@ class UseCaseProvider(Provider):
     create_exam_use_case = provide(CreateExamUseCase, scope=Scope.REQUEST)
     delete_exam_use_case = provide(DeleteExamUseCase, scope=Scope.REQUEST)
     get_exam_use_case = provide(GetExamUseCase, scope=Scope.REQUEST)
-    list_exam_questions_use_case = provide(ListExamQuestionsUseCase, scope=Scope.REQUEST)
+    list_exam_questions_use_case = provide(
+        ListExamQuestionsUseCase, scope=Scope.REQUEST
+    )
     list_exams_use_case = provide(ListExamsUseCase, scope=Scope.REQUEST)
     set_exam_questions_use_case = provide(SetExamQuestionsUseCase, scope=Scope.REQUEST)
     update_exam_use_case = provide(UpdateExamUseCase, scope=Scope.REQUEST)
     get_exam_stats_use_case = provide(GetExamStatsUseCase, scope=Scope.REQUEST)
+    get_student_attempts_use_case = provide(
+        GetStudentAttemptsUseCase, scope=Scope.REQUEST
+    )
+    delete_exam_attempt_use_case = provide(
+        DeleteExamAttemptUseCase, scope=Scope.REQUEST
+    )
+    delete_focus_event_use_case = provide(DeleteFocusEventUseCase, scope=Scope.REQUEST)
+    clear_attempt_focus_events_use_case = provide(
+        ClearAttemptFocusEventsUseCase, scope=Scope.REQUEST
+    )
     create_hackathon_use_case = provide(CreateHackathonUseCase, scope=Scope.REQUEST)
     delete_hackathon_use_case = provide(DeleteHackathonUseCase, scope=Scope.REQUEST)
     get_hackathon_use_case = provide(GetHackathonUseCase, scope=Scope.REQUEST)
     list_hackathons_use_case = provide(ListHackathonsUseCase, scope=Scope.REQUEST)
     update_hackathon_use_case = provide(UpdateHackathonUseCase, scope=Scope.REQUEST)
-    create_hackathon_task_use_case = provide(CreateHackathonTaskUseCase, scope=Scope.REQUEST)
-    delete_hackathon_task_use_case = provide(DeleteHackathonTaskUseCase, scope=Scope.REQUEST)
+    create_hackathon_task_use_case = provide(
+        CreateHackathonTaskUseCase, scope=Scope.REQUEST
+    )
+    delete_hackathon_task_use_case = provide(
+        DeleteHackathonTaskUseCase, scope=Scope.REQUEST
+    )
     get_hackathon_task_use_case = provide(GetHackathonTaskUseCase, scope=Scope.REQUEST)
-    list_hackathon_tasks_use_case = provide(ListHackathonTasksUseCase, scope=Scope.REQUEST)
-    update_hackathon_task_use_case = provide(UpdateHackathonTaskUseCase, scope=Scope.REQUEST)
-    register_individual_use_case = provide(RegisterIndividualUseCase, scope=Scope.REQUEST)
+    list_hackathon_tasks_use_case = provide(
+        ListHackathonTasksUseCase, scope=Scope.REQUEST
+    )
+    update_hackathon_task_use_case = provide(
+        UpdateHackathonTaskUseCase, scope=Scope.REQUEST
+    )
+    register_individual_use_case = provide(
+        RegisterIndividualUseCase, scope=Scope.REQUEST
+    )
 
     create_team_use_case = provide(CreateTeamUseCase, scope=Scope.REQUEST)
     join_team_use_case = provide(JoinTeamUseCase, scope=Scope.REQUEST)
     leave_team_use_case = provide(LeaveTeamUseCase, scope=Scope.REQUEST)
-    cancel_registration_use_case = provide(CancelRegistrationUseCase, scope=Scope.REQUEST)
+    cancel_registration_use_case = provide(
+        CancelRegistrationUseCase, scope=Scope.REQUEST
+    )
     list_registrations_use_case = provide(ListRegistrationsUseCase, scope=Scope.REQUEST)
-    review_registration_use_case = provide(ReviewRegistrationUseCase, scope=Scope.REQUEST)
-    get_registration_status_use_case = provide(GetRegistrationStatusUseCase, scope=Scope.REQUEST)
+    review_registration_use_case = provide(
+        ReviewRegistrationUseCase, scope=Scope.REQUEST
+    )
+    get_registration_status_use_case = provide(
+        GetRegistrationStatusUseCase, scope=Scope.REQUEST
+    )
 
     # hackathon submissions
     submit_task_use_case = provide(SubmitTaskUseCase, scope=Scope.REQUEST)
     presign_submit_use_case = provide(PresignSubmitUseCase, scope=Scope.REQUEST)
     cancel_submission_use_case = provide(CancelSubmissionUseCase, scope=Scope.REQUEST)
-    get_submission_logs_use_case = provide(GetSubmissionLogsUseCase, scope=Scope.REQUEST)
-    hackathon_leaderboard_app_service = provide(HackathonLeaderboardAppService, scope=Scope.REQUEST)
+    get_submission_logs_use_case = provide(
+        GetSubmissionLogsUseCase, scope=Scope.REQUEST
+    )
+    hackathon_leaderboard_app_service = provide(
+        HackathonLeaderboardAppService, scope=Scope.REQUEST
+    )
     hackathon_leaderboard_domain_service = provide(
         HackathonLeaderboardDomainService, scope=Scope.REQUEST
     )
@@ -302,18 +366,28 @@ class UseCaseProvider(Provider):
     # questions
     create_question_use_case = provide(CreateQuestionUseCase, scope=Scope.REQUEST)
     delete_question_use_case = provide(DeleteQuestionUseCase, scope=Scope.REQUEST)
-    bulk_delete_questions_use_case = provide(BulkDeleteQuestionsUseCase, scope=Scope.REQUEST)
+    bulk_delete_questions_use_case = provide(
+        BulkDeleteQuestionsUseCase, scope=Scope.REQUEST
+    )
     get_question_use_case = provide(GetQuestionUseCase, scope=Scope.REQUEST)
     list_questions_use_case = provide(ListQuestionsUseCase, scope=Scope.REQUEST)
     update_question_use_case = provide(UpdateQuestionUseCase, scope=Scope.REQUEST)
-    bulk_create_questions_use_case = provide(BulkCreateQuestionsUseCase, scope=Scope.REQUEST)
+    bulk_create_questions_use_case = provide(
+        BulkCreateQuestionsUseCase, scope=Scope.REQUEST
+    )
     answer_question_use_case = provide(AnswerQuestionUseCase, scope=Scope.REQUEST)
-    get_related_lessons_use_case = provide(GetRelatedLessonsUseCase, scope=Scope.REQUEST)
+    get_related_lessons_use_case = provide(
+        GetRelatedLessonsUseCase, scope=Scope.REQUEST
+    )
     start_pdf_import_use_case = provide(StartPdfImportUseCase, scope=Scope.REQUEST)
     heartbeat_question_use_case = provide(HeartbeatQuestionUseCase, scope=Scope.REQUEST)
-    ai_regenerate_solution_use_case = provide(AiRegenerateSolutionUseCase, scope=Scope.REQUEST)
+    ai_regenerate_solution_use_case = provide(
+        AiRegenerateSolutionUseCase, scope=Scope.REQUEST
+    )
     publish_question_use_case = provide(PublishQuestionUseCase, scope=Scope.REQUEST)
-    find_related_questions_use_case = provide(FindRelatedQuestionsUseCase, scope=Scope.REQUEST)
+    find_related_questions_use_case = provide(
+        FindRelatedQuestionsUseCase, scope=Scope.REQUEST
+    )
 
     # tags
     list_tags_use_case = provide(ListTagsUseCase, scope=Scope.REQUEST)
@@ -322,11 +396,14 @@ class UseCaseProvider(Provider):
 
     # attempts
     start_attempt_use_case = provide(StartAttemptUseCase, scope=Scope.REQUEST)
+    get_active_attempt_use_case = provide(GetActiveAttemptUseCase, scope=Scope.REQUEST)
     submit_attempt_use_case = provide(SubmitAttemptUseCase, scope=Scope.REQUEST)
     get_attempt_use_case = provide(GetAttemptUseCase, scope=Scope.REQUEST)
     get_attempt_detail_use_case = provide(GetAttemptDetailUseCase, scope=Scope.REQUEST)
     list_exam_attempts_use_case = provide(ListExamAttemptsUseCase, scope=Scope.REQUEST)
-    patch_attempt_answers_use_case = provide(PatchAttemptAnswersUseCase, scope=Scope.REQUEST)
+    patch_attempt_answers_use_case = provide(
+        PatchAttemptAnswersUseCase, scope=Scope.REQUEST
+    )
     list_user_attempts_use_case = provide(ListUserAttemptsUseCase, scope=Scope.REQUEST)
     review_attempt_use_case = provide(ReviewAttemptUseCase, scope=Scope.REQUEST)
     rescore_attempt_use_case = provide(RescoreAttemptUseCase, scope=Scope.REQUEST)
@@ -344,27 +421,72 @@ class UseCaseProvider(Provider):
     get_leaderboard_use_case = provide(GetLeaderboardUseCase, scope=Scope.REQUEST)
 
     # game
+    game_hydration_service = provide(GameHydrationService, scope=Scope.REQUEST)
     start_game_session_use_case = provide(StartGameSessionUseCase, scope=Scope.REQUEST)
+
+    @provide(scope=Scope.REQUEST)
+    def provide_game_item_registry(
+        self,
+        question_repo: IQuestionRepository,
+    ) -> GameItemRegistry:
+        return GameItemRegistry(
+            [
+                MicroscopeItemStrategy(question_repo),
+                TimeFreezeItemStrategy(),
+                TurnBuffItemStrategy(GamificationItem.DOUBLE_POINTS),
+                TurnBuffItemStrategy(GamificationItem.SHIELD),
+            ]
+        )
+
     use_item_game_use_case = provide(UseItemGameUseCase, scope=Scope.REQUEST)
     patch_game_answer_use_case = provide(PatchGameAnswerUseCase, scope=Scope.REQUEST)
     get_game_session_use_case = provide(GetGameSessionUseCase, scope=Scope.REQUEST)
-    finish_game_session_use_case = provide(FinishGameSessionUseCase, scope=Scope.REQUEST)
-    get_active_game_session_use_case = provide(GetActiveGameSessionUseCase, scope=Scope.REQUEST)
+    get_game_session_review_use_case = provide(
+        GetGameSessionReviewUseCase, scope=Scope.REQUEST
+    )
+    finish_game_session_use_case = provide(
+        FinishGameSessionUseCase, scope=Scope.REQUEST
+    )
+    get_active_game_session_use_case = provide(
+        GetActiveGameSessionUseCase, scope=Scope.REQUEST
+    )
     list_game_history_use_case = provide(ListGameHistoryUseCase, scope=Scope.REQUEST)
-    get_game_history_summary_use_case = provide(GetGameHistorySummaryUseCase, scope=Scope.REQUEST)
-    get_game_leaderboard_use_case = provide(GetGameLeaderboardUseCase, scope=Scope.REQUEST)
-    list_game_sessions_for_sync_use_case = provide(ListGameSessionsForSyncUseCase, scope=Scope.REQUEST)
+    get_game_history_summary_use_case = provide(
+        GetGameHistorySummaryUseCase, scope=Scope.REQUEST
+    )
+    get_game_leaderboard_use_case = provide(
+        GetGameLeaderboardUseCase, scope=Scope.REQUEST
+    )
+    get_user_match_history_use_case = provide(
+        GetUserMatchHistoryUseCase, scope=Scope.REQUEST
+    )
+    list_game_sessions_for_sync_use_case = provide(
+        ListGameSessionsForSyncUseCase, scope=Scope.REQUEST
+    )
 
     list_lessons_use_case = provide(ListLessonsUseCase, scope=Scope.REQUEST)
     create_lesson_use_case = provide(CreateLessonUseCase, scope=Scope.REQUEST)
-    import_notion_lesson_use_case = provide(ImportNotionLessonUseCase, scope=Scope.REQUEST)
+    import_notion_lesson_use_case = provide(
+        ImportNotionLessonUseCase, scope=Scope.REQUEST
+    )
     update_lesson_use_case = provide(UpdateLessonUseCase, scope=Scope.REQUEST)
     delete_lesson_use_case = provide(DeleteLessonUseCase, scope=Scope.REQUEST)
     get_lesson_detail_use_case = provide(GetLessonDetailUseCase, scope=Scope.REQUEST)
     get_lesson_by_slug_use_case = provide(GetLessonBySlugUseCase, scope=Scope.REQUEST)
-    get_lesson_metadata_use_case = provide(GetLessonMetadataUseCase, scope=Scope.REQUEST)
-    get_lesson_exercises_use_case = provide(GetLessonExercisesUseCase, scope=Scope.REQUEST)
+    get_lesson_metadata_use_case = provide(
+        GetLessonMetadataUseCase, scope=Scope.REQUEST
+    )
+    get_lesson_exercises_use_case = provide(
+        GetLessonExercisesUseCase, scope=Scope.REQUEST
+    )
     reorder_lessons_use_case = provide(ReorderLessonsUseCase, scope=Scope.REQUEST)
+    sync_lesson_videos_use_case = provide(SyncLessonVideosUseCase, scope=Scope.REQUEST)
+    list_lesson_essay_questions_use_case = provide(
+        ListLessonEssayQuestionsUseCase, scope=Scope.REQUEST
+    )
+    sync_lesson_essay_questions_use_case = provide(
+        SyncLessonEssayQuestionsUseCase, scope=Scope.REQUEST
+    )
     index_lesson_use_case = provide(IndexLessonUseCase, scope=Scope.REQUEST)
     index_all_lessons_use_case = provide(IndexAllLessonsUseCase, scope=Scope.REQUEST)
     lesson_embedding_indexer = provide(LessonEmbeddingIndexer, scope=Scope.REQUEST)
@@ -385,12 +507,19 @@ class UseCaseProvider(Provider):
     reorder_modules_use_case = provide(ReorderModulesUseCase, scope=Scope.REQUEST)
 
     # auth & me
+    auth_session_service = provide(AuthSessionService, scope=Scope.REQUEST)
+    refresh_tokens_use_case = provide(RefreshTokensUseCase, scope=Scope.REQUEST)
     proxy_login_use_case = provide(LoginByManageAccountUseCase, scope=Scope.REQUEST)
     google_auth_use_case = provide(GoogleAuthUseCase, scope=Scope.REQUEST)
 
     @provide(scope=Scope.REQUEST)
-    def logout_use_case(self, cache: ProfileCache) -> LogoutUseCase:
-        return LogoutUseCase(cache)
+    def logout_use_case(
+        self,
+        cache: ProfileCache,
+        repository: IAuthSessionRepository,
+        tokens: ITokenService,
+    ) -> LogoutUseCase:
+        return LogoutUseCase(cache, repository, tokens)
 
     @provide(scope=Scope.REQUEST)
     def get_profile_use_case(
@@ -418,7 +547,9 @@ class UseCaseProvider(Provider):
 
     # PDF Import
     get_import_status_use_case = provide(GetImportStatusUseCase, scope=Scope.REQUEST)
-    review_draft_questions_use_case = provide(ReviewDraftQuestionsUseCase, scope=Scope.REQUEST)
+    review_draft_questions_use_case = provide(
+        ReviewDraftQuestionsUseCase, scope=Scope.REQUEST
+    )
     heartbeat_lock_use_case = provide(HeartbeatLockUseCase, scope=Scope.REQUEST)
 
     @provide(scope=Scope.REQUEST)

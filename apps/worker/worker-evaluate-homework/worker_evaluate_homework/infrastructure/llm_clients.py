@@ -1,14 +1,18 @@
 import hashlib
 from collections import OrderedDict
+from collections.abc import Awaitable
 from typing import Any, TypeVar
 
 import httpx
 from app.config import settings
+from google.genai.errors import APIError
 from loguru import logger
 from pydantic import BaseModel
 
 from worker_evaluate_homework.domain.errors import ContextLimitError, LLMError
 from worker_evaluate_homework.domain.interfaces import ILLMClient
+
+from .http_errors import is_transient_http_error, is_transient_http_status
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -49,12 +53,18 @@ class OpenAILLMClient(ILLMClient):
         else:
             self._chat_url = raw_url
 
-        self._api_key = api_key if api_key is not None else settings.homework_llm_api_key
+        self._api_key = (
+            api_key if api_key is not None else settings.homework_llm_api_key
+        )
         self._model = model or settings.homework_llm_model
         self._temperature = (
-            temperature if temperature is not None else settings.homework_llm_temperature
+            temperature
+            if temperature is not None
+            else settings.homework_llm_temperature
         )
-        self._timeout = timeout if timeout is not None else settings.homework_llm_timeout_seconds
+        self._timeout = (
+            timeout if timeout is not None else settings.homework_llm_timeout_seconds
+        )
         self._client = http_client
         root = self._chat_url.removesuffix("/chat/completions").removesuffix("/v1")
         self._tokenizer_url = (settings.homework_llm_tokenizer_url or root).rstrip("/")
@@ -91,14 +101,17 @@ class OpenAILLMClient(ILLMClient):
             > settings.homework_llm_max_tokenizer_bytes
         ):
             raise ContextLimitError(
-                "LLM tokenizer payload quá lớn; cần chia nội dung trước khi đếm token"
+                f"LLM tokenizer payload quá lớn; cần chia nội dung trước khi đếm token ({len(system_instruction) + len(prompt)} chars > {settings.homework_llm_max_tokenizer_bytes} bytes)"
             )
         client = await self._get_client()
         if not self._context_checked:
-            props = await self._request_json(client, "GET", "/props")
-            context = props.get("default_generation_settings", {}).get("n_ctx")
-            if isinstance(context, int) and context > 0:
-                self._context_tokens = min(self._context_tokens, context)
+            try:
+                props = await self._request_json(client, "GET", "/props")
+                context = props.get("default_generation_settings", {}).get("n_ctx")
+                if isinstance(context, int) and context > 0:
+                    self._context_tokens = min(self._context_tokens, context)
+            except Exception as exc:
+                logger.debug(f"Không thể lấy /props từ LLM server: {exc}")
             self._context_checked = True
         key = hashlib.sha256((system_instruction + "\0" + prompt).encode()).hexdigest()
         if key in self._token_counts:
@@ -122,7 +135,12 @@ class OpenAILLMClient(ILLMClient):
             client,
             "POST",
             "/tokenize",
-            {"model": self._model, "content": rendered, "add_special": True, "parse_special": True},
+            {
+                "model": self._model,
+                "content": rendered,
+                "add_special": True,
+                "parse_special": True,
+            },
         )
         tokens = data.get("tokens")
         if not isinstance(tokens, list):
@@ -148,18 +166,19 @@ class OpenAILLMClient(ILLMClient):
                 raise ValueError("Expected JSON object")
             return data
         except httpx.HTTPStatusError as exc:
-            retryable = exc.response.status_code in {408, 429} or exc.response.status_code >= 500
             raise LLMError(
                 f"Lỗi LLM tokenizer ({exc.response.status_code}) tại {path}; "
                 "kiểm tra HOMEWORK_LLM_TOKENIZER_URL và native endpoints",
-                retryable=retryable,
+                retryable=is_transient_http_error(exc),
             ) from exc
         except httpx.TransportError as exc:
             raise LLMError(
                 f"Lỗi kết nối LLM tokenizer: {type(exc).__name__}", retryable=True
             ) from exc
         except ValueError as exc:
-            raise LLMError(f"LLM tokenizer trả về dữ liệu không hợp lệ tại {path}") from exc
+            raise LLMError(
+                f"LLM tokenizer trả về dữ liệu không hợp lệ tại {path}"
+            ) from exc
 
     async def _get_client(self) -> httpx.AsyncClient:
         if self._client is None:
@@ -187,7 +206,10 @@ class OpenAILLMClient(ILLMClient):
             "temperature": self._temperature,
             # The native server enforces field types and evidence length limits.
             # A plain JSON object can still copy a large fragment into its answer.
-            "response_format": {"type": "json_object", "schema": schema.model_json_schema()},
+            "response_format": {
+                "type": "json_object",
+                "schema": schema.model_json_schema(),
+            },
             "chat_template_kwargs": {"enable_thinking": False},
             "reasoning_effort": "none",
             "max_tokens": settings.homework_llm_max_output_tokens,
@@ -213,7 +235,10 @@ class OpenAILLMClient(ILLMClient):
                 error = exc.response.json().get("error", {})
             except ValueError:
                 error = {}
-            if isinstance(error, dict) and error.get("type") == "exceed_context_size_error":
+            if (
+                isinstance(error, dict)
+                and error.get("type") == "exceed_context_size_error"
+            ):
                 context = error.get("n_ctx")
                 if isinstance(context, int) and context > 0:
                     self._context_tokens = min(self._context_tokens, context)
@@ -221,13 +246,17 @@ class OpenAILLMClient(ILLMClient):
                 raise ContextLimitError(f"Lỗi khi gọi LLM (400): {error_body}") from exc
             raise LLMError(
                 f"Lỗi khi gọi LLM ({exc.response.status_code}): {error_body[:2000]}",
-                retryable=exc.response.status_code in {408, 429} or exc.response.status_code >= 500,
+                retryable=is_transient_http_error(exc),
             ) from exc
         except httpx.TransportError as exc:
-            raise LLMError(f"Lỗi kết nối LLM: {type(exc).__name__}", retryable=True) from exc
+            raise LLMError(
+                f"Lỗi kết nối LLM: {type(exc).__name__}", retryable=True
+            ) from exc
         except Exception as exc:
             logger.error(f"OpenAI LLM request to {self._chat_url} failed: {exc}")
-            raise LLMError(f"LLM trả về response không hợp lệ: {exc}", retryable=True) from exc
+            raise LLMError(
+                f"LLM trả về response không hợp lệ: {exc}", retryable=True
+            ) from exc
 
         logger.info(
             "LLM response model={} prompt_tokens={} usage={} finish_reason={}",
@@ -246,7 +275,9 @@ class OpenAILLMClient(ILLMClient):
         try:
             return schema.model_validate_json(extracted_json)
         except Exception as exc:
-            logger.error(f"Failed to validate JSON against schema {schema.__name__}: {exc}")
+            logger.error(
+                f"Failed to validate JSON against schema {schema.__name__}: {exc}"
+            )
             raise LLMError(
                 f"LLM trả về định dạng JSON không hợp lệ: {exc}", retryable=True
             ) from exc
@@ -262,7 +293,9 @@ class GeminiLLMClient(ILLMClient):
     ) -> None:
         key = api_key or settings.gemini_api_key
         if not key:
-            raise RuntimeError("Thiếu GEMINI_API_KEY; chưa thể khởi tạo GeminiLLMClient")
+            raise RuntimeError(
+                "Thiếu GEMINI_API_KEY; chưa thể khởi tạo GeminiLLMClient"
+            )
         from google import genai
 
         self._client = genai.Client(api_key=key)
@@ -277,11 +310,28 @@ class GeminiLLMClient(ILLMClient):
         )
 
     async def count_tokens(self, prompt: str, system_instruction: str = "") -> int:
-        response = await self._client.aio.models.count_tokens(
-            model=self._model,
-            contents=[system_instruction, prompt] if system_instruction else prompt,
+        response = await self._request(
+            self._client.aio.models.count_tokens(
+                model=self._model,
+                contents=[system_instruction, prompt] if system_instruction else prompt,
+            )
         )
         return response.total_tokens or 0
+
+    @staticmethod
+    async def _request(request: Awaitable[Any]) -> Any:
+        try:
+            return await request
+        except APIError as exc:
+            raise LLMError(
+                f"Lỗi khi gọi Gemini ({exc.code}): {str(exc)[:2000]}",
+                retryable=is_transient_http_status(exc.code),
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise LLMError(
+                f"Lỗi kết nối Gemini: {type(exc).__name__}",
+                retryable=is_transient_http_error(exc),
+            ) from exc
 
     async def generate_structured(
         self,
@@ -299,20 +349,25 @@ class GeminiLLMClient(ILLMClient):
             raise ContextLimitError(
                 f"LLM prompt có {token_count} token, vượt ngân sách {self.input_token_budget}"
             )
-        response = await self._client.aio.models.generate_content(
-            model=self._model,
-            contents=prompt,
-            config=genai_types.GenerateContentConfig(
-                system_instruction=system_instruction or None,
-                response_mime_type="application/json",
-                response_schema=schema_dict,
-                temperature=0.1,
-                max_output_tokens=settings.homework_llm_max_output_tokens,
-            ),
+        response = await self._request(
+            self._client.aio.models.generate_content(
+                model=self._model,
+                contents=prompt,
+                config=genai_types.GenerateContentConfig(
+                    system_instruction=system_instruction or None,
+                    response_mime_type="application/json",
+                    response_schema=schema_dict,
+                    temperature=0.1,
+                    max_output_tokens=settings.homework_llm_max_output_tokens,
+                ),
+            )
         )
         if not response.text:
-            raise RuntimeError("Gemini không trả về nội dung")
-        return schema.model_validate_json(_strip_code_fence(response.text))
+            raise LLMError("Gemini không trả về nội dung", retryable=True)
+        try:
+            return schema.model_validate_json(_strip_code_fence(response.text))
+        except ValueError as exc:
+            raise LLMError("Gemini trả về JSON không hợp lệ", retryable=True) from exc
 
 
 def _clean_schema(value: Any) -> Any:

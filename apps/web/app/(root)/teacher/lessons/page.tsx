@@ -3,9 +3,9 @@
 import { useState, useMemo } from "react";
 import { useLessons, useModules, useDeleteLesson, useReorderModules, useReorderLessons, useDeleteModule } from "@/features/lessons/queries";
 import type { Lesson, Module } from "@/features/lessons/types";
-import { LessonFormModal } from "@/features/lessons/components/lesson-form-modal";
 import { ModuleFormModal } from "@/features/lessons/components/module-form-modal";
 import { ConfirmModal } from "@/components/molecules/confirm-modal";
+import { DeleteLessonModal } from "@/features/lessons/components/delete-lesson-modal";
 import { SearchBar } from "@/components/ui/search-bar";
 import { BookOpen, AlertCircle, Plus, ClipboardList, Layers, Folder } from "lucide-react";
 import Link from "next/link";
@@ -21,8 +21,6 @@ export default function LessonsPage() {
   const deleteMut = useDeleteLesson();
   const deleteModuleMut = useDeleteModule();
 
-  const [showCreate, setShowCreate] = useState(false);
-  const [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
   const [deletingLesson, setDeletingLesson] = useState<Lesson | null>(null);
 
   const [showCreateModule, setShowCreateModule] = useState(false);
@@ -178,7 +176,6 @@ export default function LessonsPage() {
                     <div key={l.id} className="flex flex-col gap-2">
                       <LessonCard
                         lesson={l}
-                        onEdit={() => setEditingLesson(l)}
                         onDelete={() => setDeletingLesson(l)}
                         showGrip={false}
                       />
@@ -202,7 +199,7 @@ export default function LessonsPage() {
                 onLessonsReorder={handleLessonsReorder}
                 onEditModule={setEditingModule}
                 onDeleteModule={setDeletingModule}
-                onEditLesson={setEditingLesson}
+                onEditLesson={(l) => window.location.assign(`/teacher/lessons/${l.id}/edit`)}
                 onDeleteLesson={setDeletingLesson}
               />
             )}
@@ -239,37 +236,25 @@ export default function LessonsPage() {
         />
       )}
 
-      {showCreate && (
-        <LessonFormModal onClose={() => setShowCreate(false)} />
-      )}
-      {editingLesson && (
-        <LessonFormModal
-          initialData={editingLesson}
-          onClose={() => setEditingLesson(null)}
+      {/* Delete Lesson Modal */}
+      {deletingLesson && (
+        <DeleteLessonModal
+          isOpen={!!deletingLesson}
+          lesson={deletingLesson}
+          allLessons={lessons || []}
+          isLoading={deleteMut.isPending}
+          onClose={() => setDeletingLesson(null)}
+          onConfirm={async (options) => {
+            if (deletingLesson) {
+              await deleteMut.mutateAsync({
+                id: deletingLesson.id,
+                action: options.action,
+                reassign_to_lesson_id: options.reassignToLessonId,
+              });
+            }
+          }}
         />
       )}
-
-      <ConfirmModal
-        isOpen={!!deletingLesson}
-        title="Xoá bài học"
-        description={`Bạn có chắc chắn muốn xoá bài học "${deletingLesson?.name}"?\nCác câu hỏi trong bài học sẽ bị gỡ liên kết.`}
-        confirmLabel="Xoá ngay"
-        cancelLabel="Hủy"
-        variant="danger"
-        isLoading={deleteMut.isPending}
-        onConfirm={async () => {
-          if (deletingLesson) {
-            try {
-              await deleteMut.mutateAsync(deletingLesson.id);
-            } catch (err) {
-              console.error(err);
-            } finally {
-              setDeletingLesson(null);
-            }
-          }
-        }}
-        onCancel={() => setDeletingLesson(null)}
-      />
     </div>
   );
 }
