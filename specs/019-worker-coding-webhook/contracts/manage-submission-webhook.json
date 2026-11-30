@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ManageCodingSubmissionWebhookEvent",
+  "description": "Payload sent from dut-ai-quiz to the external management system upon coding submission grading completion",
+  "type": "object",
+  "properties": {
+    "lesson_slug": {
+      "type": "string",
+      "description": "Slug of the lesson associated with this homework"
+    },
+    "user_id": {
+      "type": "integer",
+      "description": "User identifier of the student in the management system"
+    },
+    "type": {
+      "type": "string",
+      "enum": ["CODING"],
+      "description": "Type of assignment submitted"
+    },
+    "submitted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp when the submission was uploaded"
+    },
+    "is_passed": {
+      "type": "boolean",
+      "description": "True if evaluated score >= 7.0, False otherwise or upon final grading failure"
+    },
+    "exercise_id": {
+      "type": ["string", "null"],
+      "format": "uuid",
+      "description": "UUID of the homework exercise"
+    },
+    "exercise_title": {
+      "type": ["string", "null"],
+      "description": "Title of the homework exercise"
+    },
+    "submission_id": {
+      "type": ["string", "null"],
+      "format": "uuid",
+      "description": "UUID of the specific submission record"
+    },
+    "attempt_number": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Attempt sequence number"
+    },
+    "score": {
+      "type": ["number", "null"],
+      "minimum": 0.0,
+      "maximum": 10.0,
+      "description": "Graded score out of 10.0 (or 0.0 on failure)"
+    },
+    "original_filename": {
+      "type": ["string", "null"],
+      "description": "Original filename uploaded by the student"
+    },
+    "details": {
+      "type": "object",
+      "description": "Supplementary metadata and score details",
+      "properties": {
+        "submission_id": { "type": "string" },
+        "attempt_number": { "type": "integer" },
+        "original_filename": { "type": "string" },
+        "exercise_id": { "type": "string" },
+        "exercise_title": { "type": "string" },
+        "score": { "type": "number" }
+      },
+      "additionalProperties": true
+    }
+  },
+  "required": [
+    "lesson_slug",
+    "user_id",
+    "type",
+    "submitted_at",
+    "is_passed"
+  ]
+}

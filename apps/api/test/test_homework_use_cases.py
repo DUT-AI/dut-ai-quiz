@@ -1,5 +1,6 @@
 from dataclasses import replace
-from unittest.mock import AsyncMock
+from typing import Any
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
@@ -28,6 +29,7 @@ from app.domain.entities.homework import (
     HomeworkSubmissionEntity,
     HomeworkSubmissionStatus,
 )
+from app.domain.entities.user import UserSource
 from app.domain.exceptions.exceptions import AppException
 
 
@@ -36,6 +38,14 @@ class HomeworkRepositoryStub:
         self.homework = homework
         self.completed_user_ids: list[int] = []
         self.submission: HomeworkSubmissionEntity | None = None
+        self.sync_submissions: list[Any] = []
+
+    async def list_submissions_for_sync_by_lesson(self, lesson_id):
+        return [
+            s
+            for s in self.sync_submissions
+            if s.status == HomeworkSubmissionStatus.GRADED.value
+        ]
 
     async def get_homework(self, homework_id):
         if homework_id == self.homework.id:
@@ -139,6 +149,114 @@ async def test_unassigned_authenticated_user_can_submit(
     assert result.user_id == 99
     assert result.attempt_number == 1
     queue.enqueue_evaluation.assert_awaited_once_with(result.id)
+
+
+@pytest.mark.asyncio
+async def test_submit_homework_does_not_dispatch_webhook(
+    homework: HomeworkEntity,
+) -> None:
+    repository = HomeworkRepositoryStub(homework)
+    queue = AsyncMock()
+    lesson_repo = AsyncMock()
+    use_case = SubmitHomeworkUseCase(repository, AsyncMock(), queue, lesson_repo)
+
+    with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
+        result = await use_case.execute(
+            SubmitHomeworkDTO(
+                homework_id=homework.id,
+                user_id=99,
+                object_key=f"homeworks/{homework.id}/submissions/99/test.zip",
+                original_filename="test.zip",
+                user_source=UserSource.MANAGE,
+            )
+        )
+        assert result.user_id == 99
+        mock_post.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_list_homework_submissions_for_sync_only_returns_graded(
+    homework: HomeworkEntity,
+) -> None:
+    from app.application.dtos.homework import HomeworkSubmissionSyncOutDTO
+    from app.application.use_cases.homeworks import (
+        ListHomeworkSubmissionsForSyncUseCase,
+    )
+    from app.domain.entities.lesson import LessonEntity
+
+    repository = HomeworkRepositoryStub(homework)
+    repository.sync_submissions = [
+        HomeworkSubmissionSyncOutDTO(
+            submission_id=str(uuid4()),
+            homework_id=str(homework.id),
+            user_id=1,
+            attempt_number=1,
+            original_filename="code1.zip",
+            submitted_at=now_ict(),
+            status=HomeworkSubmissionStatus.UPLOADED.value,
+            is_pass=None,
+            score=None,
+        ),
+        HomeworkSubmissionSyncOutDTO(
+            submission_id=str(uuid4()),
+            homework_id=str(homework.id),
+            user_id=2,
+            attempt_number=1,
+            original_filename="code2.zip",
+            submitted_at=now_ict(),
+            status=HomeworkSubmissionStatus.GRADING.value,
+            is_pass=None,
+            score=None,
+        ),
+        HomeworkSubmissionSyncOutDTO(
+            submission_id=str(uuid4()),
+            homework_id=str(homework.id),
+            user_id=3,
+            attempt_number=1,
+            original_filename="code3.zip",
+            submitted_at=now_ict(),
+            status=HomeworkSubmissionStatus.GRADED.value,
+            is_pass=True,
+            score=8.5,
+        ),
+    ]
+
+    lesson_repo = AsyncMock()
+    lesson_repo.get_by_slug.return_value = LessonEntity(
+        id=homework.lesson_id or uuid4(),
+        name="Lesson 1",
+        slug="lesson-1",
+        description="",
+        order=1,
+        created_at=now_ict(),
+        module_id=uuid4(),
+    )
+
+    use_case = ListHomeworkSubmissionsForSyncUseCase(repository, lesson_repo)
+    result = await use_case.execute("lesson-1")
+
+    assert len(result) == 1
+    assert result[0].user_id == 3
+    assert result[0].status == "GRADED"
+    assert result[0].is_pass is True
+
+
+@pytest.mark.asyncio
+async def test_homework_repository_list_submissions_for_sync_sql():
+    from unittest.mock import MagicMock
+
+    from app.infrastructure.repositories.homeworks import HomeworkRepository
+
+    mock_result = MagicMock()
+    mock_result.all.return_value = []
+    session = AsyncMock()
+    session.execute.return_value = mock_result
+    repo = HomeworkRepository(session)
+    await repo.list_submissions_for_sync_by_lesson(uuid4())
+    session.execute.assert_awaited_once()
+    stmt = session.execute.call_args[0][0]
+    compiled_sql = str(stmt.compile(compile_kwargs={"literal_binds": True}))
+    assert "homework_submissions.status = 'GRADED'" in compiled_sql
 
 
 @pytest.mark.asyncio

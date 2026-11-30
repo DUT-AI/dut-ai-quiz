@@ -16,6 +16,22 @@ from .retry import GradingAttempt
 T = TypeVar("T", bound=BaseModel)
 
 
+class IHomeworkSubmissionNotifier(Protocol):
+    async def notify_graded(
+        self,
+        submission: SubmissionGradingRecord,
+        homework: HomeworkGradingRecord,
+        result: GradeResult,
+    ) -> None: ...
+
+    async def notify_failed(
+        self,
+        submission: SubmissionGradingRecord,
+        homework: HomeworkGradingRecord,
+        error: str,
+    ) -> None: ...
+
+
 class ILLMClient(Protocol):
     @property
     def input_token_budget(self) -> int: ...

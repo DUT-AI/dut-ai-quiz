@@ -7,6 +7,7 @@ from worker_evaluate_homework.domain import (
     IHomeworkArtifactReader,
     IHomeworkGradingEngine,
     IHomeworkGradingRepository,
+    IHomeworkSubmissionNotifier,
     SubmissionGradingStatus,
 )
 from worker_evaluate_homework.domain.errors import LLMError, is_retryable_error
@@ -28,6 +29,7 @@ class EvaluateHomeworkSubmissionUseCase:
         register_homework: RegisterHomeworkUseCase,
         plagiarism_threshold: float,
         retry_policy: GradingRetryPolicy,
+        notifier: IHomeworkSubmissionNotifier,
     ) -> None:
         self._repository = repository
         self._artifact_reader = artifact_reader
@@ -35,6 +37,7 @@ class EvaluateHomeworkSubmissionUseCase:
         self._register_homework = register_homework
         self._plagiarism_threshold = plagiarism_threshold
         self._retry_policy = retry_policy
+        self._notifier = notifier
 
     async def execute(
         self,
@@ -93,16 +96,23 @@ class EvaluateHomeworkSubmissionUseCase:
                 attempt=attempt,
                 fingerprints=fingerprints,
             )
+            if saved:
+                await self._notifier.notify_graded(submission, homework, result)
             return result.score if saved else None
         except asyncio.CancelledError:
             should_retry = self._retry_policy.can_retry(attempt, retryable=True)
+            final_failure = not should_retry
             await self._repository.save_submission_error(
                 submission_id,
                 "Worker grading timeout hoặc bị dừng",
                 attempt=attempt,
-                final=not should_retry,
+                final=final_failure,
                 retryable=should_retry,
             )
+            if final_failure and "homework" in locals() and homework:
+                await self._notifier.notify_failed(
+                    submission, homework, "Worker grading timeout hoặc bị dừng"
+                )
             raise
         except Exception as exc:
             # Registration can request its own retry. The submission still has to
@@ -116,15 +126,18 @@ class EvaluateHomeworkSubmissionUseCase:
             should_retry = self._retry_policy.can_retry(
                 attempt, retryable=is_retryable_error(failure)
             )
+            final_failure = not should_retry
             saved = await self._repository.save_submission_error(
                 submission_id,
                 str(failure),
                 attempt=attempt,
-                final=not should_retry,
+                final=final_failure,
                 retryable=should_retry,
             )
             if not saved:
                 return None
+            if final_failure and "homework" in locals() and homework:
+                await self._notifier.notify_failed(submission, homework, str(failure))
             if should_retry:
                 raise RetryGradingRequested(
                     self._retry_policy.delay_seconds(attempt)

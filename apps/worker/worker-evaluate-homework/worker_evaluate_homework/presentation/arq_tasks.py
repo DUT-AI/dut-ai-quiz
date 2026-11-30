@@ -21,6 +21,7 @@ from worker_evaluate_homework.domain.retry import GradingRetryPolicy
 from worker_evaluate_homework.infrastructure import (
     GeminiLLMClient,
     HomeworkGradingEngine,
+    ManageHomeworkSubmissionNotifier,
     OpenAILLMClient,
     PostgresHomeworkGradingRepository,
     S3HomeworkArtifactReader,
@@ -55,6 +56,7 @@ async def startup(ctx):
     )
     ctx["http_client"] = http_client
     ctx["register_use_case"] = register_use_case
+    notifier = ManageHomeworkSubmissionNotifier()
     ctx["evaluate_use_case"] = EvaluateHomeworkSubmissionUseCase(
         repository,
         artifact_reader,
@@ -62,6 +64,7 @@ async def startup(ctx):
         register_use_case,
         settings.homework_plagiarism_threshold,
         retry_policy,
+        notifier=notifier,
     )
     ctx["retry_stale_use_case"] = RetryStaleHomeworkUseCase(
         repository=repository,

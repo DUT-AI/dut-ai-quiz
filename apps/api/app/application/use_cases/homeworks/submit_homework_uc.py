@@ -7,15 +7,11 @@ from app.core.datetime_utils import now_ict
 from app.domain.entities.homework import (
     HomeworkSubmissionEntity,
     HomeworkSubmissionStatus,
-    SubmissionType,
 )
 from app.domain.interfaces import IS3Client
 from app.domain.interfaces.homework_queue import IHomeworkEvaluationQueue
 from app.domain.interfaces.homework_repo import IHomeworkRepository
 from app.domain.interfaces.lesson_repo import ILessonRepository
-from app.infrastructure.services.manage_webhook import (
-    dispatch_manage_submission_webhook,
-)
 from loguru import logger
 
 from ._shared import (
@@ -31,7 +27,7 @@ class SubmitHomeworkUseCase:
         repository: IHomeworkRepository,
         storage: IS3Client,
         queue: IHomeworkEvaluationQueue,
-        lesson_repo: ILessonRepository,
+        lesson_repo: ILessonRepository | None = None,
     ) -> None:
         self._repository = repository
         self._storage = storage
@@ -42,7 +38,7 @@ class SubmitHomeworkUseCase:
         self,
         payload: SubmitHomeworkDTO,
     ) -> HomeworkSubmissionOutDTO:
-        homework = await get_homework_or_raise(
+        await get_homework_or_raise(
             self._repository,
             payload.homework_id,
         )
@@ -95,35 +91,5 @@ class SubmitHomeworkUseCase:
             await self._queue.enqueue_evaluation(submission.id)
         except Exception as e:
             logger.warning(f"Error enqueuing homework evaluation: {e}")
-
-        # Bắn webhook sang Manage nếu học viên thuộc hệ thống Manage (UserSource.MANAGE)
-        if homework.lesson_id:
-            try:
-                lesson = await self._lesson_repo.get(homework.lesson_id)
-                if lesson and lesson.slug:
-                    dispatch_manage_submission_webhook(
-                        lesson_slug=lesson.slug,
-                        user_id=payload.user_id,
-                        submission_type=SubmissionType.CODING,
-                        submitted_at=submission.submitted_at,
-                        is_passed=True,
-                        exercise_id=str(homework.id) if homework.id else None,
-                        exercise_title=homework.title,
-                        submission_id=str(submission.id),
-                        attempt_number=submission.attempt_number,
-                        score=submission.score,
-                        original_filename=submission.original_filename,
-                        details={
-                            "submission_id": str(submission.id),
-                            "attempt_number": submission.attempt_number,
-                            "original_filename": submission.original_filename,
-                            "exercise_id": str(homework.id) if homework.id else None,
-                            "exercise_title": homework.title,
-                            "score": submission.score,
-                        },
-                        user_source=payload.user_source,
-                    )
-            except Exception as e:
-                logger.warning(f"Error dispatching coding submission webhook: {e}")
 
         return HomeworkSubmissionOutDTO.from_entity(submission)

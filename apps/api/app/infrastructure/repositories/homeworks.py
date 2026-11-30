@@ -312,6 +312,7 @@ class HomeworkRepository(IHomeworkRepository):
             .where(
                 Homework.lesson_id == lesson_id,
                 Homework.archived_at.is_(None),
+                HomeworkSubmission.status == HomeworkSubmissionStatus.GRADED.value,
             )
             .order_by(HomeworkSubmission.submitted_at.asc())
         )

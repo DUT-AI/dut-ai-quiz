@@ -3,6 +3,7 @@ from .interfaces import (
     IHomeworkArtifactReader,
     IHomeworkGradingEngine,
     IHomeworkGradingRepository,
+    IHomeworkSubmissionNotifier,
     ILLMClient,
 )
 from .models import (
@@ -26,6 +27,7 @@ __all__ = [
     "IHomeworkArtifactReader",
     "IHomeworkGradingEngine",
     "IHomeworkGradingRepository",
+    "IHomeworkSubmissionNotifier",
     "ILLMClient",
     "InvalidArtifactError",
     "SourceFile",

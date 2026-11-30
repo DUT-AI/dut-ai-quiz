@@ -402,7 +402,7 @@ async def test_cancelled_submission_saves_retry_metadata(retry_policy):
     )
     reader.read_submission_sources.side_effect = asyncio.CancelledError
     use_case = EvaluateHomeworkSubmissionUseCase(
-        repo, reader, engine, AsyncMock(), 0.8, retry_policy
+        repo, reader, engine, AsyncMock(), 0.8, retry_policy, notifier=AsyncMock()
     )
     with pytest.raises(asyncio.CancelledError):
         await use_case.execute(submission_id)
