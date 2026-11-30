@@ -9,6 +9,8 @@ from app.infrastructure.persistence.models.homework import (
     HomeworkSubmission,
     HomeworkSubmissionFingerprint,
 )
+from app.infrastructure.persistence.models.lesson import Lesson
+from app.infrastructure.persistence.models.user import User
 from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -39,12 +41,19 @@ class PostgresHomeworkGradingRepository:
             model = await session.get(Homework, homework_id)
             if model is None:
                 return None
+            lesson_slug = None
+            if model.lesson_id:
+                lesson = await session.get(Lesson, model.lesson_id)
+                if lesson:
+                    lesson_slug = lesson.slug
             return HomeworkGradingRecord(
                 id=model.id,
                 title=model.title,
                 description=model.description,
                 attachment_key=model.attachment_key,
                 grading_rubric=model.grading_rubric,
+                lesson_id=model.lesson_id,
+                lesson_slug=lesson_slug,
             )
 
     async def claim_homework(self, homework_id: UUID) -> GradingAttempt | None:
@@ -125,6 +134,11 @@ class PostgresHomeworkGradingRepository:
             model = await session.get(HomeworkSubmission, submission_id)
             if model is None:
                 return None
+            user_source = "MANAGE"
+            if model.user_id:
+                user = await session.get(User, model.user_id)
+                if user and user.user_source:
+                    user_source = user.user_source
             return SubmissionGradingRecord(
                 id=model.id,
                 homework_id=model.homework_id,
@@ -132,6 +146,10 @@ class PostgresHomeworkGradingRepository:
                 object_key=model.object_key,
                 status=model.status,
                 score=model.score,
+                submitted_at=model.submitted_at,
+                attempt_number=model.attempt_number,
+                original_filename=model.original_filename or "",
+                user_source=user_source,
             )
 
     async def claim_submission(self, submission_id: UUID) -> GradingAttempt | None:

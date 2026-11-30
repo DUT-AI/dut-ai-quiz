@@ -9,7 +9,7 @@ from app.domain.entities.user import UserSource
 from loguru import logger
 
 
-async def _send_webhook_request(
+async def send_manage_submission_webhook(
     lesson_slug: str,
     user_id: int,
     submission_type: SubmissionType,
@@ -90,6 +90,9 @@ async def _send_webhook_request(
                 )
     except Exception as exc:
         logger.warning(f"⚠️ [Manage Webhook] Failed to connect to Manage ({url}): {exc}")
+
+
+_send_webhook_request = send_manage_submission_webhook
 
 
 def dispatch_manage_submission_webhook(

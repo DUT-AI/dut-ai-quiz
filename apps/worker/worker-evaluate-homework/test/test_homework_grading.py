@@ -5,6 +5,7 @@ import tarfile
 import zipfile
 from dataclasses import replace
 from datetime import datetime
+from typing import Any
 from uuid import uuid4
 
 import py7zr
@@ -118,6 +119,10 @@ class ArtifactReaderStub:
 
 
 class GradingEngineStub:
+    def __init__(self, score: float = 9.0, is_pass: bool = True) -> None:
+        self.score = score
+        self.is_pass = is_pass
+
     async def create_rubric(self, homework, attachment_text):
         return HomeworkRubric(
             topic="Python",
@@ -147,8 +152,8 @@ class GradingEngineStub:
 
     async def grade(self, rubric, sources):
         return GradeResult(
-            is_pass=True,
-            score=9.0,
+            is_pass=self.is_pass,
+            score=self.score,
             feedback="Good",
             score_details=[],
         )
@@ -195,6 +200,7 @@ async def test_submission_is_graded_without_external_checker(retry_policy) -> No
         register,
         0.8,
         retry_policy,
+        notifier=NotifierStub(),
     )
 
     score = await evaluate.execute(submission_id)
@@ -236,6 +242,7 @@ async def test_invalid_archive_is_marked_as_final_failure(retry_policy) -> None:
         register,
         0.8,
         retry_policy,
+        notifier=NotifierStub(),
     )
 
     with pytest.raises(InvalidArtifactError, match="Archive bị hỏng"):
@@ -838,3 +845,247 @@ async def test_retry_stale_homework_use_case_empty() -> None:
     result = await use_case.execute()
     assert result == {"homeworks_enqueued": 0, "submissions_enqueued": 0}
     mock_redis.enqueue_job.assert_not_called()
+
+
+class NotifierStub:
+    def __init__(self) -> None:
+        self.graded_calls: list[tuple[Any, Any, Any]] = []
+        self.failed_calls: list[tuple[Any, Any, str]] = []
+
+    async def notify_graded(self, submission, homework, result):
+        self.graded_calls.append((submission, homework, result))
+
+    async def notify_failed(self, submission, homework, error):
+        self.failed_calls.append((submission, homework, error))
+
+
+@pytest.mark.asyncio
+async def test_evaluate_submission_notifies_passing_grade(retry_policy) -> None:
+    homework_id = uuid4()
+    submission_id = uuid4()
+    repository = RepositoryStub(
+        HomeworkGradingRecord(
+            id=homework_id,
+            title="Python",
+            description="Write main.py",
+            attachment_key=None,
+            grading_rubric=HomeworkRubric(topic="Python").model_dump(),
+            lesson_id=uuid4(),
+            lesson_slug="lesson-1",
+        ),
+        SubmissionGradingRecord(
+            id=submission_id,
+            homework_id=homework_id,
+            user_id=99,
+            object_key="submission.zip",
+            status="GRADING",
+            score=None,
+        ),
+    )
+    reader = ArtifactReaderStub()
+    engine = GradingEngineStub(score=9.0, is_pass=True)
+    register = RegisterHomeworkUseCase(repository, reader, engine, retry_policy)
+    notifier = NotifierStub()
+    evaluate = EvaluateHomeworkSubmissionUseCase(
+        repository,
+        reader,
+        engine,
+        register,
+        0.8,
+        retry_policy,
+        notifier=notifier,
+    )
+
+    score = await evaluate.execute(submission_id)
+
+    assert score == 9.0
+    assert len(notifier.graded_calls) == 1
+    sub, hw, res = notifier.graded_calls[0]
+    assert sub.id == submission_id
+    assert hw.id == homework_id
+    assert res.score == 9.0
+    assert res.is_pass is True
+
+
+@pytest.mark.asyncio
+async def test_evaluate_submission_notifies_failing_grade(retry_policy) -> None:
+    homework_id = uuid4()
+    submission_id = uuid4()
+    repository = RepositoryStub(
+        HomeworkGradingRecord(
+            id=homework_id,
+            title="Python",
+            description="Write main.py",
+            attachment_key=None,
+            grading_rubric=HomeworkRubric(topic="Python").model_dump(),
+            lesson_id=uuid4(),
+            lesson_slug="lesson-1",
+        ),
+        SubmissionGradingRecord(
+            id=submission_id,
+            homework_id=homework_id,
+            user_id=99,
+            object_key="submission.zip",
+            status="GRADING",
+            score=None,
+        ),
+    )
+    reader = ArtifactReaderStub()
+    engine = GradingEngineStub(score=5.0, is_pass=False)
+    register = RegisterHomeworkUseCase(repository, reader, engine, retry_policy)
+    notifier = NotifierStub()
+    evaluate = EvaluateHomeworkSubmissionUseCase(
+        repository,
+        reader,
+        engine,
+        register,
+        0.8,
+        retry_policy,
+        notifier=notifier,
+    )
+
+    score = await evaluate.execute(submission_id)
+
+    assert score == 5.0
+    assert len(notifier.graded_calls) == 1
+    sub, hw, res = notifier.graded_calls[0]
+    assert sub.id == submission_id
+    assert hw.id == homework_id
+    assert res.score == 5.0
+    assert res.is_pass is False
+
+
+@pytest.mark.asyncio
+async def test_evaluate_submission_notifies_final_failure(retry_policy) -> None:
+    homework_id = uuid4()
+    submission_id = uuid4()
+    repository = RepositoryStub(
+        HomeworkGradingRecord(
+            id=homework_id,
+            title="Python",
+            description="Write main.py",
+            attachment_key=None,
+            grading_rubric=HomeworkRubric(topic="Python").model_dump(),
+            lesson_id=uuid4(),
+            lesson_slug="lesson-1",
+        ),
+        SubmissionGradingRecord(
+            id=submission_id,
+            homework_id=homework_id,
+            user_id=99,
+            object_key="submission.rar",
+            status="GRADING",
+            score=None,
+        ),
+    )
+    reader = InvalidArtifactReaderStub()
+    engine = GradingEngineStub()
+    register = RegisterHomeworkUseCase(repository, reader, engine, retry_policy)
+    notifier = NotifierStub()
+    evaluate = EvaluateHomeworkSubmissionUseCase(
+        repository,
+        reader,
+        engine,
+        register,
+        0.8,
+        retry_policy,
+        notifier=notifier,
+    )
+
+    with pytest.raises(InvalidArtifactError):
+        await evaluate.execute(submission_id)
+
+    assert len(notifier.failed_calls) == 1
+    sub, hw, err = notifier.failed_calls[0]
+    assert sub.id == submission_id
+    assert hw.id == homework_id
+    assert "Archive bị hỏng" in err
+
+
+@pytest.mark.asyncio
+async def test_manage_notifier_dispatches_correct_is_passed_webhook() -> None:
+    from unittest.mock import AsyncMock, patch
+
+    from worker_evaluate_homework.infrastructure.manage_notifier import (
+        ManageHomeworkSubmissionNotifier,
+    )
+
+    notifier = ManageHomeworkSubmissionNotifier()
+    sub = SubmissionGradingRecord(
+        id=uuid4(),
+        homework_id=uuid4(),
+        user_id=100,
+        object_key="sub.zip",
+        status="GRADED",
+        score=8.5,
+        submitted_at=datetime(2026, 12, 1),
+        attempt_number=1,
+        original_filename="sub.zip",
+        user_source="MANAGE",
+    )
+    hw = HomeworkGradingRecord(
+        id=sub.homework_id,
+        title="Coding HW",
+        description="",
+        attachment_key=None,
+        grading_rubric=None,
+        lesson_slug="lesson-slug",
+    )
+
+    # Score >= 7.0 -> is_passed = True
+    result_pass = GradeResult(
+        is_pass=True, score=8.5, feedback="Pass", score_details=[]
+    )
+    with patch(
+        "worker_evaluate_homework.infrastructure.manage_notifier.send_manage_submission_webhook",
+        new_callable=AsyncMock,
+    ) as mock_send:
+        await notifier.notify_graded(sub, hw, result_pass)
+        mock_send.assert_awaited_once()
+        kwargs = mock_send.call_args.kwargs
+        assert kwargs["is_passed"] is True
+        assert kwargs["score"] == 8.5
+        assert kwargs["lesson_slug"] == "lesson-slug"
+        assert kwargs["user_id"] == 100
+
+    # Score < 7.0 -> is_passed = False
+    result_fail = GradeResult(
+        is_pass=False, score=5.0, feedback="Fail", score_details=[]
+    )
+    with patch(
+        "worker_evaluate_homework.infrastructure.manage_notifier.send_manage_submission_webhook",
+        new_callable=AsyncMock,
+    ) as mock_send:
+        await notifier.notify_graded(sub, hw, result_fail)
+        mock_send.assert_awaited_once()
+        kwargs = mock_send.call_args.kwargs
+        assert kwargs["is_passed"] is False
+        assert kwargs["score"] == 5.0
+
+    # Failed evaluation -> is_passed = False, score = 0.0
+    with patch(
+        "worker_evaluate_homework.infrastructure.manage_notifier.send_manage_submission_webhook",
+        new_callable=AsyncMock,
+    ) as mock_send:
+        await notifier.notify_failed(sub, hw, "Syntax error")
+        mock_send.assert_awaited_once()
+        kwargs = mock_send.call_args.kwargs
+        assert kwargs["is_passed"] is False
+        assert kwargs["score"] == 0.0
+
+    # No lesson_slug -> skip
+    hw_no_slug = replace(hw, lesson_slug=None)
+    with patch(
+        "worker_evaluate_homework.infrastructure.manage_notifier.send_manage_submission_webhook",
+        new_callable=AsyncMock,
+    ) as mock_send:
+        await notifier.notify_graded(sub, hw_no_slug, result_pass)
+        mock_send.assert_not_called()
+
+    # Exception during send does not raise
+    with patch(
+        "worker_evaluate_homework.infrastructure.manage_notifier.send_manage_submission_webhook",
+        side_effect=RuntimeError("Connection refused"),
+    ):
+        await notifier.notify_graded(sub, hw, result_pass)
+        await notifier.notify_failed(sub, hw, "Some error")

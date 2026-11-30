@@ -6,6 +6,7 @@ from uuid import uuid4
 import httpx
 import pytest
 from arq import Retry
+from worker_evaluate_homework.application.retry import RetryGradingRequested
 from worker_evaluate_homework.application.use_cases import (
     EvaluateHomeworkSubmissionUseCase,
     RegisterHomeworkUseCase,
@@ -66,7 +67,7 @@ def grading(retry_policy):
     engine.create_rubric.return_value = rubric
     register = RegisterHomeworkUseCase(repo, reader, engine, retry_policy)
     evaluate = EvaluateHomeworkSubmissionUseCase(
-        repo, reader, engine, register, 0.8, retry_policy
+        repo, reader, engine, register, 0.8, retry_policy, notifier=AsyncMock()
     )
     return repo, reader, engine, register, evaluate, submission_id, homework_id
 
@@ -269,3 +270,29 @@ async def test_cron_continues_after_individual_enqueue_failure():
     }
     queue.enqueue_registration.assert_any_await(second)
     queue.enqueue_evaluation.assert_awaited_once_with(submission_id)
+
+
+@pytest.mark.asyncio
+async def test_evaluate_submission_retryable_error_does_not_notify(
+    grading, retry_policy
+):
+    repo, reader, engine, register, _, submission_id, _ = grading
+    reader.read_submission_sources.side_effect = LLMError(
+        "API rate limit", retryable=True
+    )
+    notifier = AsyncMock()
+    use_case = EvaluateHomeworkSubmissionUseCase(
+        repo,
+        reader,
+        engine,
+        register,
+        0.8,
+        retry_policy,
+        notifier=notifier,
+    )
+
+    with pytest.raises(RetryGradingRequested):
+        await use_case.execute(submission_id)
+
+    notifier.notify_graded.assert_not_called()
+    notifier.notify_failed.assert_not_called()

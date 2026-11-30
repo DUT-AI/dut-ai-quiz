@@ -1,8 +1,10 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
+from app.core.datetime_utils import now_ict
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -157,6 +159,8 @@ class HomeworkGradingRecord:
     description: str
     attachment_key: str | None
     grading_rubric: dict[str, Any] | None
+    lesson_id: UUID | None = None
+    lesson_slug: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,6 +171,10 @@ class SubmissionGradingRecord:
     object_key: str
     status: str
     score: float | None
+    submitted_at: datetime = field(default_factory=now_ict)
+    attempt_number: int = 1
+    original_filename: str = ""
+    user_source: str = "MANAGE"
 
 
 @dataclass(frozen=True, slots=True)
