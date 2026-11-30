@@ -31,7 +31,7 @@ export interface PoseFrameResult {
   readonly confidence: number;
 
   /**
-   * MediaPipe landmark indices; preserve missing positions with null.
+   * Exactly 33 indexed MediaPipe landmarks while tracking, otherwise empty.
    * Coordinates belong to the unmirrored source image.
    */
   readonly landmarks: readonly PoseLandmark[];

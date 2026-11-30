@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "test:motion": "playwright test --config playwright.motion.config.ts",
+    "test:motion:browser": "playwright test --config playwright.motion.browser.config.ts",
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start",
@@ -12,6 +14,7 @@
     "generate:api": "openapi-typescript http://127.0.0.1:8000/openapi.json -o types/api.generated.d.ts"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.2",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",

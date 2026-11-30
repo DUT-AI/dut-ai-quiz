@@ -1,3 +1,5 @@
+import { PHASE_DEVELOPMENT_SERVER } from 'next/constants.js';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
@@ -16,20 +18,14 @@ const nextConfig = {
       },
     ];
   },
-  async redirects() {
-    return [
-      {
-        source: '/lms',
-        destination: '/dashboard',
-        permanent: false,
-      },
-      {
-        source: '/lms/:path*',
-        destination: '/:path*',
-        permanent: false,
-      },
-    ];
-  },
 };
 
-export default nextConfig;
+const configureNext = (phase) => ({
+  ...nextConfig,
+  // Keep local dev, browser tests, and production from rewriting each other's manifests.
+  distDir: phase === PHASE_DEVELOPMENT_SERVER
+    ? (process.env.PLAYWRIGHT_AUTH_TEST === '1' ? '.next-auth-tests' : '.next-dev')
+    : '.next',
+});
+
+export default configureNext;
