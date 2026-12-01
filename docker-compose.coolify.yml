@@ -116,6 +116,7 @@ services:
         depends_on: *after-migration
 
     pdf-worker:
+        profiles: ["pdf-import"]
         build:
             context: .
             dockerfile: apps/worker/pdf_import/Dockerfile

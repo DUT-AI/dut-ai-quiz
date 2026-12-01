@@ -25,16 +25,16 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV TZ=Asia/Ho_Chi_Minh
+ENV PORT=4040
+ENV HOSTNAME=0.0.0.0
 
 COPY --from=builder /app/public ./public
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/next.config.mjs ./next.config.mjs
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
 
 EXPOSE 4040
 
-CMD ["npm", "start", "--", "-p", "4040"]
+CMD ["node", "server.js"]
 
 FROM runtime AS coolify
 COPY --from=game-assets / ./public/assets/
