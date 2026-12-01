@@ -33,7 +33,7 @@ services:
         environment: *backend-environment
         command: ["uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "8076", "--workers", "4"]
         networks:
-            default:
+            origin:
                 aliases: [api]
             production-data:
             shared:
@@ -64,6 +64,7 @@ services:
         environment:
             INTERNAL_API_URL: http://api:8076
             TZ: Asia/Ho_Chi_Minh
+        networks: [origin]
         depends_on:
             production-api:
                 condition: service_healthy
@@ -112,6 +113,7 @@ services:
             - /tmp/dut-ai-worker:/tmp/dut-ai-worker
 
 networks:
+    origin: {}
     production-data:
         name: dut-ai-quiz-net
         external: true
