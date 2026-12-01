@@ -1,6 +1,6 @@
 services:
   production-schema:
-    image: dut-ai-quiz-prod-coolify-api:local
+    image: dut-ai-quiz-prod-coolify-api:oauth-ready
     pull_policy: never
     restart: 'no'
     exclude_from_hc: true
@@ -18,7 +18,7 @@ services:
     networks:
     - production-data
   production-api:
-    image: dut-ai-quiz-prod-coolify-api:local
+    image: dut-ai-quiz-prod-coolify-api:oauth-ready
     pull_policy: never
     restart: unless-stopped
     environment: *id001
