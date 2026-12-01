@@ -1,54 +1,111 @@
+name: dut-ai-quiz-prod
+
 x-backend-environment: &backend-environment
-    DATABASE_URL: ${DATABASE_URL:-}
-    REDIS_URL: ${REDIS_URL:-}
+    DATABASE_URL: "${DATABASE_URL:-}"
+    REDIS_URL: redis://redis:6379/0
     TZ: Asia/Ho_Chi_Minh
     AUTH_DEV_BYPASS: "false"
     FRONTEND_URL: https://lms.dutai.io.vn
     GOOGLE_REDIRECT_URI: https://lms.dutai.io.vn/api/v1/auth/google/callback
-    JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
+    JWT_SECRET_KEY: "${JWT_SECRET_KEY:-}"
+    COOKIE_DOMAIN: "${COOKIE_DOMAIN:-.dutai.io.vn}"
+    CORS_ORIGINS: "${CORS_ORIGINS:-https://lms.dutai.io.vn}"
+    GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+    GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-}"
+    THIRD_PARTY_API_KEYS: "${THIRD_PARTY_API_KEYS:-}"
+    QUIZ_WEBHOOK_SECRET: "${QUIZ_WEBHOOK_SECRET:-}"
+    MANAGE_BASE_URL: "${MANAGE_BASE_URL:-}"
+    MANAGE_API_KEY: "${MANAGE_API_KEY:-}"
+    MINIO_ENDPOINT: "${MINIO_ENDPOINT:-}"
+    MINIO_PUBLIC_ENDPOINT: "${MINIO_PUBLIC_ENDPOINT:-}"
+    MINIO_ACCESS_KEY: "${MINIO_ACCESS_KEY:-}"
+    MINIO_SECRET_KEY: "${MINIO_SECRET_KEY:-}"
+    MINIO_BUCKET_NAME: "${MINIO_BUCKET_NAME:-}"
+    MINIO_SECURE: "${MINIO_SECURE:-true}"
+    MINIO_PUBLIC_SECURE: "${MINIO_PUBLIC_SECURE:-true}"
+    EMBEDDING_ENABLED: "${EMBEDDING_ENABLED:-true}"
+    EMBEDDING_PROVIDER: "${EMBEDDING_PROVIDER:-dutai}"
+    EMBEDDING_API_URL: "${EMBEDDING_API_URL:-https://textembedding.dutai.io.vn/embed}"
+    EMBEDDING_API_KEY: "${EMBEDDING_API_KEY:-}"
+    RERANK_ENABLED: "${RERANK_ENABLED:-true}"
+    RERANK_PROVIDER: "${RERANK_PROVIDER:-dutai}"
+    RERANK_API_URL: "${RERANK_API_URL:-https://textembedding.dutai.io.vn/rerank}"
+    RERANK_API_KEY: "${RERANK_API_KEY:-}"
+    GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+    HOMEWORK_LLM_PROVIDER: "${HOMEWORK_LLM_PROVIDER:-openai}"
+    HOMEWORK_LLM_API_URL: "${HOMEWORK_LLM_API_URL:-}"
+    HOMEWORK_LLM_API_KEY: "${HOMEWORK_LLM_API_KEY:-}"
+    HOMEWORK_LLM_MODEL: "${HOMEWORK_LLM_MODEL:-ggml-org/gemma-4-e4b-it-GGUF:Q4_0}"
 
 x-worker: &worker
-    profiles: ["production-workers"]
+    profiles: [production-workers]
     restart: unless-stopped
     init: true
     environment: *backend-environment
-    networks: [production-data, shared]
+    depends_on:
+        api:
+            condition: service_healthy
 
 services:
-    production-schema:
-        image: dut-ai-quiz-prod-coolify-api:local
-        pull_policy: never
-        restart: "no"
-        exclude_from_hc: true
-        command: ["alembic", "current", "--check-heads"]
-        environment: *backend-environment
-        networks: [production-data]
+    postgres:
+        container_name: dut-ai-quiz-prod-postgres
+        image: pgvector/pgvector:pg16
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: "${POSTGRES_DB:-}"
+            POSTGRES_USER: "${POSTGRES_USER:-}"
+            POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-}"
+        volumes:
+            - postgres-data:/var/lib/postgresql/data
+        healthcheck:
+            test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+            interval: 5s
+            timeout: 3s
+            retries: 20
 
-    production-api:
-        image: dut-ai-quiz-prod-coolify-api:local
+    redis:
+        container_name: dut-ai-quiz-prod-redis
+        image: redis:7-alpine
+        restart: unless-stopped
+        command: [redis-server, --appendonly, "yes"]
+        volumes:
+            - redis-data:/data
+        healthcheck:
+            test: [CMD, redis-cli, ping]
+            interval: 5s
+            timeout: 3s
+            retries: 20
+
+    api:
+        container_name: dut-ai-quiz-prod-api
+        image: dut-ai-quiz-prod-api:local
         pull_policy: never
         build:
             context: .
             dockerfile: apps/api/Dockerfile
         restart: unless-stopped
         environment: *backend-environment
-        command: ["uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "8076", "--workers", "4"]
-        networks:
-            origin:
-                aliases: [api]
-            production-data:
-            shared:
+        command:
+            - sh
+            - -ec
+            - |
+                : "$${DATABASE_URL:?Set DATABASE_URL}" "$${JWT_SECRET_KEY:?Set JWT_SECRET_KEY}"
+                alembic current --check-heads
+                exec uvicorn apps.api.main:app --host 0.0.0.0 --port 8076 --workers 2
         depends_on:
-            production-schema:
-                condition: service_completed_successfully
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
         healthcheck:
-            test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8076/api/health"]
+            test: [CMD, curl, --fail, --silent, http://127.0.0.1:8076/api/health]
             interval: 10s
             timeout: 5s
             retries: 12
 
-    production-web:
-        image: dut-ai-quiz-prod-coolify-web:local
+    web:
+        container_name: dut-ai-quiz-prod-web
+        image: dut-ai-quiz-prod-web:local
         pull_policy: never
         build:
             context: ./apps/web
@@ -61,63 +118,67 @@ services:
                 INTERNAL_API_URL: http://api:8076
         restart: unless-stopped
         ports:
-            - "127.0.0.1:28440:4040"
+            - "${QUIZ_TAILNET_IP:-127.0.0.1}:28440:4040"
         environment:
             INTERNAL_API_URL: http://api:8076
             TZ: Asia/Ho_Chi_Minh
-        networks: [origin]
         depends_on:
-            production-api:
+            api:
                 condition: service_healthy
         healthcheck:
-            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4040/api/health"]
+            test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:4040/api/health]
             interval: 10s
             timeout: 5s
             retries: 12
 
-    production-lesson-index:
+    worker-lesson-index:
         <<: *worker
-        image: dut-ai-quiz-prod-coolify-lesson-index:local
+        container_name: dut-ai-quiz-prod-worker-lesson-index
+        image: dut-ai-quiz-prod-worker-lesson-index:local
         pull_policy: never
         build:
             context: .
             dockerfile: apps/worker/lesson_index/Dockerfile
 
-    production-homework:
+    worker-homework:
         <<: *worker
-        image: dut-ai-quiz-prod-coolify-homework:local
+        container_name: dut-ai-quiz-prod-worker-homework
+        image: dut-ai-quiz-prod-worker-homework:local
         pull_policy: never
         build:
             context: .
             dockerfile: apps/worker/evaluate_homework/Dockerfile
 
-    production-pdf:
+    worker-pdf:
         <<: *worker
-        image: dut-ai-quiz-prod-coolify-pdf:local
+        container_name: dut-ai-quiz-prod-worker-pdf
+        image: dut-ai-quiz-prod-worker-pdf:local
         pull_policy: never
         build:
             context: .
             dockerfile: apps/worker/pdf_import/Dockerfile
 
-    production-hackathon:
+    worker-hackathon:
         <<: *worker
-        image: dut-ai-quiz-prod-coolify-hackathon:local
+        container_name: dut-ai-quiz-prod-worker-hackathon
+        image: dut-ai-quiz-prod-worker-hackathon:local
         pull_policy: never
         build:
             context: .
             dockerfile: apps/worker/hackathon/Dockerfile
         environment:
             <<: *backend-environment
-            WORKER_SANDBOX_ROOT: /tmp/dut-ai-worker
+            WORKER_SANDBOX_ROOT: /tmp/dut-ai-quiz-prod-worker
         volumes:
             - /var/run/docker.sock:/var/run/docker.sock
-            - /tmp/dut-ai-worker:/tmp/dut-ai-worker
+            - /tmp/dut-ai-quiz-prod-worker:/tmp/dut-ai-quiz-prod-worker
 
 networks:
-    origin: {}
-    production-data:
-        name: dut-ai-quiz-net
-        external: true
-    shared:
-        name: dut-ai-shared
-        external: true
+    default:
+        name: dut-ai-quiz-prod
+
+volumes:
+    postgres-data:
+        name: dut-ai-quiz-prod-postgres-data
+    redis-data:
+        name: dut-ai-quiz-prod-redis-data
