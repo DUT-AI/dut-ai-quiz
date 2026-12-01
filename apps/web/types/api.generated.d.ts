@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh */
+        post: operations["refresh_api_v1_auth_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/google/login": {
         parameters: {
             query?: never;
@@ -2322,11 +2339,8 @@ export interface components {
             parent_id?: string | null;
             /** Content */
             content: string;
-            /**
-             * Image Urls
-             * @default []
-             */
-            image_urls: string[] | null;
+            /** Image Urls */
+            image_urls?: string[];
         };
         /** CommentResponse */
         CommentResponse: {
@@ -3043,12 +3057,8 @@ export interface components {
             start_time?: string | null;
             /** End Time */
             end_time?: string | null;
-            /**
-             * Participation Mode
-             * @default both
-             * @enum {string}
-             */
-            participation_mode: "individual" | "team" | "both";
+            /** @default both */
+            participation_mode: components["schemas"]["ParticipationMode"];
             /**
              * Max Team Members
              * @default 5
@@ -3072,11 +3082,7 @@ export interface components {
             start_time: string | null;
             /** End Time */
             end_time: string | null;
-            /**
-             * Participation Mode
-             * @enum {string}
-             */
-            participation_mode: "individual" | "team" | "both";
+            participation_mode: components["schemas"]["ParticipationMode"];
             /** Max Team Members */
             max_team_members: number;
             /** Created By */
@@ -3218,8 +3224,7 @@ export interface components {
             start_time?: string | null;
             /** End Time */
             end_time?: string | null;
-            /** Participation Mode */
-            participation_mode?: ("individual" | "team" | "both") | null;
+            participation_mode?: components["schemas"]["ParticipationMode"] | null;
             /** Max Team Members */
             max_team_members?: number | null;
         };
@@ -3434,11 +3439,8 @@ export interface components {
             /** Status */
             status: string;
         };
-        /**
-         * LessonCreate
-         * @description Schema for creating a lesson.
-         */
-        LessonCreate: {
+        /** LessonCreateDTO */
+        LessonCreateDTO: {
             /** Name */
             name: string;
             /**
@@ -3520,13 +3522,10 @@ export interface components {
              * Essay Questions
              * @default []
              */
-            essay_questions: components["schemas"]["LessonEssayQuestionCreate"][];
+            essay_questions: components["schemas"]["LessonEssayQuestionCreateDTO"][];
         };
-        /**
-         * LessonEssayQuestionCreate
-         * @description Schema for creating or updating a Markdown essay question for a lesson.
-         */
-        LessonEssayQuestionCreate: {
+        /** LessonEssayQuestionCreateDTO */
+        LessonEssayQuestionCreateDTO: {
             /** Id */
             id?: string | null;
             /** Question Md */
@@ -3637,13 +3636,13 @@ export interface components {
             /** Content Md */
             content_md?: string | null;
         };
-        /** LessonReorder */
-        LessonReorder: {
+        /** LessonReorderDTO */
+        LessonReorderDTO: {
             /** Items */
-            items: components["schemas"]["LessonReorderItem"][];
+            items: components["schemas"]["LessonReorderItemDTO"][];
         };
-        /** LessonReorderItem */
-        LessonReorderItem: {
+        /** LessonReorderItemDTO */
+        LessonReorderItemDTO: {
             /**
              * Id
              * Format: uuid
@@ -3654,11 +3653,8 @@ export interface components {
             /** Module Id */
             module_id?: string | null;
         };
-        /**
-         * LessonUpdate
-         * @description Schema for updating a lesson.
-         */
-        LessonUpdate: {
+        /** LessonUpdateDTO */
+        LessonUpdateDTO: {
             /** Name */
             name?: string | null;
             /** Description */
@@ -3678,10 +3674,10 @@ export interface components {
              * Videos
              * @default []
              */
-            videos: components["schemas"]["LessonVideoCreate"][];
+            videos: components["schemas"]["LessonVideoCreateDTO"][];
         };
-        /** LessonVideoCreate */
-        LessonVideoCreate: {
+        /** LessonVideoCreateDTO */
+        LessonVideoCreateDTO: {
             /** Title */
             title: string;
             /** Url */
@@ -3757,16 +3753,39 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** MeProfileDTO */
+        MeProfileDTO: {
+            /** Id */
+            id: number;
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Avatar Url */
+            avatar_url?: string | null;
+            /** Role Names */
+            role_names: string[];
+            /** Quiz Role */
+            quiz_role: string;
+        };
+        /** MeResponseDTO */
+        MeResponseDTO: {
+            data: components["schemas"]["MeProfileDTO"];
+            /**
+             * Is Success
+             * @default true
+             */
+            is_success: boolean;
+            /** Expires In */
+            expires_in?: number | null;
+        };
         /**
          * MetricType
          * @enum {string}
          */
         MetricType: "rmse" | "f1_score" | "accuracy";
-        /**
-         * ModuleCreate
-         * @description Schema for creating a module.
-         */
-        ModuleCreate: {
+        /** ModuleCreateDTO */
+        ModuleCreateDTO: {
             /** Name */
             name: string;
             /**
@@ -3829,19 +3848,13 @@ export interface components {
              */
             created_at: string;
         };
-        /**
-         * ModuleReorder
-         * @description Schema for reordering modules.
-         */
-        ModuleReorder: {
+        /** ModuleReorderDTO */
+        ModuleReorderDTO: {
             /** Module Ids */
             module_ids: string[];
         };
-        /**
-         * ModuleUpdate
-         * @description Schema for updating a module.
-         */
-        ModuleUpdate: {
+        /** ModuleUpdateDTO */
+        ModuleUpdateDTO: {
             /** Name */
             name?: string | null;
             /** Description */
@@ -3879,6 +3892,19 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** PaginatedQuestionsOut */
+        PaginatedQuestionsOut: {
+            /** Items */
+            items: components["schemas"]["QuestionOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total Pages */
+            total_pages: number;
+        };
         /** ParticipantStat */
         ParticipantStat: {
             /** User Id */
@@ -3892,6 +3918,11 @@ export interface components {
             /** Max Tab Out */
             max_tab_out: number;
         };
+        /**
+         * ParticipationMode
+         * @enum {string}
+         */
+        ParticipationMode: "individual" | "team" | "both";
         /**
          * PoolType
          * @enum {string}
@@ -3972,10 +4003,10 @@ export interface components {
             /** Solution */
             solution?: string | null;
         };
-        /** QuestionBulkCreate */
-        QuestionBulkCreate: {
+        /** QuestionBulkCreateDTO */
+        QuestionBulkCreateDTO: {
             /** Questions */
-            questions: components["schemas"]["QuestionBulkItem"][];
+            questions: components["schemas"]["QuestionBulkItemDTO"][];
             /** @default PRACTICE */
             pool_type: components["schemas"]["PoolType"];
             /** @default EASY */
@@ -3997,12 +4028,12 @@ export interface components {
             /** Deleted Count */
             deleted_count: number;
         };
-        /** QuestionBulkItem */
-        QuestionBulkItem: {
+        /** QuestionBulkItemDTO */
+        QuestionBulkItemDTO: {
             /** Question */
             question: string;
             /** Options */
-            options: components["schemas"]["QuestionOptionIn"][];
+            options: components["schemas"]["QuestionOptionInDTO"][];
             /** Solution */
             solution?: string | null;
             difficulty?: components["schemas"]["Difficulty"] | null;
@@ -4010,8 +4041,8 @@ export interface components {
             /** Tags */
             tags?: string[];
         };
-        /** QuestionCreate */
-        QuestionCreate: {
+        /** QuestionCreateDTO */
+        QuestionCreateDTO: {
             pool_type: components["schemas"]["PoolType"];
             /** @default EASY */
             difficulty: components["schemas"]["Difficulty"];
@@ -4021,7 +4052,7 @@ export interface components {
              */
             content: string;
             /** Options */
-            options?: components["schemas"]["QuestionOptionIn"][];
+            options?: components["schemas"]["QuestionOptionInDTO"][];
             /** Solution */
             solution?: string | null;
             /** Lesson Id */
@@ -4040,8 +4071,8 @@ export interface components {
             /** Is Correct */
             is_correct: boolean;
         };
-        /** QuestionOptionIn */
-        QuestionOptionIn: {
+        /** QuestionOptionInDTO */
+        QuestionOptionInDTO: {
             /** Id */
             id?: string | null;
             /** Text */
@@ -4132,14 +4163,14 @@ export interface components {
          * @enum {string}
          */
         QuestionStatus: "DRAFT" | "PUBLIC";
-        /** QuestionUpdate */
-        QuestionUpdate: {
+        /** QuestionUpdateDTO */
+        QuestionUpdateDTO: {
             pool_type?: components["schemas"]["PoolType"] | null;
             difficulty?: components["schemas"]["Difficulty"] | null;
             /** Content */
             content?: string | null;
             /** Options */
-            options?: components["schemas"]["QuestionOptionIn"][] | null;
+            options?: components["schemas"]["QuestionOptionInDTO"][] | null;
             /** Solution */
             solution?: string | null;
             /** Lesson Id */
@@ -4331,8 +4362,8 @@ export interface components {
             /** Server Time */
             server_time?: string | null;
         };
-        /** StartPdfImportResponse */
-        StartPdfImportResponse: {
+        /** StartPdfImportResponseDTO */
+        StartPdfImportResponseDTO: {
             /**
              * Job Id
              * Format: uuid
@@ -4506,11 +4537,8 @@ export interface components {
              */
             is_success: boolean;
         };
-        /**
-         * TagCreate
-         * @description Schema for creating a tag.
-         */
-        TagCreate: {
+        /** TagCreateDTO */
+        TagCreateDTO: {
             /** Name */
             name: string;
         };
@@ -4689,6 +4717,26 @@ export interface operations {
             };
         };
     };
+    refresh_api_v1_auth_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     google_login_api_v1_auth_google_login_get: {
         parameters: {
             query?: never;
@@ -4775,7 +4823,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MeResponseDTO"];
                 };
             };
         };
@@ -4829,7 +4877,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LessonCreate"];
+                "application/json": components["schemas"]["LessonCreateDTO"];
             };
         };
         responses: {
@@ -4997,7 +5045,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LessonUpdate"];
+                "application/json": components["schemas"]["LessonUpdateDTO"];
             };
         };
         responses: {
@@ -5063,7 +5111,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LessonReorder"];
+                "application/json": components["schemas"]["LessonReorderDTO"];
             };
         };
         responses: {
@@ -5141,7 +5189,9 @@ export interface operations {
     get_lesson_metadata_api_v1_lessons__lesson_slug__metadata_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path: {
                 lesson_slug: string;
             };
@@ -5172,7 +5222,9 @@ export interface operations {
     get_lesson_exercises_api_v1_lessons__lesson_slug__exercises_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path: {
                 lesson_slug: string;
             };
@@ -5381,7 +5433,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ModuleCreate"];
+                "application/json": components["schemas"]["ModuleCreateDTO"];
             };
         };
         responses: {
@@ -5414,7 +5466,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ModuleReorder"];
+                "application/json": components["schemas"]["ModuleReorderDTO"];
             };
         };
         responses: {
@@ -5480,7 +5532,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ModuleUpdate"];
+                "application/json": components["schemas"]["ModuleUpdateDTO"];
             };
         };
         responses: {
@@ -6355,8 +6407,12 @@ export interface operations {
                 import_session_id?: string | null;
                 status?: components["schemas"]["QuestionStatus"] | null;
                 related_questions?: boolean | null;
+                search?: string | null;
+                page?: number | null;
+                page_size?: number | null;
                 offset?: number;
                 limit?: number;
+                paginated?: boolean;
             };
             header?: never;
             path?: never;
@@ -6370,7 +6426,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["QuestionOut"][];
+                    "application/json": components["schemas"]["QuestionOut"][] | components["schemas"]["PaginatedQuestionsOut"];
                 };
             };
             /** @description Validation Error */
@@ -6393,7 +6449,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["QuestionCreate"];
+                "application/json": components["schemas"]["QuestionCreateDTO"];
             };
         };
         responses: {
@@ -6523,7 +6579,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["QuestionUpdate"];
+                "application/json": components["schemas"]["QuestionUpdateDTO"];
             };
         };
         responses: {
@@ -6556,7 +6612,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["QuestionBulkCreate"];
+                "application/json": components["schemas"]["QuestionBulkCreateDTO"];
             };
         };
         responses: {
@@ -6842,7 +6898,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TagCreate"];
+                "application/json": components["schemas"]["TagCreateDTO"];
             };
         };
         responses: {
@@ -7970,7 +8026,9 @@ export interface operations {
     list_game_sessions_for_sync_api_v1_game__lesson_slug__sessions_for_sync_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path: {
                 lesson_slug: string;
             };
@@ -8050,7 +8108,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StartPdfImportResponse"];
+                    "application/json": components["schemas"]["StartPdfImportResponseDTO"];
                 };
             };
             /** @description Validation Error */
@@ -8980,7 +9038,9 @@ export interface operations {
     list_completed_members_for_manage_api_v1_homeworks__lesson_slug__completed_members_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path: {
                 lesson_slug: string;
             };
@@ -9011,7 +9071,9 @@ export interface operations {
     list_submissions_for_sync_for_manage_api_v1_homeworks__lesson_slug__submissions_for_sync_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path: {
                 lesson_slug: string;
             };

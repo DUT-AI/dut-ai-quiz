@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth, type UserContextType } from "@/context/auth-context";
+import { useAuth, type AuthUser, type UserContextType } from "@/context/auth-context";
 import { hasAnyRole, getUserNormalizedRoles, AppRole } from "@/lib/permissions";
 import { ShieldAlert, ArrowLeft, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -10,7 +10,7 @@ import { motion } from "framer-motion";
 interface ProtectedRouteProps {
   children: React.ReactNode;
   allowedRoles?: string[];
-  customCheck?: (user: any, auth: UserContextType) => boolean;
+  customCheck?: (user: AuthUser | null, auth: UserContextType) => boolean;
   deniedTitle?: string;
   deniedMessage?: string;
 }
@@ -23,14 +23,14 @@ export function ProtectedRoute({
   deniedMessage,
 }: ProtectedRouteProps) {
   const auth = useAuth();
-  const { user, isAuthenticated, isLoading, roles } = auth;
+  const { user, isAuthenticated, isLoading, authError, refresh, roles } = auth;
   const router = useRouter();
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    if (!isLoading && !isAuthenticated && !authError) {
       router.push("/login");
     }
-  }, [isLoading, isAuthenticated, router]);
+  }, [isLoading, isAuthenticated, authError, router]);
 
   // 1. Loading state with spin animation
   if (isLoading) {
@@ -44,7 +44,27 @@ export function ProtectedRoute({
     );
   }
 
-  // 2. Unauthenticated state
+  // 2. Transient server / gateway error (e.g. HTTP 502) — let user retry without kicking to /login
+  if (authError) {
+    return (
+      <div className="h-[60vh] w-full flex flex-col items-center justify-center gap-4 text-center px-4">
+        <p className="text-base font-bold text-red-600 dark:text-red-400">
+          Không thể kết nối tới máy chủ ({authError})
+        </p>
+        <p className="text-sm text-gray-navy/70 dark:text-light-blue/70 max-w-md">
+          Hệ thống đang tạm thời gián đoạn. Vui lòng thử tải lại sau giây lát.
+        </p>
+        <button
+          onClick={() => void refresh()}
+          className="px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-bold hover:opacity-90 transition-opacity"
+        >
+          Thử lại
+        </button>
+      </div>
+    );
+  }
+
+  // 3. Unauthenticated state
   if (!isAuthenticated) {
     return null; // Will redirect via useEffect
   }

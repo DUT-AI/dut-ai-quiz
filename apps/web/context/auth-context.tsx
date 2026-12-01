@@ -5,11 +5,16 @@ import { useRouter } from "next/navigation";
 import { apiGet, apiPostJson } from "@/lib/api";
 
 import { AppRole, getUserNormalizedRoles, hasAnyRole, normalizeRole } from "@/lib/permissions";
+import type { Schema } from "@/types/api";
+
+export type AuthUser = Schema<"MeProfileDTO">;
+export type MeResponse = Schema<"MeResponseDTO">;
 
 export interface UserContextType {
-  user: any | null;
+  user: AuthUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  authError: string | null;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -39,20 +44,44 @@ const AuthContext = createContext<UserContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [user, setUser] = useState<any | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const fetchUser = async () => {
+    const retryDelaysMs = [500, 1500];
+    setIsLoading(true);
+    setAuthError(null);
+
     try {
-      setIsLoading(true);
-      const res = await apiGet<any>("/api/v1/me");
-      if (res.is_success && res.data) {
-        setUser(res.data);
-      } else {
-        setUser(null);
+      for (let attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
+        try {
+          const res = await apiGet<MeResponse>("/api/v1/me");
+          if (res.is_success && res.data) {
+            setUser(res.data);
+          } else {
+            setUser(null);
+          }
+          return;
+        } catch (error: any) {
+          const status = typeof error?.status === "number" ? error.status : 0;
+          const isTransient = status === 0 || status >= 500;
+          if (!isTransient) {
+            setUser(null);
+            return;
+          }
+          if (attempt < retryDelaysMs.length) {
+            await new Promise((resolve) => setTimeout(resolve, retryDelaysMs[attempt]));
+            continue;
+          }
+          setUser(null);
+          setAuthError(
+            error instanceof Error && error.message
+              ? error.message
+              : "Không thể kết nối tới máy chủ"
+          );
+        }
       }
-    } catch (error) {
-      setUser(null);
     } finally {
       setIsLoading(false);
     }
@@ -157,6 +186,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         isAuthenticated: !!user,
         isLoading,
+        authError,
         login,
         logout,
         refresh: fetchUser,
