@@ -1,0 +1,40 @@
+name: Coolify staging prebuild
+
+on:
+  push:
+    branches: [deploy/coolify-staging-prebuild]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [api, web, worker-lesson-index, worker-evaluate-homework]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build staging image
+        shell: bash
+        env:
+          STAGING_SERVICE: ${{ matrix.service }}
+          COMPOSE_BAKE: 'false'
+          SERVICE_PASSWORD_POSTGRES: unused-build-placeholder
+          SERVICE_PASSWORD_64_API: unused-build-placeholder
+        run: |
+          sed '/^        exclude_from_hc: true$/d' docker-compose.coolify.yml > .staging-prebuild.yml
+          docker compose --project-name dut-quiz-prebuild --file .staging-prebuild.yml build "$STAGING_SERVICE"
+          image="dut-quiz-staging-prebuild-$STAGING_SERVICE:$GITHUB_SHA"
+          docker tag "dut-quiz-prebuild-$STAGING_SERVICE" "$image"
+          docker save "$image" | gzip -1 > staging-image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-${{ matrix.service }}
+          path: staging-image.tar.gz
+          compression-level: 0
+          retention-days: 2
