@@ -10,7 +10,7 @@ from modules.identity.application.use_cases import (
     LogoutUseCase,
 )
 from modules.identity.application.use_cases.refresh import RefreshTokensUseCase
-from modules.identity.infrastructure.adapters.google_oauth import GoogleOAuthClient
+from modules.identity.domain.interfaces import IGoogleOAuthClient
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -126,7 +126,7 @@ async def refresh(
 
 @router.get("/google/login")
 @inject
-async def google_login(google_oauth_client: FromDishka[GoogleOAuthClient]):
+async def google_login(google_oauth_client: FromDishka[IGoogleOAuthClient]):
     return RedirectResponse(url=google_oauth_client.get_authorization_url())
 
 
