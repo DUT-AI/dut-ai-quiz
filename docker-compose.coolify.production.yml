@@ -1,0 +1,120 @@
+x-backend-environment: &backend-environment
+    DATABASE_URL: ${DATABASE_URL:-}
+    REDIS_URL: ${REDIS_URL:-}
+    TZ: Asia/Ho_Chi_Minh
+    AUTH_DEV_BYPASS: "false"
+    FRONTEND_URL: https://lms.dutai.io.vn
+    JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
+
+x-worker: &worker
+    profiles: ["production-workers"]
+    restart: unless-stopped
+    init: true
+    environment: *backend-environment
+    networks: [production-data, shared]
+
+services:
+    production-schema:
+        image: dut-ai-quiz-prod-coolify-api:local
+        pull_policy: never
+        restart: "no"
+        exclude_from_hc: true
+        command: ["alembic", "current", "--check-heads"]
+        environment: *backend-environment
+        networks: [production-data]
+
+    production-api:
+        image: dut-ai-quiz-prod-coolify-api:local
+        pull_policy: never
+        build:
+            context: .
+            dockerfile: apps/api/Dockerfile
+        restart: unless-stopped
+        environment: *backend-environment
+        command: ["uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "8076", "--workers", "4"]
+        networks:
+            default:
+                aliases: [api]
+            production-data:
+            shared:
+        depends_on:
+            production-schema:
+                condition: service_completed_successfully
+        healthcheck:
+            test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8076/api/health"]
+            interval: 10s
+            timeout: 5s
+            retries: 12
+
+    production-web:
+        image: dut-ai-quiz-prod-coolify-web:local
+        pull_policy: never
+        build:
+            context: ./apps/web
+            dockerfile: Dockerfile
+            target: coolify
+            additional_contexts:
+                game-assets: ./apps/web/public/assets
+            args:
+                NEXT_PUBLIC_API_URL: ""
+                INTERNAL_API_URL: http://api:8076
+        restart: unless-stopped
+        ports:
+            - "127.0.0.1:28440:4040"
+        environment:
+            INTERNAL_API_URL: http://api:8076
+            TZ: Asia/Ho_Chi_Minh
+        depends_on:
+            production-api:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4040/api/health"]
+            interval: 10s
+            timeout: 5s
+            retries: 12
+
+    production-lesson-index:
+        <<: *worker
+        image: dut-ai-quiz-prod-coolify-lesson-index:local
+        pull_policy: never
+        build:
+            context: .
+            dockerfile: apps/worker/lesson_index/Dockerfile
+
+    production-homework:
+        <<: *worker
+        image: dut-ai-quiz-prod-coolify-homework:local
+        pull_policy: never
+        build:
+            context: .
+            dockerfile: apps/worker/evaluate_homework/Dockerfile
+
+    production-pdf:
+        <<: *worker
+        image: dut-ai-quiz-prod-coolify-pdf:local
+        pull_policy: never
+        build:
+            context: .
+            dockerfile: apps/worker/pdf_import/Dockerfile
+
+    production-hackathon:
+        <<: *worker
+        image: dut-ai-quiz-prod-coolify-hackathon:local
+        pull_policy: never
+        build:
+            context: .
+            dockerfile: apps/worker/hackathon/Dockerfile
+        environment:
+            <<: *backend-environment
+            WORKER_SANDBOX_ROOT: /tmp/dut-ai-worker
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock
+            - /tmp/dut-ai-worker:/tmp/dut-ai-worker
+
+networks:
+    production-data:
+        name: dut-ai-quiz-net
+        external: true
+    shared:
+        name: dut-ai-shared
+        external: true
