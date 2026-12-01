@@ -1,0 +1,155 @@
+# Coolify Git application for staging. Use an SSH tunnel to reach port 18440.
+x-api-build: &api-build
+    context: .
+    dockerfile: apps/api/Dockerfile
+
+x-backend-env: &backend-env
+    DATABASE_URL: postgresql+asyncpg://quiz:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/quiz
+    REDIS_URL: redis://redis:6379/0
+
+x-storage-env: &storage-env
+    S3_ENDPOINT: ${S3_ENDPOINT:-}
+    S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-}
+    S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+    S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+    S3_BUCKET_NAME: ${S3_BUCKET_NAME:-}
+    PDF_UPLOAD_BUCKET: ${PDF_UPLOAD_BUCKET:-quiz-staging}
+
+x-after-migration: &after-migration
+    migrate:
+        condition: service_completed_successfully
+    redis:
+        condition: service_healthy
+
+services:
+    postgres:
+        image: pgvector/pgvector:pg16
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: quiz
+            POSTGRES_PASSWORD: ${SERVICE_PASSWORD_POSTGRES}
+            POSTGRES_DB: quiz
+        volumes:
+            - pgdata:/var/lib/postgresql/data
+        healthcheck:
+            test: ["CMD", "pg_isready", "-U", "quiz", "-d", "quiz"]
+            interval: 5s
+            timeout: 5s
+            retries: 12
+
+    redis:
+        image: redis:7-alpine
+        restart: unless-stopped
+        command: ["redis-server", "--appendonly", "yes"]
+        volumes:
+            - redisdata:/data
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 5s
+            timeout: 5s
+            retries: 12
+
+    migrate:
+        build: *api-build
+        restart: "no"
+        exclude_from_hc: true
+        environment: *backend-env
+        command: ["alembic", "upgrade", "head"]
+        depends_on:
+            postgres:
+                condition: service_healthy
+
+    api:
+        build: *api-build
+        restart: unless-stopped
+        environment:
+            <<: [*backend-env, *storage-env]
+            JWT_SECRET_KEY: ${SERVICE_PASSWORD_64_API}
+            FRONTEND_URL: ${QUIZ_STAGING_URL:-http://localhost:18440}
+            CORS_ORIGINS: ${QUIZ_STAGING_URL:-http://localhost:18440}
+            COOKIE_DOMAIN: ${QUIZ_STAGING_COOKIE_DOMAIN:-localhost}
+            AUTH_DEV_BYPASS: "false"
+            MANAGE_BASE_URL: ${MANAGE_BASE_URL:-}
+            MANAGE_API_KEY: ${MANAGE_API_KEY:-}
+            QUIZ_WEBHOOK_SECRET: ${QUIZ_WEBHOOK_SECRET:-}
+            GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+            GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+            GOOGLE_REDIRECT_URI: ${QUIZ_STAGING_URL:-http://localhost:18440}/api/v1/auth/google/callback
+            EMBEDDING_ENABLED: ${EMBEDDING_ENABLED:-false}
+            EMBEDDING_API_URL: ${EMBEDDING_API_URL:-https://textembedding.dutai.io.vn/embed}
+            EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+            RERANK_ENABLED: ${RERANK_ENABLED:-false}
+            RERANK_API_URL: ${RERANK_API_URL:-https://textembedding.dutai.io.vn/rerank}
+            RERANK_API_KEY: ${RERANK_API_KEY:-}
+        depends_on: *after-migration
+        healthcheck:
+            test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8076/api/health"]
+            interval: 10s
+            timeout: 5s
+            retries: 12
+
+    worker-lesson-index:
+        build:
+            context: .
+            dockerfile: apps/worker/lesson_index/Dockerfile
+        restart: unless-stopped
+        init: true
+        environment:
+            <<: *backend-env
+            EMBEDDING_ENABLED: ${EMBEDDING_ENABLED:-false}
+            EMBEDDING_API_URL: ${EMBEDDING_API_URL:-https://textembedding.dutai.io.vn/embed}
+            EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+        depends_on: *after-migration
+
+    worker-evaluate-homework:
+        build:
+            context: .
+            dockerfile: apps/worker/evaluate_homework/Dockerfile
+        restart: unless-stopped
+        init: true
+        environment:
+            <<: [*backend-env, *storage-env]
+            HOMEWORK_LLM_API_URL: ${HOMEWORK_LLM_API_URL:-}
+            HOMEWORK_LLM_API_KEY: ${HOMEWORK_LLM_API_KEY:-}
+            HOMEWORK_LLM_PROVIDER: ${HOMEWORK_LLM_PROVIDER:-openai}
+            HOMEWORK_LLM_MODEL: ${HOMEWORK_LLM_MODEL:-ggml-org/gemma-4-e4b-it-GGUF:Q4_0}
+        depends_on: *after-migration
+
+    pdf-worker:
+        build:
+            context: .
+            dockerfile: apps/worker/pdf_import/Dockerfile
+        restart: unless-stopped
+        init: true
+        environment:
+            <<: [*backend-env, *storage-env]
+            GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+        depends_on: *after-migration
+
+    web:
+        build:
+            context: ./apps/web
+            dockerfile: Dockerfile
+            target: coolify
+            additional_contexts:
+                game-assets: ./apps/web/public/assets
+            args:
+                NEXT_PUBLIC_API_URL: ""
+                INTERNAL_API_URL: http://api:8076
+        restart: unless-stopped
+        ports:
+            - "127.0.0.1:18440:4040"
+        environment:
+            INTERNAL_API_URL: http://api:8076
+        depends_on:
+            api:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4040/api/health"]
+            interval: 10s
+            timeout: 5s
+            retries: 12
+
+volumes:
+    pgdata:
+    redisdata:

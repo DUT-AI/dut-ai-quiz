@@ -13,11 +13,13 @@ RUN npm install
 COPY . .
 
 ARG NEXT_PUBLIC_API_URL
+ARG INTERNAL_API_URL
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ENV INTERNAL_API_URL=${INTERNAL_API_URL}
 
 RUN npm run build
 
-FROM node:20-alpine AS runner
+FROM node:20-alpine AS runtime
 
 WORKDIR /app
 
@@ -33,3 +35,8 @@ COPY --from=builder /app/next.config.mjs ./next.config.mjs
 EXPOSE 4040
 
 CMD ["npm", "start", "--", "-p", "4040"]
+
+FROM runtime AS coolify
+COPY --from=game-assets / ./public/assets/
+
+FROM runtime AS runner
