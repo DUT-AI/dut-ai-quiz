@@ -14,6 +14,7 @@ services:
       TZ: Asia/Ho_Chi_Minh
       AUTH_DEV_BYPASS: 'false'
       FRONTEND_URL: https://lms.dutai.io.vn
+      GOOGLE_REDIRECT_URI: https://lms.dutai.io.vn/api/v1/auth/google/callback
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
     networks:
     - production-data
@@ -112,6 +113,7 @@ services:
       TZ: Asia/Ho_Chi_Minh
       AUTH_DEV_BYPASS: 'false'
       FRONTEND_URL: https://lms.dutai.io.vn
+      GOOGLE_REDIRECT_URI: https://lms.dutai.io.vn/api/v1/auth/google/callback
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
       WORKER_SANDBOX_ROOT: /tmp/dut-ai-worker
     networks: *id003
