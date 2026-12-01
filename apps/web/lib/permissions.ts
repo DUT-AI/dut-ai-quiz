@@ -1,3 +1,10 @@
+import type { Schema } from "@/types/api";
+
+export type UserRoleSource =
+  | Pick<Schema<"MeProfileDTO">, "role_names" | "quiz_role">
+  | null
+  | undefined;
+
 export enum AppRole {
   ADMIN = "ADMIN",
   SUB_ADMIN = "SUB_ADMIN",
@@ -26,7 +33,7 @@ export function normalizeRole(roleName?: string | null): string {
 /**
  * Lấy danh sách roles đã được chuẩn hóa từ object user
  */
-export function getUserNormalizedRoles(user: any): string[] {
+export function getUserNormalizedRoles(user: UserRoleSource): string[] {
   if (!user) return [];
   const rawRoles: string[] = [
     ...(Array.isArray(user?.role_names) ? user.role_names : []),
@@ -44,7 +51,7 @@ export function getUserNormalizedRoles(user: any): string[] {
 /**
  * Kiểm tra xem user có ít nhất một trong các role được chỉ định không
  */
-export function hasAnyRole(user: any, allowedRoles: (AppRole | string)[]): boolean {
+export function hasAnyRole(user: UserRoleSource, allowedRoles: (AppRole | string)[]): boolean {
   if (!user) return false;
   const userRoles = getUserNormalizedRoles(user);
   if (userRoles.includes(AppRole.ADMIN)) return true; // Admin luôn có toàn quyền

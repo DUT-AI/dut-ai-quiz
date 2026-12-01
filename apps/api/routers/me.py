@@ -7,12 +7,13 @@ from apps.api.deps import CurrentUser
 from apps.api.schemas.attempts import AttemptOut
 from core.security import decode_access_token
 from modules.assessment.application.use_cases.attempts import ListUserAttemptsUseCase
+from modules.identity.application.dtos import MeResponseDTO
 from modules.identity.application.use_cases.me import GetProfileUseCase
 
 router = APIRouter(prefix="/me", tags=["me"])
 
 
-@router.get("")
+@router.get("", response_model=MeResponseDTO)
 @inject
 async def me(request: Request, use_case: FromDishka[GetProfileUseCase]):
     # Try to get access_token from Authorization Header first, then Cookie

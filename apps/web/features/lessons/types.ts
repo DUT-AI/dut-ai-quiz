@@ -4,7 +4,7 @@ import type { Schema } from "@/types/api";
 // OpenAPI contract-derived types (Constitution Principle II: Single Source of Truth)
 export type LessonDetail = Schema<"LessonDetailOut">;
 export type LessonEssayQuestion = Schema<"LessonEssayQuestionOut">;
-export type LessonEssayQuestionCreate = Schema<"LessonEssayQuestionCreate">;
+export type LessonEssayQuestionCreate = Schema<"LessonEssayQuestionCreateDTO">;
 export type LessonEssayQuestionBatchSync = Schema<"LessonEssayQuestionBatchSync">;
 
 // Runtime Zod validation strictly for untrusted educator form inputs

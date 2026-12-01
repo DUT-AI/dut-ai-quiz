@@ -16,7 +16,8 @@ import {
   FileText,
   Play
 } from "lucide-react";
-import { UserMe, ExamOut, Lesson } from "@/lib/types";
+import type { AuthUser } from "@/context/auth-context";
+import { ExamOut, Lesson } from "@/lib/types";
 import { cn, parseICT } from "@/lib/utils";
 import { MotionDiv } from "@/components/animated/motion-div";
 import Link from "next/link";
@@ -24,7 +25,7 @@ import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 
 interface DashboardViewProps {
-  user: UserMe | null;
+  user: AuthUser | null;
   activeTab: "lessons" | "exams";
   onTabChange: (tab: "lessons" | "exams") => void;
   exams: ExamOut[];
@@ -51,7 +52,7 @@ export const DashboardView = ({
           animate={{ opacity: 1, x: 0 }}
         >
           <h1 className="text-4xl md:text-5xl font-bold text-dark-blue dark:text-white">
-            Xin chào, <span className="text-primary">{user?.name || "Nguyễn"}</span> 👋
+            Xin chào, <span className="text-primary">{user?.name}</span> 👋
           </h1>
           <p className="text-gray-navy dark:text-light-blue mt-2">
             Hôm nay bạn muốn rèn luyện gì nào?

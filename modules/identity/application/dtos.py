@@ -19,3 +19,18 @@ class UserOut(BaseModel):
     email: str
     avatar_url: str | None = None
     role: str = "guest"
+
+
+class MeProfileDTO(BaseModel):
+    id: int
+    email: str
+    name: str
+    avatar_url: str | None = None
+    role_names: list[str]
+    quiz_role: str
+
+
+class MeResponseDTO(BaseModel):
+    data: MeProfileDTO
+    is_success: bool = True
+    expires_in: int | None = None
