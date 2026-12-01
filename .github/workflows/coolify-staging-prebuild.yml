@@ -19,6 +19,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Keep the audio formats used by the web app
+        if: matrix.service == 'web'
+        shell: bash
+        run: |
+          soundtrack=apps/web/public/assets/soundtrack
+          effects=apps/web/public/assets/sound-effect
+          find "$soundtrack" "$effects" -type f \
+            ! -name '*.ogg' ! -name '*.md' ! -name '*.txt' ! -iname '*licen[cs]e*' -delete
       - name: Build staging image
         shell: bash
         env:
