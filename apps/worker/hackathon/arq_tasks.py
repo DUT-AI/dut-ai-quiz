@@ -15,6 +15,9 @@ from modules.hackathon.application.use_cases.evaluate_submission import (
     EvaluateSubmissionUseCase,
 )
 from modules.hackathon.di_worker import build_hackathon_worker_use_case
+from modules.models import register_all_models
+
+register_all_models()
 
 
 async def startup(ctx):

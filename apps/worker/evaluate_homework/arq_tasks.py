@@ -16,6 +16,9 @@ from modules.homework.application.use_cases import (
 )
 from modules.homework.di_worker import build_homework_worker_services
 from modules.homework.domain import InvalidArtifactError
+from modules.models import register_all_models
+
+register_all_models()
 
 
 async def startup(ctx):

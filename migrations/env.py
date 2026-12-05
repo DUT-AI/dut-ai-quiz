@@ -10,17 +10,11 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-import modules.assessment.infrastructure.models  # noqa: F401
-import modules.comment.infrastructure.models  # noqa: F401
-import modules.gamification.infrastructure.models  # noqa: F401
-import modules.hackathon.infrastructure.models  # noqa: F401
-import modules.homework.infrastructure.models  # noqa: F401
-import modules.identity.infrastructure.models  # noqa: F401
-import modules.learning.infrastructure.models  # noqa: F401
-import modules.pdf_import.infrastructure.models  # noqa: F401
-import modules.question_bank.infrastructure.models  # noqa: F401
 from core.config import db_settings
 from core.database.base import Base
+from modules.models import register_all_models
+
+register_all_models()
 
 config = context.config
 

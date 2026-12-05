@@ -31,6 +31,9 @@ from apps.api.routers import (
     uploads,
 )
 from core.config import app_settings
+from modules.models import register_all_models
+
+register_all_models()
 
 
 def configure_logging() -> None:
