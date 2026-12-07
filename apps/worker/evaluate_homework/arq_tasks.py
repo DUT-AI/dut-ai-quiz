@@ -99,6 +99,7 @@ class WorkerSettings:
     max_tries = homework_settings.homework_grading_max_attempts
     keep_result = 0
     max_jobs = 1
+    allow_abort_jobs = True
     job_timeout = int(homework_settings.homework_grading_timeout_seconds) + 60
     health_check_interval = 15
     on_startup = startup

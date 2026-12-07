@@ -94,6 +94,27 @@ class HomeworkRepositoryStub:
     async def count_submitters(self, homework_id):
         return 0
 
+    async def reset_homework_grading(self, homework_id):
+        self.homework = replace(
+            self.homework,
+            grading_status="PENDING",
+            grading_error=None,
+            grading_rubric=None,
+        )
+        return self.homework
+
+    async def pause_homework_grading(
+        self,
+        homework_id,
+        reason="Đã tạm dừng tạo rubric theo yêu cầu giảng viên",
+    ):
+        self.homework = replace(
+            self.homework,
+            grading_status="FAILED",
+            grading_error=reason,
+        )
+        return self.homework
+
     async def list_completed_user_ids(self, homework_id):
         return self.completed_user_ids
 
@@ -503,3 +524,46 @@ async def test_presign_homework_submission_use_case(
     assert res["upload_url"] == "https://minio.dutai.site/presigned-put-url"
     assert res["original_filename"] == "my_solution.zip"
     assert res["object_key"].startswith(f"homeworks/{homework.id}/submissions/99/")
+
+
+@pytest.mark.asyncio
+async def test_pause_homework_rubric_cancels_queue_and_marks_failed(
+    homework: HomeworkEntity,
+) -> None:
+    from modules.homework.application.use_cases import PauseHomeworkRubricUseCase
+
+    processing_homework = replace(homework, grading_status="PROCESSING")
+    repository = HomeworkRepositoryStub(processing_homework)
+    queue = AsyncMock()
+
+    result = await PauseHomeworkRubricUseCase(repository, queue).execute(
+        processing_homework.id
+    )
+
+    queue.cancel_registration.assert_awaited_once_with(processing_homework.id)
+    assert result.grading_status == "FAILED"
+    assert result.grading_error == "Đã tạm dừng tạo rubric theo yêu cầu giảng viên"
+
+
+@pytest.mark.asyncio
+async def test_retry_homework_rubric_cancels_stale_job_and_reenqueues(
+    homework: HomeworkEntity,
+) -> None:
+    from modules.homework.application.use_cases import RetryHomeworkRubricUseCase
+
+    processing_homework = replace(
+        homework,
+        grading_status="PROCESSING",
+        grading_error="Stale error",
+    )
+    repository = HomeworkRepositoryStub(processing_homework)
+    queue = AsyncMock()
+
+    result = await RetryHomeworkRubricUseCase(repository, queue).execute(
+        processing_homework.id
+    )
+
+    queue.cancel_registration.assert_awaited_once_with(processing_homework.id)
+    queue.enqueue_registration.assert_awaited_once_with(processing_homework.id)
+    assert result.grading_status == "PENDING"
+    assert result.grading_error is None

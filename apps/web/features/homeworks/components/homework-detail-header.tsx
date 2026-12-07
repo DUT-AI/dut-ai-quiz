@@ -17,6 +17,7 @@ import {
   GraduationCap,
   Loader2,
   Paperclip,
+  PauseCircle,
   RefreshCw,
   Users,
 } from "lucide-react";
@@ -36,6 +37,8 @@ interface HomeworkDetailHeaderProps {
   onArchive: () => void;
   onRetryRubric: () => void;
   isRetryingRubric: boolean;
+  onPauseRubric: () => void;
+  isPausingRubric: boolean;
 }
 
 export function HomeworkDetailHeader({
@@ -49,6 +52,8 @@ export function HomeworkDetailHeader({
   onArchive,
   onRetryRubric,
   isRetryingRubric,
+  onPauseRubric,
+  isPausingRubric,
 }: HomeworkDetailHeaderProps) {
   const router = useRouter();
 
@@ -171,21 +176,36 @@ export function HomeworkDetailHeader({
 
           {/* Action Buttons */}
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {isProcessingRubric && (
+              <Button
+                variant="outline"
+                onClick={onPauseRubric}
+                disabled={isPausingRubric || isRetryingRubric}
+                className="h-10 rounded-xl px-3.5 border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 flex items-center gap-2 font-bold cursor-pointer"
+                title="Tạm dừng quá trình tạo rubric đang chạy để thử lại sau"
+              >
+                <PauseCircle className="size-4" />
+                <span className="hidden sm:inline">
+                  {isPausingRubric ? "Đang tạm dừng..." : "Tạm dừng"}
+                </span>
+              </Button>
+            )}
+
             <Button
               variant="outline"
               onClick={onRetryRubric}
-              disabled={isRetryingRubric || isProcessingRubric}
+              disabled={isRetryingRubric || isPausingRubric}
               className="h-10 rounded-xl px-3.5 border-primary/30 text-primary hover:bg-primary/10 flex items-center gap-2 font-bold cursor-pointer"
               title="Yêu cầu AI worker phân tích lại bài tập và tạo rubric mới"
             >
               <RefreshCw
                 className={cn(
                   "size-4",
-                  (isRetryingRubric || isProcessingRubric) && "animate-spin"
+                  isRetryingRubric && "animate-spin"
                 )}
               />
               <span className="hidden sm:inline">
-                {isProcessingRubric ? "Đang tạo rubric..." : "Tạo lại Rubric"}
+                {isRetryingRubric ? "Đang gửi..." : "Tạo lại Rubric"}
               </span>
             </Button>
 

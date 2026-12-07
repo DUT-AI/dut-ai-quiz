@@ -42,6 +42,7 @@ from modules.homework.application.use_cases import (
     ListHomeworksUseCase,
     ListMyHomeworkSubmissionsUseCase,
     ListMyHomeworksUseCase,
+    PauseHomeworkRubricUseCase,
     PresignHomeworkSubmissionUseCase,
     RetryHomeworkRubricUseCase,
     RetryHomeworkSubmissionUseCase,
@@ -164,6 +165,19 @@ async def retry_homework_rubric(
     homework_id: UUID,
     user: EducatorUser,
     use_case: FromDishka[RetryHomeworkRubricUseCase],
+) -> HomeworkResponse:
+    return HomeworkResponse(data=await use_case.execute(homework_id))
+
+
+@router.post(
+    "/{homework_id}/pause-rubric",
+    response_model=HomeworkResponse,
+)
+@inject
+async def pause_homework_rubric(
+    homework_id: UUID,
+    user: EducatorUser,
+    use_case: FromDishka[PauseHomeworkRubricUseCase],
 ) -> HomeworkResponse:
     return HomeworkResponse(data=await use_case.execute(homework_id))
 

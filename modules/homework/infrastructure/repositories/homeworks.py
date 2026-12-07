@@ -119,6 +119,23 @@ class HomeworkRepository(IHomeworkRepository):
         await self._session.flush()
         return model.to_entity()
 
+    async def pause_homework_grading(
+        self,
+        homework_id: UUID,
+        reason: str = "Đã tạm dừng tạo rubric theo yêu cầu giảng viên",
+    ) -> HomeworkEntity:
+        model = await self._session.get(Homework, homework_id)
+        if model is None or model.archived_at is not None:
+            raise ValueError("Homework not found")
+        model.grading_status = "FAILED"
+        model.grading_error = reason
+        model.grading_attempts = 0
+        model.grading_started_at = None
+        model.grading_retryable = False
+        model.updated_at = now_ict()
+        await self._session.flush()
+        return model.to_entity()
+
     async def create_submission(
         self, submission: HomeworkSubmissionEntity
     ) -> HomeworkSubmissionEntity:

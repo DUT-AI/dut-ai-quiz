@@ -21,5 +21,6 @@ class RetryHomeworkRubricUseCase:
     async def execute(self, homework_id: UUID) -> HomeworkOutDTO:
         await get_homework_or_raise(self._repository, homework_id)
         homework = await self._repository.reset_homework_grading(homework_id)
+        await self._queue.cancel_registration(homework_id)
         await self._queue.enqueue_registration(homework_id)
         return await build_homework_out(self._repository, homework)
