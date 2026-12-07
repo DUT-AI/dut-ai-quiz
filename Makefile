@@ -4,7 +4,7 @@
 .PHONY: help db-up db-down db-logs api-sync api-dev api-lint \
 	migrate migrate-down alembic-revision alembic-history alembic-current \
 	dev-web web-dev worker-hackathon worker-lesson-index worker-evaluate-homework \
-	lint lint-fix type-check check hooks-install test
+	lint lint-fix type-check check hooks-install test docker-up
 
 API_DIR := apps/api
 WEB_DIR := apps/web
@@ -33,6 +33,7 @@ help:
 	@echo "  type-check       - kiểm tra TypeScript types cho apps/web"
 	@echo "  check            - chạy kiểm tra toàn diện chất lượng tất cả module"
 	@echo "  hooks-install    - cài đặt và kích hoạt Git Pre-commit Hook"
+	@echo "  docker-up        - build tuần tự từng service rồi docker compose up -d"
 
 test:
 	uv run pytest tests/
@@ -99,4 +100,11 @@ check:
 
 hooks-install:
 	@bash scripts/setup-hooks.sh
+
+docker-up:
+	@set -e; \
+	for s in api web worker-lesson-index worker-hackathon worker-evaluate-homework pdf-worker; do \
+		$(COMPOSE) build "$$s"; \
+	done; \
+	$(COMPOSE) up -d --no-build
 

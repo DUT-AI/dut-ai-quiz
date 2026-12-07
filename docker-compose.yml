@@ -60,7 +60,8 @@ services:
     api:
         build:
             context: .
-            dockerfile: apps/api/Dockerfile
+            dockerfile: Dockerfile.backend
+            target: api
         container_name: dut-ai-quiz-api
         restart: unless-stopped
         env_file:
@@ -98,7 +99,8 @@ services:
     worker-hackathon:
         build:
             context: .
-            dockerfile: apps/worker/hackathon/Dockerfile
+            dockerfile: Dockerfile.backend
+            target: worker-hackathon
         container_name: dut-ai-quiz-worker-hackathon
         restart: unless-stopped
         init: true
@@ -126,7 +128,8 @@ services:
     worker-lesson-index:
         build:
             context: .
-            dockerfile: apps/worker/lesson_index/Dockerfile
+            dockerfile: Dockerfile.backend
+            target: worker-lesson-index
         container_name: dut-ai-quiz-worker-lesson-index
         restart: unless-stopped
         init: true
@@ -146,7 +149,8 @@ services:
     worker-evaluate-homework:
         build:
             context: .
-            dockerfile: apps/worker/evaluate_homework/Dockerfile
+            dockerfile: Dockerfile.backend
+            target: worker-evaluate-homework
         container_name: dut-ai-quiz-worker-evaluate-homework
         restart: unless-stopped
         init: true
@@ -172,7 +176,8 @@ services:
         platform: linux/amd64
         build:
             context: .
-            dockerfile: apps/worker/pdf_import/Dockerfile
+            dockerfile: Dockerfile.backend
+            target: worker-pdf-import
         container_name: dut-ai-quiz-pdf-worker
         restart: unless-stopped
         init: true

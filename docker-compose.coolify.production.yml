@@ -83,7 +83,8 @@ services:
         pull_policy: never
         build:
             context: .
-            dockerfile: apps/api/Dockerfile
+            dockerfile: Dockerfile.backend
+            target: api
         restart: unless-stopped
         environment: *backend-environment
         command:
@@ -139,7 +140,8 @@ services:
         pull_policy: never
         build:
             context: .
-            dockerfile: apps/worker/lesson_index/Dockerfile
+            dockerfile: Dockerfile.backend
+            target: worker-lesson-index
 
     worker-homework:
         <<: *worker
@@ -148,7 +150,8 @@ services:
         pull_policy: never
         build:
             context: .
-            dockerfile: apps/worker/evaluate_homework/Dockerfile
+            dockerfile: Dockerfile.backend
+            target: worker-evaluate-homework
 
     worker-pdf:
         <<: *worker
@@ -157,7 +160,8 @@ services:
         pull_policy: never
         build:
             context: .
-            dockerfile: apps/worker/pdf_import/Dockerfile
+            dockerfile: Dockerfile.backend
+            target: worker-pdf-import
 
     worker-hackathon:
         <<: *worker
@@ -166,7 +170,8 @@ services:
         pull_policy: never
         build:
             context: .
-            dockerfile: apps/worker/hackathon/Dockerfile
+            dockerfile: Dockerfile.backend
+            target: worker-hackathon
         environment:
             <<: *backend-environment
             WORKER_SANDBOX_ROOT: /tmp/dut-ai-quiz-prod-worker

@@ -1,0 +1,106 @@
+FROM python:3.12-slim AS base
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+ENV TZ=Asia/Ho_Chi_Minh \
+    PYTHONPATH=/app \
+    PATH="/app/.venv/bin:$PATH" \
+    UV_LINK_MODE=copy
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-install-project
+
+
+FROM base AS api
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --extra api --frozen --no-dev --no-install-project
+
+COPY core ./core
+COPY modules ./modules
+COPY apps/__init__.py ./apps/__init__.py
+COPY apps/api ./apps/api
+COPY migrations ./migrations
+COPY alembic.ini ./alembic.ini
+
+EXPOSE 8076
+
+CMD ["uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "8076", "--workers", "4"]
+
+
+FROM base AS worker-lesson-index
+
+COPY core ./core
+COPY modules ./modules
+COPY apps/__init__.py ./apps/__init__.py
+COPY apps/worker/__init__.py ./apps/worker/__init__.py
+COPY apps/worker/lesson_index ./apps/worker/lesson_index
+
+CMD ["arq", "apps.worker.lesson_index.arq_tasks.WorkerSettings"]
+
+
+FROM base AS worker-hackathon
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --extra worker-hackathon --frozen --no-dev --no-install-project
+
+COPY core ./core
+COPY modules ./modules
+COPY apps/__init__.py ./apps/__init__.py
+COPY apps/worker/__init__.py ./apps/worker/__init__.py
+COPY apps/worker/hackathon ./apps/worker/hackathon
+
+CMD ["arq", "apps.worker.hackathon.arq_tasks.WorkerSettings"]
+
+
+FROM base AS worker-evaluate-homework
+
+# System dependencies for archive extraction (libarchive-tools, unar)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libarchive-tools \
+    unar \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --extra worker-evaluate-homework --frozen --no-dev --no-install-project
+
+COPY core ./core
+COPY modules ./modules
+COPY apps/__init__.py ./apps/__init__.py
+COPY apps/worker/__init__.py ./apps/worker/__init__.py
+COPY apps/worker/evaluate_homework ./apps/worker/evaluate_homework
+
+CMD ["arq", "apps.worker.evaluate_homework.arq_tasks.WorkerSettings"]
+
+
+FROM base AS worker-pdf-import
+
+# System dependencies (build-essential, libgl1, libglib2.0-0 for PaddleOCR/OpenCV)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libgl1 \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --extra worker-pdf-import --frozen --no-dev --no-install-project
+
+COPY core ./core
+COPY modules ./modules
+COPY apps/__init__.py ./apps/__init__.py
+COPY apps/worker/__init__.py ./apps/worker/__init__.py
+COPY apps/worker/pdf_import ./apps/worker/pdf_import
+
+CMD ["arq", "apps.worker.pdf_import.arq_tasks.WorkerSettings"]
