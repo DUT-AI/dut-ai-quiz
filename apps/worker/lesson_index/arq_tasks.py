@@ -19,6 +19,9 @@ from modules.learning.infrastructure.repositories import (
     LessonChunkRepository,
     LessonRepository,
 )
+from modules.models import register_all_models
+
+register_all_models()
 
 
 async def startup(ctx):

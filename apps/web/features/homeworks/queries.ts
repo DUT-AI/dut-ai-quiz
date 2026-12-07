@@ -98,12 +98,12 @@ export function useHomework(homeworkId: string | null) {
   });
 }
 
-export function useRetryHomeworkRubric() {
+function useHomeworkRubricAction(actionPath: "retry-rubric" | "pause-rubric") {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (homeworkId: string) => {
       const response = await apiFetch(
-        `/api/v1/homeworks/${homeworkId}/retry-rubric`,
+        `/api/v1/homeworks/${homeworkId}/${actionPath}`,
         { method: "POST" },
       );
       if (!response.ok) {
@@ -120,6 +120,14 @@ export function useRetryHomeworkRubric() {
       client.invalidateQueries({ queryKey: ["homeworks", "detail", homeworkId] });
     },
   });
+}
+
+export function useRetryHomeworkRubric() {
+  return useHomeworkRubricAction("retry-rubric");
+}
+
+export function usePauseHomeworkRubric() {
+  return useHomeworkRubricAction("pause-rubric");
 }
 
 export function useHomeworkSubmissions(homeworkId: string | null) {

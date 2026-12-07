@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Loader2,
+  PauseCircle,
   RefreshCw,
   Sparkles,
 } from "lucide-react";
@@ -15,16 +16,20 @@ interface HomeworkGradingStatusCardProps {
   status?: string;
   error?: string | null;
   onRetry: () => void;
+  onPause: () => void;
   onEdit: () => void;
   isRetrying: boolean;
+  isPausing: boolean;
 }
 
 export function HomeworkGradingStatusCard({
   status,
   error,
   onRetry,
+  onPause,
   onEdit,
   isRetrying,
+  isPausing,
 }: HomeworkGradingStatusCardProps) {
   return (
     <div className="rounded-3xl bg-white dark:bg-navy-blue border border-gray-150 dark:border-white/10 p-6 shadow-sm space-y-4">
@@ -56,14 +61,35 @@ export function HomeworkGradingStatusCard({
       )}
 
       {status === "PROCESSING" && (
-        <div className="p-4 rounded-2xl bg-sky-500/10 border border-sky-500/20 space-y-2">
+        <div className="p-4 rounded-2xl bg-sky-500/10 border border-sky-500/20 space-y-3">
           <div className="flex items-center gap-2 text-sky-700 dark:text-sky-400 font-bold text-sm">
             <Loader2 className="size-4 animate-spin shrink-0" />
             <span>Đang phân tích rubric</span>
           </div>
           <p className="text-xs text-sky-800/80 dark:text-sky-300/80 leading-relaxed">
-            Worker AI đang phân tích nội dung đề bài và tài liệu đính kèm để tạo tiêu chí chấm. Vui lòng chờ giây lát.
+            Worker AI đang phân tích nội dung đề bài và tài liệu đính kèm để tạo tiêu chí chấm. Nếu thấy bị treo lâu, bạn có thể tạm dừng hoặc gửi yêu cầu tạo lại ngay.
           </p>
+          <div className="flex flex-col sm:flex-row gap-2 pt-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onPause}
+              disabled={isPausing || isRetrying}
+              className="flex-1 rounded-xl text-xs font-bold border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <PauseCircle className="size-3.5" />
+              <span>{isPausing ? "Đang tạm dừng..." : "Tạm dừng"}</span>
+            </Button>
+            <Button
+              size="sm"
+              onClick={onRetry}
+              disabled={isRetrying || isPausing}
+              className="flex-1 rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-white flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className={cn("size-3.5", isRetrying && "animate-spin")} />
+              <span>{isRetrying ? "Đang gửi..." : "Tạo lại ngay"}</span>
+            </Button>
+          </div>
         </div>
       )}
 

@@ -15,6 +15,7 @@ from modules.homework.application.use_cases import (
     ListHomeworksUseCase,
     ListMyHomeworkSubmissionsUseCase,
     ListMyHomeworksUseCase,
+    PauseHomeworkRubricUseCase,
     PresignHomeworkSubmissionUseCase,
     RetryHomeworkRubricUseCase,
     RetryHomeworkSubmissionUseCase,
@@ -91,6 +92,14 @@ class HomeworkProvider(Provider):
         queue: IHomeworkEvaluationQueue,
     ) -> RetryHomeworkRubricUseCase:
         return RetryHomeworkRubricUseCase(repo, queue)
+
+    @provide(scope=Scope.REQUEST)
+    def pause_homework_rubric_uc(
+        self,
+        repo: IHomeworkRepository,
+        queue: IHomeworkEvaluationQueue,
+    ) -> PauseHomeworkRubricUseCase:
+        return PauseHomeworkRubricUseCase(repo, queue)
 
     @provide(scope=Scope.REQUEST)
     def presign_submission_uc(

@@ -8,7 +8,10 @@ from redis.asyncio import from_url
 
 from core.config import redis_settings
 from core.database import AsyncSessionLocal
+from modules.models import register_all_models
 from modules.pdf_import.di_worker import build_process_pdf_import_use_case
+
+register_all_models()
 
 
 async def startup(ctx):

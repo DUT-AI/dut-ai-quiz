@@ -54,6 +54,14 @@ class IHomeworkRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def pause_homework_grading(
+        self,
+        homework_id: UUID,
+        reason: str = "Đã tạm dừng tạo rubric theo yêu cầu giảng viên",
+    ) -> HomeworkEntity:
+        raise NotImplementedError
+
+    @abstractmethod
     async def create_submission(
         self, submission: HomeworkSubmissionEntity
     ) -> HomeworkSubmissionEntity:
@@ -120,6 +128,10 @@ class IHomeworkRepository(ABC):
 class IHomeworkEvaluationQueue(ABC):
     @abstractmethod
     async def enqueue_registration(self, homework_id: UUID) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def cancel_registration(self, homework_id: UUID) -> None:
         raise NotImplementedError
 
     @abstractmethod

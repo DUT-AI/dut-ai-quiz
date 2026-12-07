@@ -120,6 +120,13 @@ class MockHomeworkRepository(IHomeworkRepository):
     async def reset_homework_grading(self, homework_id: UUID) -> Any:
         return None
 
+    async def pause_homework_grading(
+        self,
+        homework_id: UUID,
+        reason: str = "Đã tạm dừng tạo rubric theo yêu cầu giảng viên",
+    ) -> Any:
+        return None
+
     async def retry_failed_submission(
         self, submission_id: UUID, allow_any_non_grading: bool = False
     ) -> HomeworkSubmissionEntity | None:

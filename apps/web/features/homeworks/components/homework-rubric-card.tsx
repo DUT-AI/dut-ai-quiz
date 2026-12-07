@@ -9,14 +9,12 @@ interface HomeworkRubricCardProps {
   rubric: HomeworkRubric;
   onRetry: () => void;
   isRetrying: boolean;
-  isProcessing: boolean;
 }
 
 export function HomeworkRubricCard({
   rubric,
   onRetry,
   isRetrying,
-  isProcessing,
 }: HomeworkRubricCardProps) {
   const totalWeight = rubric.criteria.reduce((s, c) => s + (c.weight || 0), 0);
 
@@ -31,11 +29,11 @@ export function HomeworkRubricCard({
           variant="ghost"
           size="sm"
           onClick={onRetry}
-          disabled={isRetrying || isProcessing}
+          disabled={isRetrying}
           className="text-xs font-bold text-primary hover:bg-primary/10 rounded-xl flex items-center gap-1.5 cursor-pointer"
         >
           <RefreshCw
-            className={cn("size-3.5", (isRetrying || isProcessing) && "animate-spin")}
+            className={cn("size-3.5", isRetrying && "animate-spin")}
           />
           <span>Tạo lại</span>
         </Button>

@@ -16,6 +16,9 @@ from modules.homework.application.use_cases import (
 )
 from modules.homework.di_worker import build_homework_worker_services
 from modules.homework.domain import InvalidArtifactError
+from modules.models import register_all_models
+
+register_all_models()
 
 
 async def startup(ctx):
@@ -96,6 +99,7 @@ class WorkerSettings:
     max_tries = homework_settings.homework_grading_max_attempts
     keep_result = 0
     max_jobs = 1
+    allow_abort_jobs = True
     job_timeout = int(homework_settings.homework_grading_timeout_seconds) + 60
     health_check_interval = 15
     on_startup = startup

@@ -13,6 +13,7 @@ import {
   useHomework,
   useHomeworkSubmissions,
   useArchiveHomework,
+  usePauseHomeworkRubric,
   useRetryHomeworkRubric,
 } from "@/features/homeworks/queries";
 import { HomeworkDetailHeader } from "@/features/homeworks/components/homework-detail-header";
@@ -41,6 +42,7 @@ export default function TeacherHomeworkDetailPage() {
   const { data: lessons = [] } = useLessons();
   const archive = useArchiveHomework();
   const retryRubric = useRetryHomeworkRubric();
+  const pauseRubric = usePauseHomeworkRubric();
 
   const submissions = useMemo(() => {
     return submissionsData?.data || [];
@@ -79,6 +81,16 @@ export default function TeacherHomeworkDetailPage() {
     try {
       await retryRubric.mutateAsync(homework.id);
       toast.success("Đã gửi yêu cầu tạo lại rubric cho AI worker");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Thao tác thất bại");
+    }
+  };
+
+  const handlePauseRubric = async () => {
+    if (!homework?.id) return;
+    try {
+      await pauseRubric.mutateAsync(homework.id);
+      toast.success("Đã tạm dừng tạo rubric");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Thao tác thất bại");
     }
@@ -124,6 +136,8 @@ export default function TeacherHomeworkDetailPage() {
         onArchive={() => setIsArchiveConfirmOpen(true)}
         onRetryRubric={handleRetryRubric}
         isRetryingRubric={retryRubric.isPending}
+        onPauseRubric={handlePauseRubric}
+        isPausingRubric={pauseRubric.isPending}
       />
 
       {/* TAB 1: OVERVIEW & PROMPT */}
@@ -135,6 +149,8 @@ export default function TeacherHomeworkDetailPage() {
           onEdit={() => setIsEditOpen(true)}
           onRetryRubric={handleRetryRubric}
           isRetryingRubric={retryRubric.isPending}
+          onPauseRubric={handlePauseRubric}
+          isPausingRubric={pauseRubric.isPending}
         />
       )}
 

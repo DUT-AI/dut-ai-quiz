@@ -16,6 +16,8 @@ interface HomeworkOverviewTabProps {
   onEdit: () => void;
   onRetryRubric: () => void;
   isRetryingRubric: boolean;
+  onPauseRubric: () => void;
+  isPausingRubric: boolean;
 }
 
 export function HomeworkOverviewTab({
@@ -25,6 +27,8 @@ export function HomeworkOverviewTab({
   onEdit,
   onRetryRubric,
   isRetryingRubric,
+  onPauseRubric,
+  isPausingRubric,
 }: HomeworkOverviewTabProps) {
   return (
     <motion.div
@@ -56,8 +60,7 @@ export function HomeworkOverviewTab({
             <HomeworkRubricCard
               rubric={homework.grading_rubric}
               onRetry={onRetryRubric}
-              isRetrying={isRetryingRubric}
-              isProcessing={homework.grading_status === "PROCESSING"}
+              isRetrying={isRetryingRubric || isPausingRubric}
             />
           )}
         </div>
@@ -68,8 +71,10 @@ export function HomeworkOverviewTab({
             status={homework.grading_status}
             error={homework.grading_error}
             onRetry={onRetryRubric}
+            onPause={onPauseRubric}
             onEdit={onEdit}
             isRetrying={isRetryingRubric}
+            isPausing={isPausingRubric}
           />
 
           <HomeworkInfoCard
