@@ -119,7 +119,7 @@ async def finish_game(
     session_id: UUID,
     use_case: FromDishka[FinishGameSessionUseCase],
 ) -> GameSessionOut:
-    result = await use_case.execute(session_id, user.id)
+    result = await use_case.execute(session_id, user.id, user_source=user.user_source)
     if not result:
         raise HTTPException(status_code=404, detail="Not found")
     return result

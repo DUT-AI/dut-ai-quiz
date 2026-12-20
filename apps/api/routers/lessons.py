@@ -21,10 +21,10 @@ from apps.api.schemas.questions import (
 )
 from core.ai.interface import EmbeddingServiceError
 from core.security.auth_types import SystemPermission
-from modules.homework.application.dtos.homework import LessonExercisesMetadataOutDTO
 from modules.learning.application.dtos import (
     LessonCreateDTO,
     LessonDeleteAction,
+    LessonExercisesMetadataOutDTO,
     LessonReorderDTO,
     LessonUpdateDTO,
 )

@@ -183,12 +183,13 @@ class GameSessionSyncOutDTO(BaseModel):
     session_id: str
     user_id: int
     completed_at: datetime
-    final_score: float
-    gold: int
-    attempt_count: int
     is_completed: bool
-    total_questions: int = 0
-    correct_count: int = 0
+    answered_count: int
+    total_questions: int
+    correct_count: int
+    is_game_over: bool
+    remaining_lives: int
+    final_score: float
 
 
 class GameSessionsSyncResponse(BaseModel):

@@ -86,10 +86,29 @@ class LessonMetadataOutDTO(BaseModel):
     is_ready: bool
 
 
+class ExternalLessonSummaryDTO(BaseModel):
+    slug: str
+    name: str
+    has_coding: bool
+    coding_count: int
+    has_game: bool
+    game_question_count: int
+    url: str
+
+
+class ExternalLessonListOutDTO(BaseModel):
+    items: list[ExternalLessonSummaryDTO]
+    total: int
+    page: int
+    page_size: int
+
+
 class ExerciseItemDTO(BaseModel):
     id: UUID
     lesson_id: UUID | None
     title: str
+    order_index: int = 0
+    is_active: bool = True
     description: str
     created_at: datetime
     has_attachment: bool

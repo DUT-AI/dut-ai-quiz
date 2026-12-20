@@ -1,8 +1,8 @@
 from dishka.integrations.fastapi import FromDishka, inject
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from loguru import logger
 
-from apps.api.deps import EducatorUser
+from apps.api.deps import EducatorUser, ManageService
 from apps.api.schemas.external import (
     ExternalTeamMemberOut,
     ExternalTeamOut,
@@ -11,8 +11,23 @@ from apps.api.schemas.external import (
     ExternalUsersResponse,
 )
 from modules.identity.domain.interfaces import IManageService, IUserRepository
+from modules.learning.application.dtos import ExternalLessonListOutDTO
+from modules.learning.application.use_cases import SearchExternalLessonsUseCase
 
 router = APIRouter(prefix="/external", tags=["external"])
+
+
+@router.get("/lessons", response_model=ExternalLessonListOutDTO)
+@inject
+async def search_external_lessons(
+    _service: ManageService,
+    use_case: FromDishka[SearchExternalLessonsUseCase],
+    search: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+) -> ExternalLessonListOutDTO:
+    """Paginated lesson search catalog with coding/game metadata for DUT-AI Manager."""
+    return await use_case.execute(search=search, page=page, page_size=page_size)
 
 
 @router.get("/teams", response_model=ExternalTeamsResponse)

@@ -26,6 +26,7 @@ from modules.learning.application.use_cases import (
     ListModulesUseCase,
     ReorderLessonsUseCase,
     ReorderModulesUseCase,
+    SearchExternalLessonsUseCase,
     SyncLessonEssayQuestionsUseCase,
     SyncLessonVideosUseCase,
     UpdateLessonUseCase,
@@ -102,6 +103,7 @@ class LearningProvider(Provider):
     get_lesson_by_slug_uc = provide(GetLessonBySlugUseCase)
     get_lesson_metadata_uc = provide(GetLessonMetadataUseCase)
     get_lesson_exercises_uc = provide(GetLessonExercisesUseCase)
+    search_external_lessons_uc = provide(SearchExternalLessonsUseCase)
     index_lesson_uc = provide(IndexLessonUseCase)
     index_all_lessons_uc = provide(IndexAllLessonsUseCase)
     list_lesson_essay_questions_uc = provide(ListLessonEssayQuestionsUseCase)

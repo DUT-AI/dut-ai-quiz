@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from core.utils import ict_to_utc
 from modules.gamification.domain.entities import GameSessionEntity
 from modules.gamification.domain.interfaces import IGameSessionRepository
 from modules.gamification.domain.value_objects import GameSessionStatus
@@ -180,30 +181,34 @@ class GameSessionRepository(IGameSessionRepository):
 
         results = []
         for s in sessions:
+            if s.completed_at is None:
+                continue
             q_seq = s.question_sequence or []
             ps = s.gamification_state or {}
 
             total_q = len(q_seq) if q_seq else (s.question_limit or 0)
             correct_q = int(ps.get("correct_count", 0))
 
-            lives = int(ps.get("lives", 0))
+            remaining_lives = int(ps.get("lives", 0))
             last_idx = int(ps.get("last_question_index", 0))
-
-            is_completed = total_q > 0 and last_idx >= total_q and lives > 0
+            answered_count = min(last_idx, total_q) if total_q > 0 else last_idx
+            is_game_over = remaining_lives <= 0
+            is_completed = (
+                total_q > 0 and answered_count >= total_q and not is_game_over
+            )
 
             results.append(
                 {
                     "session_id": str(s.id),
                     "user_id": s.user_id,
-                    "completed_at": s.completed_at.isoformat()
-                    if s.completed_at
-                    else None,
-                    "final_score": float(s.final_score),
-                    "gold": int(s.gold_earned),
-                    "attempt_count": int(s.attempt_count),
+                    "completed_at": ict_to_utc(s.completed_at),
                     "is_completed": is_completed,
+                    "answered_count": answered_count,
                     "total_questions": total_q,
                     "correct_count": correct_q,
+                    "is_game_over": is_game_over,
+                    "remaining_lives": remaining_lives,
+                    "final_score": float(s.final_score),
                 }
             )
         return results

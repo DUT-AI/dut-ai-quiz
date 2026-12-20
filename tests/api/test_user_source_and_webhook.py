@@ -7,7 +7,10 @@ from fastapi import Request
 from apps.api.deps import UserContext, extract_auth_context_from_request
 from core.config import auth_settings, manage_settings
 from core.security import create_access_token
-from modules.homework.domain.entities import SubmissionType
+from modules.homework.application.dtos.homework import (
+    CodingSubmissionWebhookPayload,
+    GameSubmissionWebhookPayload,
+)
 from modules.homework.infrastructure.adapters.manage_webhook import (
     _send_webhook_request,
 )
@@ -17,7 +20,7 @@ from modules.identity.domain.entities import UserEntity, UserSource
 def test_user_entity_user_source():
     manage_user = UserEntity(
         id=10,
-        email="student@dutai.site",
+        email="student@example.com",
         role="student",
         google_id="gid1",
         user_source=UserSource.MANAGE,
@@ -27,7 +30,7 @@ def test_user_entity_user_source():
 
     google_user = UserEntity(
         id=20,
-        email="guest@gmail.com",
+        email="guest@example.com",
         role="guest",
         google_id="gid2",
         user_source=UserSource.GOOGLE,
@@ -45,7 +48,6 @@ def test_user_context_user_source():
 
 
 def test_jwt_user_source_extraction(monkeypatch):
-
     monkeypatch.setattr(auth_settings, "auth_dev_bypass", False)
 
     # Manage JWT
@@ -83,34 +85,92 @@ def test_jwt_user_source_extraction(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_webhook_skipped_for_non_manage_user_even_with_low_id():
+    payload = CodingSubmissionWebhookPayload(
+        lesson_slug="test-lesson",
+        submission_id="sub-1",
+        user_id=5,
+        exercise_id="ex-1",
+        submitted_at=datetime(2026, 12, 1, 10, 0, 0),
+        grading_status="GRADED",
+        score=8.5,
+        attempt_number=1,
+        original_filename="main.zip",
+    )
     with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
-        await _send_webhook_request(
-            lesson_slug="test-lesson",
-            user_id=5,  # Low ID, but non-manage
-            submission_type=SubmissionType.CODING,
-            submitted_at=datetime.utcnow(),
-            user_source=UserSource.INTERNAL,
-        )
+        await _send_webhook_request(payload, user_source=UserSource.INTERNAL)
         mock_post.assert_not_called()
 
 
 @pytest.mark.asyncio
-async def test_webhook_sent_for_manage_user_even_with_high_id(monkeypatch):
-
-    monkeypatch.setattr(manage_settings, "manage_base_url", "https://manage.dutai.site")
+async def test_webhook_sent_for_manage_user_with_bearer_and_raw_coding_payload(
+    monkeypatch,
+):
+    monkeypatch.setattr(manage_settings, "manage_base_url", "http://localhost:8001")
     monkeypatch.setattr(manage_settings, "quiz_webhook_secret", "secret")
+
+    payload = CodingSubmissionWebhookPayload(
+        lesson_slug="test-lesson",
+        submission_id="sub-1",
+        user_id=2_500_000,
+        exercise_id="ex-1",
+        exercise_title="Bài 1",
+        submitted_at=datetime(2026, 12, 1, 10, 0, 0),
+        grading_status="GRADED",
+        score=8.5,
+        attempt_number=1,
+        original_filename="main.zip",
+    )
 
     with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
         mock_post.return_value.status_code = 200
 
-        await _send_webhook_request(
-            lesson_slug="test-lesson",
-            user_id=2_500_000,  # High ID, but explicitly MANAGE source
-            submission_type=SubmissionType.CODING,
-            submitted_at=datetime.utcnow(),
-            user_source=UserSource.MANAGE,
-        )
+        await _send_webhook_request(payload, user_source=UserSource.MANAGE)
         mock_post.assert_called_once()
         call_args = mock_post.call_args
-        assert call_args.kwargs["json"]["user_id"] == 2_500_000
-        assert call_args.kwargs["headers"]["X-Webhook-Secret"] == "secret"
+        body = call_args.kwargs["json"]
+        headers = call_args.kwargs["headers"]
+
+        assert headers["Authorization"] == "Bearer secret"
+        assert "X-Webhook-Secret" not in headers
+        assert body["type"] == "CODING"
+        assert body["user_id"] == 2_500_000
+        assert body["grading_status"] == "GRADED"
+        assert body["score"] == 8.5
+        assert "is_passed" not in body
+        assert "details" not in body
+
+
+@pytest.mark.asyncio
+async def test_webhook_sent_for_manage_user_with_raw_game_payload(monkeypatch):
+    monkeypatch.setattr(manage_settings, "manage_base_url", "http://localhost:8001")
+    monkeypatch.setattr(manage_settings, "quiz_webhook_secret", "secret")
+
+    payload = GameSubmissionWebhookPayload(
+        lesson_slug="test-lesson",
+        session_id="sess-1",
+        user_id=42,
+        completed_at=datetime(2026, 12, 1, 10, 0, 0),
+        is_completed=False,
+        answered_count=4,
+        total_questions=10,
+        correct_count=2,
+        is_game_over=True,
+        remaining_lives=0,
+        final_score=20.0,
+    )
+
+    with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
+        mock_post.return_value.status_code = 200
+
+        await _send_webhook_request(payload, user_source=UserSource.MANAGE)
+        mock_post.assert_called_once()
+        body = mock_post.call_args.kwargs["json"]
+        assert body["type"] == "GAME"
+        assert body["session_id"] == "sess-1"
+        assert body["is_completed"] is False
+        assert body["is_game_over"] is True
+        assert body["remaining_lives"] == 0
+        assert body["answered_count"] == 4
+        assert body["total_questions"] == 10
+        assert "is_passed" not in body
+        assert "details" not in body

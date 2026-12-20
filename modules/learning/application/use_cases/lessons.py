@@ -1,11 +1,14 @@
 from uuid import UUID, uuid4
 
+from core.config import app_settings
 from core.exceptions import NotFoundException
 from core.utils.datetime_utils import now_ict
 from core.utils.string_utils import slugify_vietnamese
 from core.utils.youtube import parse_youtube_url
 from modules.learning.application.dtos import (
     ExerciseItemDTO,
+    ExternalLessonListOutDTO,
+    ExternalLessonSummaryDTO,
     LessonCreateDTO,
     LessonDeleteAction,
     LessonEssayQuestionCreateDTO,
@@ -321,6 +324,57 @@ class GetLessonMetadataUseCase:
         )
 
 
+class SearchExternalLessonsUseCase:
+    def __init__(
+        self,
+        lesson_repo: ILessonRepository,
+        homework_repo: ILessonHomeworkGateway,
+        question_repo: IQuestionRepository,
+    ) -> None:
+        self._lesson_repo = lesson_repo
+        self._homework_repo = homework_repo
+        self._question_repo = question_repo
+
+    async def execute(
+        self,
+        *,
+        search: str | None = None,
+        page: int = 1,
+        page_size: int = 20,
+    ) -> ExternalLessonListOutDTO:
+        lessons, total = await self._lesson_repo.search_paginated(
+            search=search,
+            page=page,
+            page_size=page_size,
+        )
+        base_url = app_settings.frontend_url.rstrip("/")
+        items: list[ExternalLessonSummaryDTO] = []
+        for lesson in lessons:
+            coding_count = await self._homework_repo.count_active_by_lesson(lesson.id)
+            game_count = await self._question_repo.count_by_lesson_and_pool(
+                lesson.id, PoolType.GAME
+            )
+            slug = lesson.slug or str(lesson.id)
+            items.append(
+                ExternalLessonSummaryDTO(
+                    slug=slug,
+                    name=lesson.name,
+                    has_coding=coding_count > 0,
+                    coding_count=coding_count,
+                    has_game=game_count > 0,
+                    game_question_count=game_count,
+                    url=f"{base_url}/lessons/{slug}",
+                )
+            )
+
+        return ExternalLessonListOutDTO(
+            items=items,
+            total=total,
+            page=page,
+            page_size=page_size,
+        )
+
+
 class GetLessonExercisesUseCase:
     def __init__(
         self,
@@ -338,18 +392,23 @@ class GetLessonExercisesUseCase:
             )
 
         homeworks = await self._homework_repo.list_homeworks(lesson_id=lesson.id)
+        active_homeworks = sorted(
+            (hw for hw in homeworks if hw.id is not None),
+            key=lambda hw: (hw.created_at, str(hw.id)),
+        )
         exercises = [
             ExerciseItemDTO(
                 id=hw.id,
                 lesson_id=hw.lesson_id,
                 title=hw.title,
+                order_index=index,
+                is_active=True,
                 description=hw.description,
                 created_at=hw.created_at,
                 has_attachment=hw.attachment_key is not None,
                 attachment_filename=None,
             )
-            for hw in homeworks
-            if hw.id is not None
+            for index, hw in enumerate(active_homeworks)
         ]
 
         return LessonExercisesMetadataOutDTO(

@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import column, delete, or_, select, table
+from sqlalchemy import column, delete, func, or_, select, table
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from modules.learning.domain.entities import LessonEntity
@@ -18,6 +18,36 @@ class LessonRepository(ILessonRepository):
         stmt = select(Lesson).order_by(Lesson.order.asc(), Lesson.created_at.asc())
         result = await self._session.execute(stmt)
         return [m.to_entity() for m in result.scalars().all()]
+
+    async def search_paginated(
+        self,
+        *,
+        search: str | None = None,
+        page: int = 1,
+        page_size: int = 20,
+    ) -> tuple[list[LessonEntity], int]:
+        base_stmt = select(Lesson)
+        count_stmt = select(func.count(Lesson.id))
+
+        if search and search.strip():
+            term = f"%{search.strip()}%"
+            condition = or_(
+                Lesson.name.ilike(term),
+                Lesson.slug.ilike(term),
+            )
+            base_stmt = base_stmt.where(condition)
+            count_stmt = count_stmt.where(condition)
+
+        total = int(await self._session.scalar(count_stmt) or 0)
+        offset = (page - 1) * page_size
+        items_stmt = (
+            base_stmt.order_by(Lesson.order.asc(), Lesson.created_at.asc())
+            .offset(offset)
+            .limit(page_size)
+        )
+        result = await self._session.execute(items_stmt)
+        items = [m.to_entity() for m in result.scalars().all()]
+        return items, total
 
     async def get(self, lesson_id: UUID) -> LessonEntity | None:
         stmt = select(Lesson).where(Lesson.id == lesson_id)

@@ -1006,9 +1006,13 @@ async def test_evaluate_submission_notifies_final_failure(retry_policy) -> None:
 
 
 @pytest.mark.asyncio
-async def test_manage_notifier_dispatches_correct_is_passed_webhook() -> None:
+async def test_manage_notifier_dispatches_raw_coding_webhook() -> None:
+    from datetime import UTC
     from unittest.mock import AsyncMock, patch
 
+    from modules.homework.application.dtos.homework import (
+        CodingSubmissionWebhookPayload,
+    )
     from modules.homework.infrastructure.adapters.manage_notifier import (
         ManageHomeworkSubmissionNotifier,
     )
@@ -1021,7 +1025,7 @@ async def test_manage_notifier_dispatches_correct_is_passed_webhook() -> None:
         object_key="sub.zip",
         status="GRADED",
         score=8.5,
-        submitted_at=datetime(2026, 12, 1),
+        submitted_at=datetime(2026, 12, 1, 12, 0, 0),  # naive ICT (UTC+7)
         attempt_number=1,
         original_filename="sub.zip",
         user_source="MANAGE",
@@ -1035,7 +1039,7 @@ async def test_manage_notifier_dispatches_correct_is_passed_webhook() -> None:
         lesson_slug="lesson-slug",
     )
 
-    # Score >= 7.0 -> is_passed = True
+    # Graded submission -> grading_status="GRADED", raw score, UTC timestamp
     result_pass = GradeResult(
         is_pass=True, score=8.5, feedback="Pass", score_details=[]
     )
@@ -1045,13 +1049,16 @@ async def test_manage_notifier_dispatches_correct_is_passed_webhook() -> None:
     ) as mock_send:
         await notifier.notify_graded(sub, hw, result_pass)
         mock_send.assert_awaited_once()
-        kwargs = mock_send.call_args.kwargs
-        assert kwargs["is_passed"] is True
-        assert kwargs["score"] == 8.5
-        assert kwargs["lesson_slug"] == "lesson-slug"
-        assert kwargs["user_id"] == 100
+        payload = mock_send.call_args.args[0]
+        assert isinstance(payload, CodingSubmissionWebhookPayload)
+        assert payload.type == "CODING"
+        assert payload.grading_status == "GRADED"
+        assert payload.score == 8.5
+        assert payload.lesson_slug == "lesson-slug"
+        assert payload.user_id == 100
+        assert payload.submitted_at == datetime(2026, 12, 1, 5, 0, 0, tzinfo=UTC)
 
-    # Score < 7.0 -> is_passed = False
+    # Low score graded submission -> still grading_status="GRADED" with raw score
     result_fail = GradeResult(
         is_pass=False, score=5.0, feedback="Fail", score_details=[]
     )
@@ -1061,20 +1068,20 @@ async def test_manage_notifier_dispatches_correct_is_passed_webhook() -> None:
     ) as mock_send:
         await notifier.notify_graded(sub, hw, result_fail)
         mock_send.assert_awaited_once()
-        kwargs = mock_send.call_args.kwargs
-        assert kwargs["is_passed"] is False
-        assert kwargs["score"] == 5.0
+        payload = mock_send.call_args.args[0]
+        assert payload.grading_status == "GRADED"
+        assert payload.score == 5.0
 
-    # Failed evaluation -> is_passed = False, score = 0.0
+    # Failed evaluation -> grading_status="FAILED", score=None
     with patch(
         "modules.homework.infrastructure.adapters.manage_notifier.send_manage_submission_webhook",
         new_callable=AsyncMock,
     ) as mock_send:
         await notifier.notify_failed(sub, hw, "Syntax error")
         mock_send.assert_awaited_once()
-        kwargs = mock_send.call_args.kwargs
-        assert kwargs["is_passed"] is False
-        assert kwargs["score"] == 0.0
+        payload = mock_send.call_args.args[0]
+        assert payload.grading_status == "FAILED"
+        assert payload.score is None
 
     # No lesson_slug -> skip
     hw_no_slug = replace(hw, lesson_slug=None)
