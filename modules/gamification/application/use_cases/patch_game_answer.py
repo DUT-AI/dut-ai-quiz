@@ -6,7 +6,7 @@ from core.exceptions import (
     InsufficientResourceException,
 )
 from core.security import UserSource
-from core.utils import now_ict
+from core.utils import ict_to_utc, now_ict
 from modules.gamification.application.dtos.game import (
     GamificationAnswerPatchIn,
     GamificationAnswerResultOut,
@@ -27,7 +27,7 @@ from modules.gamification.domain.value_objects import (
 from modules.gamification.infrastructure.adapters.game_leaderboard_cache import (
     GameLeaderboardCache,
 )
-from modules.homework.domain.entities import SubmissionType
+from modules.homework.application.dtos.homework import GameSubmissionWebhookPayload
 from modules.homework.infrastructure.adapters.manage_webhook import (
     dispatch_manage_submission_webhook,
 )
@@ -197,25 +197,35 @@ class PatchGameAnswerUseCase:
             if self._cache:
                 await self._cache.invalidate(lesson_slug)
 
-            # Check completion criteria: reached end with remaining lives
+            total_questions = len(session.question_sequence)
+            answered_count = (
+                min(state.last_question_index, total_questions)
+                if total_questions > 0
+                else state.last_question_index
+            )
+            remaining_lives = state.lives
+            is_lost = remaining_lives <= 0
             is_completed = (
-                session.is_all_answered and state.lives > 0
-            ) and session.status == GameSessionStatus.COMPLETED
-            if is_completed:
-                dispatch_manage_submission_webhook(
+                total_questions > 0
+                and answered_count >= total_questions
+                and not is_lost
+            )
+            dispatch_manage_submission_webhook(
+                GameSubmissionWebhookPayload(
                     lesson_slug=lesson_slug,
+                    session_id=str(session.id),
                     user_id=user_id,
-                    submission_type=SubmissionType.GAME,
-                    submitted_at=session.completed_at or now_ict(),
-                    is_passed=True,
-                    details={
-                        "session_id": str(session.id),
-                        "final_score": float(state.final_score),
-                        "correct_count": state.correct_count,
-                        "total_questions": len(session.question_sequence),
-                    },
-                    user_source=user_source,
-                )
+                    completed_at=ict_to_utc(session.completed_at or now_ict()),
+                    is_completed=is_completed,
+                    answered_count=answered_count,
+                    total_questions=total_questions,
+                    correct_count=state.correct_count,
+                    is_game_over=is_lost,
+                    remaining_lives=remaining_lives,
+                    final_score=float(state.final_score),
+                ),
+                user_source=user_source,
+            )
 
         await self._ps_repo.save(session)
 

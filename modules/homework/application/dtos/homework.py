@@ -1,8 +1,8 @@
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from core.security import UserSource
 from modules.homework.domain.entities import (
@@ -50,23 +50,57 @@ class CompletedHomeworkMemberOutDTO(BaseModel):
 
 class HomeworkSubmissionSyncOutDTO(BaseModel):
     submission_id: str
-    homework_id: str
-    exercise_id: str | None = None
-    exercise_title: str | None = None
     user_id: int
+    exercise_id: str
+    exercise_title: str | None = None
+    submitted_at: datetime
+    grading_status: str
+    score: float | None = None
     attempt_number: int
     original_filename: str
+
+
+class CodingSubmissionWebhookPayload(BaseModel):
+    type: Literal["CODING"] = "CODING"
+    lesson_slug: str
+    submission_id: str
+    user_id: int
+    exercise_id: str
+    exercise_title: str | None = None
     submitted_at: datetime
-    status: str
-    is_pass: bool | None = None
+    grading_status: str
     score: float | None = None
-    score_details: list[dict[str, Any]] | None = None
+    attempt_number: int
+    original_filename: str | None = None
+
+
+class GameSubmissionWebhookPayload(BaseModel):
+    type: Literal["GAME"] = "GAME"
+    lesson_slug: str
+    session_id: str
+    user_id: int
+    completed_at: datetime
+    is_completed: bool
+    answered_count: int
+    total_questions: int
+    correct_count: int
+    is_game_over: bool
+    remaining_lives: int
+    final_score: float
+
+
+ManageSubmissionWebhookPayload = Annotated[
+    CodingSubmissionWebhookPayload | GameSubmissionWebhookPayload,
+    Field(discriminator="type"),
+]
 
 
 class ExerciseItemDTO(BaseModel):
     id: UUID
     lesson_id: UUID | None
     title: str
+    order_index: int = 0
+    is_active: bool = True
     description: str
     created_at: datetime
     has_attachment: bool

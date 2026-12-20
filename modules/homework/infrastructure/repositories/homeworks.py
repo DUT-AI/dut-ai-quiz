@@ -4,7 +4,7 @@ import sqlalchemy as sa
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.utils import now_ict
+from core.utils import ict_to_utc, now_ict
 from modules.homework.application.dtos.homework import (
     CompletedHomeworkMemberOutDTO,
     HomeworkSubmissionSyncOutDTO,
@@ -333,29 +333,33 @@ class HomeworkRepository(IHomeworkRepository):
             .where(
                 Homework.lesson_id == lesson_id,
                 Homework.archived_at.is_(None),
-                HomeworkSubmission.status == HomeworkSubmissionStatus.GRADED.value,
             )
             .order_by(HomeworkSubmission.submitted_at.asc())
         )
         results = (await self._session.execute(stmt)).all()
-        return [
-            HomeworkSubmissionSyncOutDTO(
-                submission_id=str(row[0].id),
-                homework_id=str(row[0].homework_id),
-                exercise_id=str(row[0].homework_id),
-                exercise_title=str(row[1]) if row[1] else None,
-                user_id=row[0].user_id,
-                attempt_number=row[0].attempt_number,
-                original_filename=row[0].original_filename,
-                submitted_at=row[0].submitted_at,
-                status=str(
-                    row[0].status.value
-                    if hasattr(row[0].status, "value")
-                    else row[0].status
-                ),
-                is_pass=row[0].is_pass,
-                score=float(row[0].score) if row[0].score is not None else None,
-                score_details=row[0].score_details or [],
+        output: list[HomeworkSubmissionSyncOutDTO] = []
+        for row in results:
+            sub = row[0]
+            grading_status = str(
+                sub.status.value if hasattr(sub.status, "value") else sub.status
             )
-            for row in results
-        ]
+            score = (
+                float(sub.score)
+                if grading_status == HomeworkSubmissionStatus.GRADED.value
+                and sub.score is not None
+                else None
+            )
+            output.append(
+                HomeworkSubmissionSyncOutDTO(
+                    submission_id=str(sub.id),
+                    user_id=sub.user_id,
+                    exercise_id=str(sub.homework_id),
+                    exercise_title=str(row[1]) if row[1] else None,
+                    submitted_at=ict_to_utc(sub.submitted_at),
+                    grading_status=grading_status,
+                    score=score,
+                    attempt_number=sub.attempt_number,
+                    original_filename=sub.original_filename,
+                )
+            )
+        return output

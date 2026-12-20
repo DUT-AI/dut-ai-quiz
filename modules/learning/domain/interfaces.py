@@ -35,6 +35,14 @@ class IModuleRepository(Protocol):
 class ILessonRepository(Protocol):
     async def list_all(self) -> list[LessonEntity]: ...
 
+    async def search_paginated(
+        self,
+        *,
+        search: str | None = None,
+        page: int = 1,
+        page_size: int = 20,
+    ) -> tuple[list[LessonEntity], int]: ...
+
     async def get(self, lesson_id: UUID) -> LessonEntity | None: ...
 
     async def get_by_slug(self, slug: str) -> LessonEntity | None: ...

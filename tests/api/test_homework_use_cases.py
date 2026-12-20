@@ -42,11 +42,7 @@ class HomeworkRepositoryStub:
         self.sync_submissions: list[Any] = []
 
     async def list_submissions_for_sync_by_lesson(self, lesson_id):
-        return [
-            s
-            for s in self.sync_submissions
-            if s.status == HomeworkSubmissionStatus.GRADED.value
-        ]
+        return list(self.sync_submissions)
 
     async def get_homework(self, homework_id):
         if homework_id == self.homework.id:
@@ -199,9 +195,10 @@ async def test_submit_homework_does_not_dispatch_webhook(
 
 
 @pytest.mark.asyncio
-async def test_list_homework_submissions_for_sync_only_returns_graded(
+async def test_list_homework_submissions_for_sync_returns_all_statuses(
     homework: HomeworkEntity,
 ) -> None:
+    from core.utils import ict_to_utc
     from modules.homework.application.dtos.homework import HomeworkSubmissionSyncOutDTO
     from modules.homework.application.use_cases import (
         ListHomeworkSubmissionsForSyncUseCase,
@@ -212,36 +209,47 @@ async def test_list_homework_submissions_for_sync_only_returns_graded(
     repository.sync_submissions = [
         HomeworkSubmissionSyncOutDTO(
             submission_id=str(uuid4()),
-            homework_id=str(homework.id),
+            exercise_id=str(homework.id),
+            exercise_title=homework.title,
             user_id=1,
             attempt_number=1,
             original_filename="code1.zip",
-            submitted_at=now_ict(),
-            status=HomeworkSubmissionStatus.UPLOADED.value,
-            is_pass=None,
+            submitted_at=ict_to_utc(now_ict()),
+            grading_status=HomeworkSubmissionStatus.UPLOADED.value,
             score=None,
         ),
         HomeworkSubmissionSyncOutDTO(
             submission_id=str(uuid4()),
-            homework_id=str(homework.id),
+            exercise_id=str(homework.id),
+            exercise_title=homework.title,
             user_id=2,
             attempt_number=1,
             original_filename="code2.zip",
-            submitted_at=now_ict(),
-            status=HomeworkSubmissionStatus.GRADING.value,
-            is_pass=None,
+            submitted_at=ict_to_utc(now_ict()),
+            grading_status=HomeworkSubmissionStatus.GRADING.value,
             score=None,
         ),
         HomeworkSubmissionSyncOutDTO(
             submission_id=str(uuid4()),
-            homework_id=str(homework.id),
+            exercise_id=str(homework.id),
+            exercise_title=homework.title,
             user_id=3,
             attempt_number=1,
             original_filename="code3.zip",
-            submitted_at=now_ict(),
-            status=HomeworkSubmissionStatus.GRADED.value,
-            is_pass=True,
+            submitted_at=ict_to_utc(now_ict()),
+            grading_status=HomeworkSubmissionStatus.GRADED.value,
             score=8.5,
+        ),
+        HomeworkSubmissionSyncOutDTO(
+            submission_id=str(uuid4()),
+            exercise_id=str(homework.id),
+            exercise_title=homework.title,
+            user_id=4,
+            attempt_number=1,
+            original_filename="code4.zip",
+            submitted_at=ict_to_utc(now_ict()),
+            grading_status=HomeworkSubmissionStatus.FAILED.value,
+            score=None,
         ),
     ]
 
@@ -259,10 +267,15 @@ async def test_list_homework_submissions_for_sync_only_returns_graded(
     use_case = ListHomeworkSubmissionsForSyncUseCase(repository, lesson_repo)
     result = await use_case.execute("lesson-1")
 
-    assert len(result) == 1
-    assert result[0].user_id == 3
-    assert result[0].status == "GRADED"
-    assert result[0].is_pass is True
+    assert len(result) == 4
+    assert [item.grading_status for item in result] == [
+        "UPLOADED",
+        "GRADING",
+        "GRADED",
+        "FAILED",
+    ]
+    assert result[2].score == 8.5
+    assert result[3].score is None
 
 
 @pytest.mark.asyncio
@@ -282,7 +295,7 @@ async def test_homework_repository_list_submissions_for_sync_sql():
     session.execute.assert_awaited_once()
     stmt = session.execute.call_args[0][0]
     compiled_sql = str(stmt.compile(compile_kwargs={"literal_binds": True}))
-    assert "homework_submissions.status = 'GRADED'" in compiled_sql
+    assert "homework_submissions.status = 'GRADED'" not in compiled_sql
 
 
 @pytest.mark.asyncio

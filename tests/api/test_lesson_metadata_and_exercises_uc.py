@@ -1,15 +1,17 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 
+from core.config import app_settings
 from core.exceptions import NotFoundException
 from modules.homework.domain.entities import HomeworkEntity, HomeworkSubmissionEntity
 from modules.homework.domain.interfaces import IHomeworkRepository
 from modules.learning.application.use_cases import (
     GetLessonExercisesUseCase,
     GetLessonMetadataUseCase,
+    SearchExternalLessonsUseCase,
 )
 from modules.learning.domain.entities import LessonEntity
 from modules.learning.domain.interfaces import ILessonRepository
@@ -55,6 +57,26 @@ class MockLessonRepository(ILessonRepository):
 
     async def list_all(self) -> list[LessonEntity]:
         return self.lessons
+
+    async def search_paginated(
+        self,
+        *,
+        search: str | None = None,
+        page: int = 1,
+        page_size: int = 20,
+    ) -> tuple[list[LessonEntity], int]:
+        filtered = self.lessons
+        if search and search.strip():
+            needle = search.strip().lower()
+            filtered = [
+                item
+                for item in filtered
+                if needle in item.name.lower()
+                or (item.slug is not None and needle in item.slug.lower())
+            ]
+        total = len(filtered)
+        start = (page - 1) * page_size
+        return filtered[start : start + page_size], total
 
     async def add(self, entity: LessonEntity) -> LessonEntity:
         self.lessons.append(entity)
@@ -294,6 +316,7 @@ async def test_get_lesson_metadata_not_found():
 @pytest.mark.asyncio
 async def test_get_lesson_exercises_success():
     lesson_id = uuid4()
+    base_time = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
     lesson = LessonEntity(
         id=lesson_id,
         name="Data Structures",
@@ -301,31 +324,113 @@ async def test_get_lesson_exercises_success():
         content_md="# DS",
         order=2,
         slug="data-structures",
-        created_at=datetime.now(UTC),
+        created_at=base_time,
     )
-    hw = HomeworkEntity(
+    hw_newer = HomeworkEntity(
+        id=uuid4(),
+        lesson_id=lesson_id,
+        title="Queue implementation",
+        description="Implement queue",
+        created_by=1,
+        created_at=base_time + timedelta(hours=2),
+        updated_at=base_time + timedelta(hours=2),
+        attachment_key=None,
+    )
+    hw_older = HomeworkEntity(
         id=uuid4(),
         lesson_id=lesson_id,
         title="Stack implementation",
         description="Implement stack using list",
         created_by=1,
-        created_at=datetime.now(UTC),
-        updated_at=datetime.now(UTC),
+        created_at=base_time,
+        updated_at=base_time,
         attachment_key="uploads/hw.pdf",
     )
 
     lesson_repo = MockLessonRepository([lesson])
-    homework_repo = MockHomeworkRepository([hw])
+    homework_repo = MockHomeworkRepository([hw_newer, hw_older])
 
     use_case = GetLessonExercisesUseCase(lesson_repo, homework_repo)
     result = await use_case.execute("data-structures")
 
     assert result.lesson_slug == "data-structures"
     assert result.lesson_name == "Data Structures"
-    assert result.total_exercises == 1
-    assert len(result.exercises) == 1
-    assert result.exercises[0].title == "Stack implementation"
+    assert result.total_exercises == 2
+    assert [ex.title for ex in result.exercises] == [
+        "Stack implementation",
+        "Queue implementation",
+    ]
+    assert [ex.order_index for ex in result.exercises] == [0, 1]
+    assert all(ex.is_active is True for ex in result.exercises)
     assert result.exercises[0].has_attachment is True
+
+
+@pytest.mark.asyncio
+async def test_search_external_lessons_paginated(monkeypatch):
+    monkeypatch.setattr(app_settings, "frontend_url", "http://localhost:3000/")
+    l1_id = uuid4()
+    l2_id = uuid4()
+    lessons = [
+        LessonEntity(
+            id=l1_id,
+            name="Python Basics",
+            description="Intro",
+            content_md="",
+            order=1,
+            slug="python-basics",
+            created_at=datetime.now(UTC),
+        ),
+        LessonEntity(
+            id=l2_id,
+            name="Deep Learning",
+            description="DL",
+            content_md="",
+            order=2,
+            slug="deep-learning",
+            created_at=datetime.now(UTC),
+        ),
+    ]
+    hw = HomeworkEntity(
+        id=uuid4(),
+        lesson_id=l1_id,
+        title="HW 1",
+        description="",
+        created_by=1,
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+    q = QuestionEntity(
+        id=uuid4(),
+        pool_type=PoolType.GAME,
+        difficulty=Difficulty.EASY,
+        content="Q1",
+        options=[QuestionOptionEntity(id="1", text="A", is_correct=True)],
+        solution="A",
+        lesson_id=l1_id,
+        tags=[],
+        created_by=1,
+        created_at=datetime.now(UTC),
+    )
+
+    uc = SearchExternalLessonsUseCase(
+        MockLessonRepository(lessons),
+        MockHomeworkRepository([hw]),
+        MockQuestionRepository([q]),
+    )
+    result = await uc.execute(search="python", page=1, page_size=10)
+
+    assert result.total == 1
+    assert result.page == 1
+    assert result.page_size == 10
+    assert len(result.items) == 1
+    item = result.items[0]
+    assert item.slug == "python-basics"
+    assert item.name == "Python Basics"
+    assert item.has_coding is True
+    assert item.coding_count == 1
+    assert item.has_game is True
+    assert item.game_question_count == 1
+    assert item.url == "http://localhost:3000/lessons/python-basics"
 
 
 @pytest.mark.asyncio

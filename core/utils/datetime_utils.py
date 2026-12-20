@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 # Vietnam uses ICT (UTC+7)
 VIETNAM_TZ = timezone(timedelta(hours=7))
@@ -14,3 +14,10 @@ def utc_to_ict(dt: datetime) -> datetime:
     if dt.tzinfo is None:
         return dt.replace(tzinfo=VIETNAM_TZ)
     return dt.astimezone(VIETNAM_TZ)
+
+
+def ict_to_utc(dt: datetime) -> datetime:
+    """Convert a datetime to timezone-aware UTC. If naive, assume it is ICT (UTC+7)."""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=VIETNAM_TZ)
+    return dt.astimezone(UTC)
