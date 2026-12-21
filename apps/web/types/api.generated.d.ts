@@ -1770,6 +1770,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/external/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search External Lessons
+         * @description Paginated lesson search catalog with coding/game metadata for DUT-AI Manager.
+         */
+        get: operations["search_external_lessons_api_v1_external_lessons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/external/teams": {
         parameters: {
             query?: never;
@@ -1938,6 +1958,23 @@ export interface paths {
         put?: never;
         /** Retry Homework Rubric */
         post: operations["retry_homework_rubric_api_v1_homeworks__homework_id__retry_rubric_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homeworks/{homework_id}/pause-rubric": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause Homework Rubric */
+        post: operations["pause_homework_rubric_api_v1_homeworks__homework_id__pause_rubric_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2330,6 +2367,20 @@ export interface components {
              */
             target_scope: string;
         };
+        /** ClearFocusEventsOut */
+        ClearFocusEventsOut: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /** Attempt Id */
+            attempt_id: string;
+            /** Deleted Count */
+            deleted_count: number;
+            /** Tab Out Count */
+            tab_out_count: number;
+        };
         /** CommentCreate */
         CommentCreate: {
             target_type: components["schemas"]["TargetType"];
@@ -2424,6 +2475,18 @@ export interface components {
              * Format: uuid
              */
             deleted_attempt_id: string;
+        };
+        /** DeleteFocusEventOut */
+        DeleteFocusEventOut: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /** Attempt Id */
+            attempt_id: string;
+            /** Tab Out Count */
+            tab_out_count: number;
         };
         /**
          * Difficulty
@@ -2638,6 +2701,16 @@ export interface components {
             lesson_id: string | null;
             /** Title */
             title: string;
+            /**
+             * Order Index
+             * @default 0
+             */
+            order_index: number;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
             /** Description */
             description: string;
             /**
@@ -2649,6 +2722,34 @@ export interface components {
             has_attachment: boolean;
             /** Attachment Filename */
             attachment_filename?: string | null;
+        };
+        /** ExternalLessonListOutDTO */
+        ExternalLessonListOutDTO: {
+            /** Items */
+            items: components["schemas"]["ExternalLessonSummaryDTO"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** ExternalLessonSummaryDTO */
+        ExternalLessonSummaryDTO: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Has Coding */
+            has_coding: boolean;
+            /** Coding Count */
+            coding_count: number;
+            /** Has Game */
+            has_game: boolean;
+            /** Game Question Count */
+            game_question_count: number;
+            /** Url */
+            url: string;
         };
         /** ExternalTeamMemberOut */
         ExternalTeamMemberOut: {
@@ -2699,6 +2800,17 @@ export interface components {
             client_event_id: string;
             /** Client Ts */
             client_ts?: string | null;
+        };
+        /** FocusEventOut */
+        FocusEventOut: {
+            /** Tab Out Count */
+            tab_out_count: number;
+            /** Action */
+            action: string;
+            /** Attempt */
+            attempt?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** GameLeaderboardRowOut */
         GameLeaderboardRowOut: {
@@ -2867,24 +2979,20 @@ export interface components {
              * Format: date-time
              */
             completed_at: string;
-            /** Final Score */
-            final_score: number;
-            /** Gold */
-            gold: number;
-            /** Attempt Count */
-            attempt_count: number;
             /** Is Completed */
             is_completed: boolean;
-            /**
-             * Total Questions
-             * @default 0
-             */
+            /** Answered Count */
+            answered_count: number;
+            /** Total Questions */
             total_questions: number;
-            /**
-             * Correct Count
-             * @default 0
-             */
+            /** Correct Count */
             correct_count: number;
+            /** Is Game Over */
+            is_game_over: boolean;
+            /** Remaining Lives */
+            remaining_lives: number;
+            /** Final Score */
+            final_score: number;
         };
         /** GameSessionsSyncResponse */
         GameSessionsSyncResponse: {
@@ -3065,6 +3173,13 @@ export interface components {
              */
             max_team_members: number;
         };
+        /** HackathonLeaderboardOut */
+        HackathonLeaderboardOut: {
+            /** Leaderboard */
+            leaderboard: {
+                [key: string]: unknown;
+            }[];
+        };
         /** HackathonOut */
         HackathonOut: {
             /**
@@ -3116,6 +3231,42 @@ export interface components {
             rejection_reason?: string | null;
             team?: components["schemas"]["HackathonTeamOut"] | null;
             user?: components["schemas"]["TeamMemberOut"] | null;
+        };
+        /** HackathonRegistrationOutDTO */
+        HackathonRegistrationOutDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Hackathon Id
+             * Format: uuid
+             */
+            hackathon_id: string;
+            /** User Id */
+            user_id?: number | null;
+            /** Team Id */
+            team_id?: string | null;
+            status: components["schemas"]["RegistrationStatus"];
+            /**
+             * Registered At
+             * Format: date-time
+             */
+            registered_at: string;
+            /** Reviewed By */
+            reviewed_by?: number | null;
+            /** Rejection Reason */
+            rejection_reason?: string | null;
+            team?: components["schemas"]["HackathonTeamOutDTO"] | null;
+            user?: components["schemas"]["UserOut"] | null;
+        };
+        /** HackathonRegistrationStatusOutDTO */
+        HackathonRegistrationStatusOutDTO: {
+            /** Is Registered */
+            is_registered: boolean;
+            registration?: components["schemas"]["HackathonRegistrationOutDTO"] | null;
+            team?: components["schemas"]["HackathonTeamOutDTO"] | null;
         };
         /** HackathonTaskCreate */
         HackathonTaskCreate: {
@@ -3206,6 +3357,37 @@ export interface components {
              * @default []
              */
             members: components["schemas"]["TeamMemberOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** HackathonTeamOutDTO */
+        HackathonTeamOutDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Hackathon Id
+             * Format: uuid
+             */
+            hackathon_id: string;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Leader Id */
+            leader_id: number;
+            /** Member Ids */
+            member_ids: number[];
+            /**
+             * Members
+             * @default []
+             */
+            members: components["schemas"]["UserOut"][];
             /**
              * Created At
              * Format: date-time
@@ -3355,33 +3537,25 @@ export interface components {
         HomeworkSubmissionSyncOutDTO: {
             /** Submission Id */
             submission_id: string;
-            /** Homework Id */
-            homework_id: string;
-            /** Exercise Id */
-            exercise_id?: string | null;
-            /** Exercise Title */
-            exercise_title?: string | null;
             /** User Id */
             user_id: number;
-            /** Attempt Number */
-            attempt_number: number;
-            /** Original Filename */
-            original_filename: string;
+            /** Exercise Id */
+            exercise_id: string;
+            /** Exercise Title */
+            exercise_title?: string | null;
             /**
              * Submitted At
              * Format: date-time
              */
             submitted_at: string;
-            /** Status */
-            status: string;
-            /** Is Pass */
-            is_pass?: boolean | null;
+            /** Grading Status */
+            grading_status: string;
             /** Score */
             score?: number | null;
-            /** Score Details */
-            score_details?: {
-                [key: string]: unknown;
-            }[] | null;
+            /** Attempt Number */
+            attempt_number: number;
+            /** Original Filename */
+            original_filename: string;
         };
         /** HomeworkSubmissionsSyncResponse */
         HomeworkSubmissionsSyncResponse: {
@@ -3753,6 +3927,28 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** LoginResponseOut */
+        LoginResponseOut: {
+            /**
+             * Is Success
+             * @default true
+             */
+            is_success: boolean;
+            /** Access Token */
+            access_token: string;
+            /** Refresh Token */
+            refresh_token: string;
+            /** Expires In */
+            expires_in: number;
+        };
+        /** LogoutResponseOut */
+        LogoutResponseOut: {
+            /**
+             * Is Success
+             * @default true
+             */
+            is_success: boolean;
+        };
         /** MeProfileDTO */
         MeProfileDTO: {
             /** Id */
@@ -3861,6 +4057,14 @@ export interface components {
             description?: string | null;
             /** Order */
             order?: number | null;
+        };
+        /** OkResponse */
+        OkResponse: {
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
         };
         /**
          * PDFUploadResponse
@@ -3988,6 +4192,15 @@ export interface components {
             s3_key: string;
             /** Download Url */
             download_url: string;
+        };
+        /** PresignUploadOut */
+        PresignUploadOut: {
+            /** Presigned Url */
+            presigned_url: string;
+            /** Key */
+            key: string;
+            /** Public Url */
+            public_url: string;
         };
         /** QuestionAnswerIn */
         QuestionAnswerIn: {
@@ -4185,6 +4398,16 @@ export interface components {
          * @enum {string}
          */
         ReactionType: "like" | "dislike";
+        /** RefreshResponseOut */
+        RefreshResponseOut: {
+            /**
+             * Is Success
+             * @default true
+             */
+            is_success: boolean;
+            /** Expires In */
+            expires_in: number;
+        };
         /** RegenerateSolutionRequest */
         RegenerateSolutionRequest: {
             /**
@@ -4374,6 +4597,14 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** StatusOkResponse */
+        StatusOkResponse: {
+            /**
+             * Status
+             * @default ok
+             */
+            status: string;
+        };
         /** StudentAttemptDetailOut */
         StudentAttemptDetailOut: {
             /**
@@ -4471,6 +4702,11 @@ export interface components {
              * @default true
              */
             is_success: boolean;
+        };
+        /** SubmissionLogsOut */
+        SubmissionLogsOut: {
+            /** Logs */
+            logs?: string | null;
         };
         /** SubmissionOut */
         SubmissionOut: {
@@ -4580,6 +4816,12 @@ export interface components {
         ToggleReactionRequest: {
             reaction_type: components["schemas"]["ReactionType"];
         };
+        /** UserAttemptItemOut */
+        UserAttemptItemOut: {
+            attempt: components["schemas"]["AttemptOut"];
+            /** Exam Title */
+            exam_title: string;
+        };
         /** UserMatchHistoryItem */
         UserMatchHistoryItem: {
             /** Id */
@@ -4642,6 +4884,22 @@ export interface components {
             /** History */
             history: components["schemas"]["UserMatchHistoryItem"][];
         };
+        /** UserOut */
+        UserOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Avatar Url */
+            avatar_url?: string | null;
+            /**
+             * Role
+             * @default guest
+             */
+            role: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -4679,7 +4937,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["StatusOkResponse"];
                 };
             };
         };
@@ -4703,7 +4961,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["LoginResponseOut"];
                 };
             };
             /** @description Validation Error */
@@ -4732,7 +4990,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RefreshResponseOut"];
                 };
             };
         };
@@ -4803,7 +5061,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["LogoutResponseOut"];
                 };
             };
         };
@@ -4843,7 +5101,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["UserAttemptItemOut"][];
                 };
             };
         };
@@ -5020,7 +5278,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -5121,7 +5379,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -5476,7 +5734,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -5507,7 +5765,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -5692,7 +5950,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -5859,7 +6117,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SubmissionLogsOut"];
                 };
             };
             /** @description Validation Error */
@@ -5921,7 +6179,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["HackathonLeaderboardOut"];
                 };
             };
             /** @description Validation Error */
@@ -6082,7 +6340,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6254,7 +6512,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6285,7 +6543,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6316,7 +6574,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["HackathonRegistrationStatusOutDTO"];
                 };
             };
             /** @description Validation Error */
@@ -6554,7 +6812,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6789,7 +7047,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6939,7 +7197,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["StatusOkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -7054,7 +7312,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -7155,7 +7413,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -7283,7 +7541,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["DeleteFocusEventOut"];
                 };
             };
             /** @description Validation Error */
@@ -7315,7 +7573,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ClearFocusEventsOut"];
                 };
             };
             /** @description Validation Error */
@@ -7377,7 +7635,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AttemptOut"][];
                 };
             };
             /** @description Validation Error */
@@ -7478,7 +7736,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -7544,7 +7802,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["FocusEventOut"];
                 };
             };
             /** @description Validation Error */
@@ -7575,7 +7833,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AttemptReviewOut"];
                 };
             };
             /** @description Validation Error */
@@ -8075,7 +8333,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PresignUploadOut"];
                 };
             };
             /** @description Validation Error */
@@ -8403,6 +8661,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LockResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_external_lessons_api_v1_external_lessons_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalLessonListOutDTO"];
                 };
             };
             /** @description Validation Error */
@@ -8815,6 +9108,37 @@ export interface operations {
         };
     };
     retry_homework_rubric_api_v1_homeworks__homework_id__retry_rubric_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_homework_rubric_api_v1_homeworks__homework_id__pause_rubric_post: {
         parameters: {
             query?: never;
             header?: never;

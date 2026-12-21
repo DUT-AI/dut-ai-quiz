@@ -8,6 +8,7 @@ import {
 } from "@/lib/queries";
 import { Sparkles, BarChart2 } from "lucide-react";
 import type { ExamOut } from "@/lib/types";
+import { formatDateTime } from "@/lib/datetime";
 import { ConfirmModal } from "@/components/molecules/confirm-modal";
 import { SearchBar } from "@/components/ui/search-bar";
 
@@ -131,10 +132,10 @@ function ExamRow({
         <p className="text-xs text-gray-navy dark:text-light-blue mt-0.5">
           {exam.duration_minutes} phút · tối đa {exam.max_attempts} lần
           {exam.start_time
-            ? ` · bắt đầu ${new Date(exam.start_time).toLocaleString("vi")}`
+            ? ` · bắt đầu ${formatDateTime(exam.start_time)}`
             : ""}
           {exam.end_time
-            ? ` · kết thúc ${new Date(exam.end_time).toLocaleString("vi")}`
+            ? ` · kết thúc ${formatDateTime(exam.end_time)}`
             : ""}
         </p>
       </div>

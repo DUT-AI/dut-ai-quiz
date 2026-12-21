@@ -15,8 +15,7 @@ import {
     Timer,
 } from "lucide-react";
 import { useAttemptReview } from "@/lib/queries";
-import { format } from "date-fns";
-import { vi } from "date-fns/locale";
+import { formatDateTime } from "@/lib/datetime";
 import { motion } from "framer-motion";
 import { Markdown } from "@/components/markdown";
 import { AttemptReviewResponse } from "@/lib/types";
@@ -123,7 +122,7 @@ export default function ReviewPage() {
                         <div className="space-y-1">
                             <h1 className="text-3xl font-black tracking-tighter leading-tight">Phân tích Chi tiết Kết quả</h1>
                             <p className="text-primary font-bold opacity-80">
-                                {format(new Date(attempt.started_at), "HH:mm, dd/MM/yyyy", { locale: vi })}
+                                {formatDateTime(attempt.started_at, "—")}
                             </p>
                         </div>
 

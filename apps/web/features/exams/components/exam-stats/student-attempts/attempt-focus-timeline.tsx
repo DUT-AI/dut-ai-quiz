@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { AlertTriangle, ShieldCheck, Clock, Trash2 } from "lucide-react";
 import type { StudentAttemptFocusEventOut } from "@/features/exams/types";
 import { useDeleteFocusEvent, useClearAttemptFocusEvents } from "@/features/exams/queries";
+import { formatDate, formatTime } from "@/lib/datetime";
 
 interface AttemptFocusTimelineProps {
   events: StudentAttemptFocusEventOut[];
@@ -80,12 +81,12 @@ export function AttemptFocusTimeline({
 
       <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
         {events.map((e, idx) => {
-          const timeStr = new Date(e.received_at).toLocaleTimeString("vi-VN", {
+          const timeStr = formatTime(e.received_at, {
             hour: "2-digit",
             minute: "2-digit",
             second: "2-digit",
           });
-          const dateStr = new Date(e.received_at).toLocaleDateString("vi-VN");
+          const dateStr = formatDate(e.received_at);
 
           let label = e.event;
           if (e.event === "mouse_leave") label = "Rời chuột khỏi cửa sổ thi (mouse_leave)";

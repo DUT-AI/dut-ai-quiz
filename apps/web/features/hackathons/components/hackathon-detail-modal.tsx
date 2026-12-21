@@ -5,7 +5,7 @@ import { type Hackathon } from "../types";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Calendar, Users, Award, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatDateTime, getParticipationModeLabel } from "@/lib/utils";
+import { formatDateTime, getParticipationModeLabel, isPastServerDate, isReachedServerDate } from "@/lib/utils";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useHackathonRegistrationStatus } from "../queries";
@@ -18,8 +18,8 @@ interface HackathonDetailModalProps {
 }
 
 export function HackathonDetailModal({ hackathon, onClose }: HackathonDetailModalProps) {
-  const isExpired = hackathon.end_time ? new Date(hackathon.end_time) < new Date() : false;
-  const isStarted = hackathon.start_time ? new Date(hackathon.start_time) <= new Date() : false;
+  const isExpired = isPastServerDate(hackathon.end_time);
+  const isStarted = isReachedServerDate(hackathon.start_time);
   const isOngoing = isStarted && !isExpired;
 
   const [showRegisterModal, setShowRegisterModal] = useState(false);

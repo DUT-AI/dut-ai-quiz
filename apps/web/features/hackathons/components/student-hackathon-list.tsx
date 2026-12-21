@@ -4,21 +4,18 @@ import React, { useState } from "react";
 import { useHackathons } from "@/lib/queries";
 import { HackathonCard } from "./hackathon-card";
 import { Award, Sparkles, Filter } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, isFutureServerDate, isPastServerDate, isReachedServerDate } from "@/lib/utils";
 
 export function StudentHackathonList() {
   const { data: hackathons = [], isLoading, error } = useHackathons();
   const [filter, setFilter] = useState<"all" | "ongoing" | "upcoming" | "expired">("all");
 
   const filteredHackathons = hackathons.filter((h) => {
-    const now = new Date();
-    const start = h.start_time ? new Date(h.start_time) : null;
-    const end = h.end_time ? new Date(h.end_time) : null;
-
-    const isExpired = end ? end < now : false;
-    const isStarted = start ? start <= now : false;
+    const nowMs = Date.now();
+    const isExpired = isPastServerDate(h.end_time, nowMs);
+    const isStarted = isReachedServerDate(h.start_time, nowMs);
     const isOngoing = isStarted && !isExpired;
-    const isUpcoming = start ? start > now : false;
+    const isUpcoming = isFutureServerDate(h.start_time, nowMs);
 
     if (filter === "ongoing") return isOngoing;
     if (filter === "upcoming") return isUpcoming;

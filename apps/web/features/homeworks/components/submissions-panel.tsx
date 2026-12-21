@@ -23,7 +23,7 @@ import { useExternalUsers } from "@/lib/queries";
 import { useHomeworkSubmissions } from "../queries";
 import { Homework } from "../types";
 import { Button } from "@/components/ui/button";
-import { formatDateTime, cn } from "@/lib/utils";
+import { formatDateTime, parseServerTimestamp, cn } from "@/lib/utils";
 
 interface SubmissionsPanelProps {
   homework: Homework | null;
@@ -97,7 +97,7 @@ export function SubmissionsPanel({ homework, onClose }: SubmissionsPanelProps) {
         submissions: sortedSubs,
         latestSubmission: sortedSubs[0],
       };
-    }).sort((a, b) => new Date(b.latestSubmission.submitted_at).getTime() - new Date(a.latestSubmission.submitted_at).getTime());
+    }).sort((a, b) => parseServerTimestamp(b.latestSubmission.submitted_at) - parseServerTimestamp(a.latestSubmission.submitted_at));
   }, [submissionsData, userById, searchQuery]);
 
   if (!homework || !mounted) return null;

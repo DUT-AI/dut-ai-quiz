@@ -24,7 +24,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Homework } from "../types";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 interface HomeworkDetailHeaderProps {
   homework: Homework;
@@ -57,20 +57,7 @@ export function HomeworkDetailHeader({
 }: HomeworkDetailHeaderProps) {
   const router = useRouter();
 
-  const formatDate = (dateStr?: string) => {
-    if (!dateStr) return "—";
-    try {
-      return new Date(dateStr).toLocaleString("vi-VN", {
-        hour: "2-digit",
-        minute: "2-digit",
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      });
-    } catch {
-      return dateStr;
-    }
-  };
+  const formatHomeworkDate = (dateStr?: string) => formatDateTime(dateStr, "—");
 
   const isProcessingRubric = homework.grading_status === "PROCESSING";
 
@@ -164,12 +151,12 @@ export function HomeworkDetailHeader({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-navy/80 dark:text-light-blue/70 font-semibold pt-1">
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="size-3.5 text-gray-400" />
-                Ngày tạo: {formatDate(homework.created_at)}
+                Ngày tạo: {formatHomeworkDate(homework.created_at)}
               </span>
               <span>•</span>
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="size-3.5 text-gray-400" />
-                Cập nhật: {formatDate(homework.updated_at)}
+                Cập nhật: {formatHomeworkDate(homework.updated_at)}
               </span>
             </div>
           </div>

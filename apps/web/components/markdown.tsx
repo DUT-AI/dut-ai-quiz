@@ -2,7 +2,8 @@
 
 import React from "react";
 import Image from "next/image";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components, type ExtraProps } from "react-markdown";
+import type { Plugin } from "unified";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
@@ -23,6 +24,11 @@ interface MarkdownProps {
 
 type HighlightRange = { start: number; end: number };
 const EMPTY_HIGHLIGHTS: string[] = [];
+
+type MarkdownCodeProps = React.ComponentPropsWithoutRef<"code"> &
+  ExtraProps & {
+    inline?: boolean;
+  };
 
 // Allow standard safe HTML plus <aside> callouts and math/code classes; strips <script>, <iframe>, on* handlers, javascript: URLs
 const markdownSanitizeSchema = {
@@ -67,8 +73,6 @@ function findHighlightRanges(content: string, chunks: string[]): HighlightRange[
     const normalized = normalizeWithOffsets(preprocessMath(chunk)).text;
     if (!normalized) continue;
 
-    // Chunks normally occur verbatim; individual blocks cover Markdown spacing
-    // changes and paragraphs that were split at sentence boundaries.
     const parts = source.text.includes(normalized)
       ? [normalized]
       : preprocessMath(chunk)
@@ -90,7 +94,13 @@ function findHighlightRanges(content: string, chunks: string[]): HighlightRange[
 
 const PreContext = React.createContext<boolean>(false);
 
-const MarkdownCode = ({ node, inline, className, children, ...props }: any) => {
+const MarkdownCode = ({
+  node: _node,
+  inline,
+  className,
+  children,
+  ...props
+}: MarkdownCodeProps) => {
   const isBlock = React.useContext(PreContext);
   const match = /language-(\w+)/.exec(className || "");
   const lang = match ? match[1] : "";
@@ -118,11 +128,11 @@ function MarkdownImage({
   alt,
   onClick,
 }: {
-  src?: string;
+  src?: string | Blob;
   alt?: string;
   onClick?: () => void;
 }) {
-  if (!src) return null;
+  if (!src || typeof src !== "string") return null;
   return (
     <Image
       src={src}
@@ -137,61 +147,64 @@ function MarkdownImage({
   );
 }
 
-export const markdownComponents = {
-  h1: ({ children, id }: any) => (
-    <h1 id={id} className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-8 mb-4 leading-tight scroll-mt-24">
+function extractTextFromChildren(children: React.ReactNode): string {
+  return React.Children.toArray(children)
+    .map((child) => {
+      if (typeof child === "string") return child;
+      if (React.isValidElement<{ children?: unknown }>(child)) {
+        return typeof child.props.children === "string" ? child.props.children : "";
+      }
+      return "";
+    })
+    .join("")
+    .trim();
+}
+
+export const markdownComponents: Components = {
+  h1: ({ children, id }) => (
+    <h1
+      id={id}
+      className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-8 mb-4 leading-tight scroll-mt-24"
+    >
       {children}
     </h1>
   ),
-  h2: ({ children, id }: any) => (
-    <h2 id={id} className="text-xl md:text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-6 mb-3 pb-1 border-b border-slate-200 dark:border-slate-700 scroll-mt-24">
+  h2: ({ children, id }) => (
+    <h2
+      id={id}
+      className="text-xl md:text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-6 mb-3 pb-1 border-b border-slate-200 dark:border-slate-700 scroll-mt-24"
+    >
       {children}
     </h2>
   ),
-  h3: ({ children, id }: any) => (
-    <h3 id={id} className="text-lg md:text-xl font-bold tracking-tight text-slate-900 dark:text-white mt-5 mb-2 scroll-mt-24">
+  h3: ({ children, id }) => (
+    <h3
+      id={id}
+      className="text-lg md:text-xl font-bold tracking-tight text-slate-900 dark:text-white mt-5 mb-2 scroll-mt-24"
+    >
       {children}
     </h3>
   ),
-  h4: ({ children, id }: any) => (
-    <h4 id={id} className="text-base md:text-lg font-bold tracking-tight text-slate-800 dark:text-slate-200 mt-4 mb-2 pl-3 border-l-2 border-slate-300 dark:border-slate-600 scroll-mt-24">
+  h4: ({ children, id }) => (
+    <h4
+      id={id}
+      className="text-base md:text-lg font-bold tracking-tight text-slate-800 dark:text-slate-200 mt-4 mb-2 pl-3 border-l-2 border-slate-300 dark:border-slate-600 scroll-mt-24"
+    >
       {children}
     </h4>
   ),
-  p: ({ children }: any) => (
-    <p className="leading-relaxed my-3 break-words">
-      {children}
-    </p>
+  p: ({ children }) => <p className="leading-relaxed my-3 break-words">{children}</p>,
+  ul: ({ children }) => (
+    <ul className="my-3 list-disc pl-6 space-y-1.5 leading-relaxed">{children}</ul>
   ),
-  ul: ({ children }: any) => (
-    <ul className="my-3 list-disc pl-6 space-y-1.5 leading-relaxed">
-      {children}
-    </ul>
+  ol: ({ children }) => (
+    <ol className="my-3 list-decimal pl-6 space-y-1.5 leading-relaxed">{children}</ol>
   ),
-  ol: ({ children }: any) => (
-    <ol className="my-3 list-decimal pl-6 space-y-1.5 leading-relaxed">
-      {children}
-    </ol>
-  ),
-  li: ({ children }: any) => (
-    <li className="my-1 leading-relaxed break-words">
-      {children}
-    </li>
-  ),
-  a: ({ children, href }: any) => {
+  li: ({ children }) => <li className="my-1 leading-relaxed break-words">{children}</li>,
+  a: ({ children, href }) => {
     let finalHref = href;
     if (href === "url" || !href) {
-      const text = React.Children.toArray(children)
-        .map((child: any) => {
-          if (typeof child === "string") return child;
-          if (child && child.props && typeof child.props.children === "string") {
-            return child.props.children;
-          }
-          return "";
-        })
-        .join("")
-        .trim();
-      
+      const text = extractTextFromChildren(children);
       if (text.startsWith("http://") || text.startsWith("https://")) {
         finalHref = text;
       }
@@ -208,17 +221,13 @@ export const markdownComponents = {
       </a>
     );
   },
-  strong: ({ children }: any) => (
-    <strong className="font-bold text-slate-900 dark:text-white">
-      {children}
-    </strong>
+  strong: ({ children }) => (
+    <strong className="font-bold text-slate-900 dark:text-white">{children}</strong>
   ),
-  em: ({ children }: any) => (
-    <em className="italic text-slate-600 dark:text-slate-400">
-      {children}
-    </em>
+  em: ({ children }) => (
+    <em className="italic text-slate-600 dark:text-slate-400">{children}</em>
   ),
-  blockquote: ({ children }: any) => (
+  blockquote: ({ children }) => (
     <div className="relative pl-10 pr-4 py-4 my-6 rounded-2xl bg-gradient-to-r from-slate-50/80 to-slate-100/30 dark:from-slate-900/40 dark:to-slate-900/10 border-l-4 border-emerald-500 shadow-sm">
       <div className="absolute left-3 top-4 text-emerald-500/40 dark:text-emerald-500/30 select-none">
         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -230,7 +239,7 @@ export const markdownComponents = {
       </blockquote>
     </div>
   ),
-  aside: ({ children }: any) => (
+  aside: ({ children }) => (
     <div className="relative pl-10 pr-4 py-4 my-6 rounded-2xl bg-emerald-50/30 dark:bg-emerald-950/[0.04] border-l-4 border-emerald-500/80 dark:border-emerald-500/60 shadow-sm">
       <div className="absolute left-3 top-4 text-emerald-500/80 dark:text-emerald-500/60 select-none">
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -242,29 +251,27 @@ export const markdownComponents = {
       </aside>
     </div>
   ),
-  table: ({ children }: any) => (
+  table: ({ children }) => (
     <div className="overflow-x-auto theory-scrollbar my-6 rounded-2xl border border-zinc-200 dark:border-[#2A3E5A] shadow-md bg-white dark:bg-[#1C2B40] transition-all duration-300">
-      <table className="w-full border-collapse text-left">
-        {children}
-      </table>
+      <table className="w-full border-collapse text-left">{children}</table>
     </div>
   ),
-  thead: ({ children }: any) => (
+  thead: ({ children }) => (
     <thead className="bg-emerald-50/80 dark:bg-[#18352B] border-b border-zinc-200 dark:border-[#1E4E3C] select-none">
       {children}
     </thead>
   ),
-  tbody: ({ children }: any) => (
+  tbody: ({ children }) => (
     <tbody className="divide-y divide-zinc-200/60 dark:divide-[#253952]/80">
       {children}
     </tbody>
   ),
-  tr: ({ children }: any) => (
+  tr: ({ children }) => (
     <tr className="group odd:bg-white even:bg-zinc-50/40 dark:odd:bg-[#182638] dark:even:bg-[#1F3148] hover:bg-emerald-50/50 dark:hover:bg-[#163D2E] transition-all duration-150">
       {children}
     </tr>
   ),
-  th: ({ children, style, ...props }: any) => (
+  th: ({ children, style, node: _node, ...props }) => (
     <th
       style={style}
       className="px-4 py-3 font-semibold text-emerald-900 dark:text-emerald-300 tracking-wide border-r border-zinc-200/60 dark:border-[#1E4E3C]/60 last:border-r-0"
@@ -273,7 +280,7 @@ export const markdownComponents = {
       {children}
     </th>
   ),
-  td: ({ children, style, ...props }: any) => (
+  td: ({ children, style, node: _node, ...props }) => (
     <td
       style={style}
       className="px-4 py-3 text-zinc-700 dark:text-zinc-200 font-normal leading-relaxed border-r border-zinc-200/40 dark:border-[#253952] last:border-r-0 group-hover:text-emerald-800 dark:group-hover:text-emerald-300 transition-colors"
@@ -282,10 +289,8 @@ export const markdownComponents = {
       {children}
     </td>
   ),
-  img: ({ src, alt }: any) => (
-    <MarkdownImage src={src} alt={alt} />
-  ),
-  pre: ({ children }: any) => (
+  img: ({ src, alt }) => <MarkdownImage src={src} alt={alt} />,
+  pre: ({ children }) => (
     <PreContext.Provider value={true}>
       <div className="my-4 not-prose">{children}</div>
     </PreContext.Provider>
@@ -298,33 +303,84 @@ const normalizeTabs = (text: string) => {
   return text.replace(/\t/g, "    ");
 };
 
-function remarkDisableIndentedCode(this: any) {
-  const data = this.data();
+const remarkDisableIndentedCode: Plugin = function () {
+  const data = this.data() as {
+    micromarkExtensions?: Array<Record<string, unknown>>;
+  };
   const extensions = data.micromarkExtensions || (data.micromarkExtensions = []);
   extensions.push({
     disable: { null: ["codeIndented"] },
   });
-}
+};
 
 const preprocessMath = (text: string) => {
   if (!text) return "";
   const normalized = normalizeTabs(text);
-  // Match $$...$$ while preserving any leading indentation if it starts a line
-  return normalized.replace(/([ \t]*)\$\$([\s\S]+?)\$\$/g, (match, indent, math, offset, string) => {
-    const prevChar = offset > 0 ? string[offset - 1] : "\n";
-    const isStartOfLine = prevChar === "\n" || prevChar === "\r" || offset === 0;
-    const lineIndent = isStartOfLine ? indent : "";
-    const trimmed = math.trim();
-    const mathLines = trimmed
-      .split("\n")
-      .map((line: string) => `${lineIndent}${line.trim()}`)
-      .join("\n");
+  return normalized.replace(
+    /([ \t]*)\$\$([\s\S]+?)\$\$/g,
+    (_match, indent: string, math: string, offset: number, string: string) => {
+      const prevChar = offset > 0 ? string[offset - 1] : "\n";
+      const isStartOfLine = prevChar === "\n" || prevChar === "\r" || offset === 0;
+      const lineIndent = isStartOfLine ? indent : "";
+      const trimmed = math.trim();
+      const mathLines = trimmed
+        .split("\n")
+        .map((line: string) => `${lineIndent}${line.trim()}`)
+        .join("\n");
 
-    return `\n\n${lineIndent}$$\n${mathLines}\n${lineIndent}$$\n\n`;
-  });
+      return `\n\n${lineIndent}$$\n${mathLines}\n${lineIndent}$$\n\n`;
+    }
+  );
 };
 
-export const Markdown = React.memo(function Markdown({ content, className = "", highlightChunks = EMPTY_HIGHLIGHTS }: MarkdownProps) {
+type HighlightableTag = "p" | "ul" | "ol" | "blockquote" | "table" | "pre";
+const HIGHLIGHTABLE_TAGS: HighlightableTag[] = [
+  "p",
+  "ul",
+  "ol",
+  "blockquote",
+  "table",
+  "pre",
+];
+
+function wrapHighlightComponent<T extends HighlightableTag>(
+  tag: T,
+  Original: Components[T],
+  highlightRanges: HighlightRange[]
+): NonNullable<Components[T]> {
+  const Wrapped = ({ node, ...props }: React.ComponentPropsWithoutRef<T> & ExtraProps) => {
+    const element =
+      typeof Original === "function"
+        ? (Original as (p: React.ComponentPropsWithoutRef<T> & ExtraProps) => React.ReactNode)({
+            node,
+            ...(props as React.ComponentPropsWithoutRef<T>),
+          })
+        : React.createElement(tag, props);
+    const start = node?.position?.start?.offset;
+    const end = node?.position?.end?.offset;
+    const marked =
+      typeof start === "number" &&
+      typeof end === "number" &&
+      highlightRanges.some((range) => start < range.end && end > range.start);
+    return marked ? (
+      <div
+        data-reference-highlight
+        className="rounded-xl border-l-4 border-amber-400 bg-amber-100/70 px-3 py-1 dark:bg-amber-400/15"
+      >
+        {element}
+      </div>
+    ) : (
+      element
+    );
+  };
+  return Wrapped as NonNullable<Components[T]>;
+}
+
+export const Markdown = React.memo(function Markdown({
+  content,
+  className = "",
+  highlightChunks = EMPTY_HIGHLIGHTS,
+}: MarkdownProps) {
   const [activeImg, setActiveImg] = React.useState<string | null>(null);
   const preparedContent = React.useMemo(() => preprocessMath(content), [content]);
   const highlightRanges = React.useMemo(
@@ -332,38 +388,25 @@ export const Markdown = React.memo(function Markdown({ content, className = "", 
     [preparedContent, highlightChunks]
   );
 
-  const customComponents = React.useMemo(() => {
-    const components: Record<string, any> = {
+  const customComponents = React.useMemo<Components>(() => {
+    const components: Components = {
       ...markdownComponents,
-      img: ({ src, alt }: any) => (
+      img: ({ src, alt }) => (
         <MarkdownImage
           src={src}
           alt={alt}
-          onClick={() => src && setActiveImg(src)}
+          onClick={() => typeof src === "string" && src && setActiveImg(src)}
         />
       ),
     };
 
     if (highlightRanges.length) {
-      for (const tag of ["p", "ul", "ol", "blockquote", "table", "pre"]) {
-        const Original = components[tag];
-        components[tag] = ({ node, ...props }: any) => {
-          const element = Original
-            ? Original({ node, ...props })
-            : React.createElement(tag, props);
-          const start = node?.position?.start?.offset;
-          const end = node?.position?.end?.offset;
-          const marked = typeof start === "number" && typeof end === "number" &&
-            highlightRanges.some((range) => start < range.end && end > range.start);
-          return marked ? (
-            <div
-              data-reference-highlight
-              className="rounded-xl border-l-4 border-amber-400 bg-amber-100/70 px-3 py-1 dark:bg-amber-400/15"
-            >
-              {element}
-            </div>
-          ) : element;
-        };
+      for (const tag of HIGHLIGHTABLE_TAGS) {
+        (components as Record<string, unknown>)[tag] = wrapHighlightComponent(
+          tag,
+          components[tag],
+          highlightRanges
+        );
       }
     }
     return components;
@@ -371,8 +414,9 @@ export const Markdown = React.memo(function Markdown({ content, className = "", 
 
   return (
     <div className={`theory-markdown-content ${className}`}>
-      <style dangerouslySetInnerHTML={{
-        __html: `
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
           .theory-markdown-content .katex-display {
             margin-top: 1rem;
             margin-bottom: 1rem;
@@ -407,7 +451,8 @@ export const Markdown = React.memo(function Markdown({ content, className = "", 
             margin-bottom: 0;
           }
         `,
-      }} />
+        }}
+      />
       <ReactMarkdown
         remarkPlugins={[remarkDisableIndentedCode, remarkGfm, remarkMath]}
         rehypePlugins={[

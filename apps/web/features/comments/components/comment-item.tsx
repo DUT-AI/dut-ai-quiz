@@ -13,7 +13,7 @@ import { CommentForm } from "./comment-form";
 import { useAuth } from "@/context/auth-context";
 import { useToggleReaction, useDeleteComment, useCreateComment } from "../queries";
 import { toast } from "sonner";
-import { cn, isUnoptimizableImageSrc } from "@/lib/utils";
+import { cn, isUnoptimizableImageSrc, parseServerDate } from "@/lib/utils";
 import { getErrorMessage } from "@/lib/api";
 import { readStorageString, removeStorageKey, writeStorageString } from "@/lib/storage";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -125,7 +125,7 @@ export function CommentItem({
 
   const formattedDate = () => {
     try {
-      const d = new Date(comment.created_at);
+      const d = parseServerDate(comment.created_at);
       return formatDistanceToNow(d, { addSuffix: true, locale: vi });
     } catch (e) {
       return comment.created_at;

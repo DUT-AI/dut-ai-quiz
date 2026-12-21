@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { isUnoptimizableImageSrc } from "@/lib/utils";
+import { formatDateTime, isUnoptimizableImageSrc } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Trophy, Clock, Swords, Award, AlertCircle, ChevronRight, CheckCircle2, XCircle } from "lucide-react";
 import { useUserMatchHistory } from "../queries";
@@ -120,13 +120,7 @@ export const GameUserMatchHistoryView: React.FC<GameUserMatchHistoryViewProps> =
           </div>
         ) : (
           history.map((match) => {
-            const formattedDate = new Date(match.started_at).toLocaleString("vi-VN", {
-              hour: "2-digit",
-              minute: "2-digit",
-              day: "2-digit",
-              month: "2-digit",
-              year: "numeric",
-            });
+            const formattedDate = formatDateTime(match.started_at, "—");
 
             return (
               <motion.button

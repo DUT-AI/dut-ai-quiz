@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Homework, HomeworkSubmission } from "../types";
 import { FilterDropdown } from "@/components/ui/filter-dropdown";
 import { useRetryHomeworkSubmission } from "../queries";
+import { parseServerTimestamp } from "@/lib/datetime";
 import { GroupedSubmission } from "./submissions/types";
 import { DesktopSubmissionRow } from "./submissions/desktop-submission-row";
 import { MobileSubmissionCard } from "./submissions/mobile-submission-card";
@@ -90,8 +91,8 @@ export function SubmissionsList({
       })
       .sort(
         (a, b) =>
-          new Date(b.latestSubmission.submitted_at).getTime() -
-          new Date(a.latestSubmission.submitted_at).getTime()
+          parseServerTimestamp(b.latestSubmission.submitted_at) -
+          parseServerTimestamp(a.latestSubmission.submitted_at)
       );
   }, [submissions, isFilterActive]);
 

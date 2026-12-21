@@ -5,7 +5,7 @@ import { type Hackathon } from "../types";
 import { HackathonDetailModal } from "./hackathon-detail-modal";
 import { AnimatePresence } from "framer-motion";
 import { Calendar, Users, ArrowRight } from "lucide-react";
-import { formatDateTime, getParticipationModeLabel } from "@/lib/utils";
+import { formatDateTime, getParticipationModeLabel, isPastServerDate, isReachedServerDate } from "@/lib/utils";
 import { useHackathonRegistrationStatus } from "../queries";
 import { useRouter } from "next/navigation";
 
@@ -20,8 +20,8 @@ export function HackathonCard({ hackathon }: HackathonCardProps) {
 
   const isApproved = regStatus?.registration?.status === "approved";
 
-  const isExpired = hackathon.end_time ? new Date(hackathon.end_time) < new Date() : false;
-  const isStarted = hackathon.start_time ? new Date(hackathon.start_time) <= new Date() : false;
+  const isExpired = isPastServerDate(hackathon.end_time);
+  const isStarted = isReachedServerDate(hackathon.start_time);
   const isOngoing = isStarted && !isExpired;
 
   const handleClick = () => {

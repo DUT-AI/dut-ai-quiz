@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { formatDate, formatDateTime, formatTime } from "@/lib/datetime";
 
 export default function StudentAttemptsDetailPage() {
   const params = useParams<{ id: string; studentId: string }>();
@@ -118,11 +119,8 @@ export default function StudentAttemptsDetailPage() {
                     className="w-full appearance-none pl-4 pr-10 py-3 rounded-2xl bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-sm font-bold text-dark-blue dark:text-white outline-none focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/10 cursor-pointer transition-all"
                   >
                     {attempts.map((att, idx) => {
-                      const startTimeStr = new Date(att.started_at).toLocaleTimeString("vi-VN", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      });
-                      const startDateStr = new Date(att.started_at).toLocaleDateString("vi-VN");
+                      const startTimeStr = formatTime(att.started_at);
+                      const startDateStr = formatDate(att.started_at);
                       const scoreStr = att.score !== null ? `${att.score} điểm` : "N/A";
                       const tabOutStr = att.tab_out_count > 0 ? ` (${att.tab_out_count} lần thoát tab)` : "";
 
@@ -170,8 +168,8 @@ export default function StudentAttemptsDetailPage() {
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-navy opacity-70">
                     <Clock className="size-3.5" />
                     <span>
-                      Bắt đầu: {new Date(currentAttempt.started_at).toLocaleString("vi-VN")}
-                      {currentAttempt.completed_at && ` • Nộp bài: ${new Date(currentAttempt.completed_at).toLocaleString("vi-VN")}`}
+                      Bắt đầu: {formatDateTime(currentAttempt.started_at, "—")}
+                      {currentAttempt.completed_at && ` • Nộp bài: ${formatDateTime(currentAttempt.completed_at, "—")}`}
                     </span>
                   </div>
                 </div>

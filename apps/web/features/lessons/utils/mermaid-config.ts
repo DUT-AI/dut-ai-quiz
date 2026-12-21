@@ -3,13 +3,18 @@ import type { MermaidConfig } from "mermaid";
 const FONT_STACK =
   'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
-export function getMermaidConfig(isDark: boolean): MermaidConfig {
-  const bg = isDark ? "#090C14" : "#FFFFFF";
-  const textColor = isDark ? "#E2E8F0" : "#0F172A";
+type ExtendedMermaidConfig = MermaidConfig & {
+  hideEmptyMembersBox?: boolean;
+  nodeSpacing?: number;
+  rankSpacing?: number;
+  class?: MermaidConfig["class"] & { defaultRenderer?: string };
+  flowchart?: MermaidConfig["flowchart"] & { htmlLabels?: boolean };
+};
 
-  const config: any = {
+export function getMermaidConfig(isDark: boolean): MermaidConfig {
+  const config: ExtendedMermaidConfig = {
     startOnLoad: false,
-    securityLevel: "loose",
+    securityLevel: "strict",
     fontFamily: FONT_STACK,
     theme: isDark ? "dark" : "neutral",
     hideEmptyMembersBox: true,

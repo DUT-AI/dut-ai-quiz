@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { parseServerTimestamp } from "@/lib/datetime";
 
 export interface CountdownResult {
   remaining: number; // giây còn lại
@@ -13,7 +14,7 @@ export interface CountdownResult {
 function calcRemaining(expiresAt: string): number {
   return Math.max(
     0,
-    Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000)
+    Math.floor((parseServerTimestamp(expiresAt) - Date.now()) / 1000)
   );
 }
 

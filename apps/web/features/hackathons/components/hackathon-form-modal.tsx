@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useCreateHackathon, useUpdateHackathon } from "@/lib/queries";
 import { type Hackathon } from "../types";
 import { z } from "zod";
-import { cn, formatToLocalDatetime } from "@/lib/utils";
+import { cn, formatToLocalDatetime, localDatetimeToUtcIso } from "@/lib/utils";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -71,8 +71,8 @@ export function HackathonFormModal({ onClose, initialData }: HackathonFormModalP
       name: data.name,
       description: data.description || "",
       rules: data.rules || "",
-      start_time: data.start_time ? new Date(data.start_time).toISOString() : null,
-      end_time: data.end_time ? new Date(data.end_time).toISOString() : null,
+      start_time: localDatetimeToUtcIso(data.start_time),
+      end_time: localDatetimeToUtcIso(data.end_time),
       participation_mode: data.participation_mode,
       max_team_members: Number(data.max_team_members) || 5,
     };

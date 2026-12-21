@@ -13,9 +13,8 @@ import {
   AlertTriangle
 } from "lucide-react";
 import { useMyAttempts } from "@/lib/queries";
+import { formatDateTime, parseServerTimestamp } from "@/lib/datetime";
 import Link from "next/link";
-import { format } from "date-fns";
-import { vi } from "date-fns/locale";
 import { motion } from "framer-motion";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 
@@ -73,14 +72,14 @@ export default function HistoryPage() {
     // Sort attempts inside each group by started_at desc
     groupedList.forEach((group) => {
       group.attempts.sort(
-        (a, b) => new Date(b.attempt.started_at).getTime() - new Date(a.attempt.started_at).getTime()
+        (a, b) => parseServerTimestamp(b.attempt.started_at) - parseServerTimestamp(a.attempt.started_at)
       );
     });
 
     // Sort groups by the latest attempt's started_at desc
     groupedList.sort((a, b) => {
-      const latestA = new Date(a.attempts[0].attempt.started_at).getTime();
-      const latestB = new Date(b.attempts[0].attempt.started_at).getTime();
+      const latestA = parseServerTimestamp(a.attempts[0].attempt.started_at);
+      const latestB = parseServerTimestamp(b.attempts[0].attempt.started_at);
       return latestB - latestA;
     });
 
@@ -246,7 +245,7 @@ export default function HistoryPage() {
                                   <div className="flex flex-wrap items-center gap-3">
                                     <span className="flex items-center gap-1.5 text-xs text-gray-navy dark:text-light-blue font-bold">
                                       <Clock className="size-3.5" />
-                                      {format(new Date(item.attempt.started_at), "HH:mm, dd/MM/yyyy", { locale: vi })}
+                                      {formatDateTime(item.attempt.started_at, "—")}
                                     </span>
                                     <div className="size-1 bg-gray-navy/25 rounded-full" />
                                     <span className={`text-[10px] px-2 py-0.5 rounded-full font-black uppercase tracking-wider ${

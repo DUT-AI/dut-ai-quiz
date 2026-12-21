@@ -18,11 +18,9 @@ import {
 } from "lucide-react";
 import type { AuthUser } from "@/context/auth-context";
 import { ExamOut, Lesson } from "@/lib/types";
-import { cn, parseServerDate } from "@/lib/utils";
+import { cn, formatDate, isPastServerDate, isReachedServerDate } from "@/lib/utils";
 import { MotionDiv } from "@/components/animated/motion-div";
 import Link from "next/link";
-import { format } from "date-fns";
-import { vi } from "date-fns/locale";
 
 interface DashboardViewProps {
   user: AuthUser | null;
@@ -62,7 +60,7 @@ export const DashboardView = ({
         <div className="flex items-center gap-3">
           <Badge variant="outline" className="px-4 py-2 bg-white dark:bg-navy-blue shadow-sm rounded-xl border-gray-200 dark:border-white/10">
             <Clock className="size-4 mr-2 text-primary" />
-            {new Date().toLocaleDateString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric' })}
+            {formatDate(new Date(), { day: "numeric", month: "long", year: "numeric" })}
           </Badge>
         </div>
       </div>
@@ -266,8 +264,8 @@ const EmptyState = ({ text, className }: { text: string, className?: string }) =
 );
 
 const ExamCard = ({ exam, delay }: { exam: ExamOut, delay: number }) => {
-  const isExpired = exam.end_time && parseServerDate(exam.end_time) < new Date();
-  const isStarted = !exam.start_time || parseServerDate(exam.start_time) <= new Date();
+  const isExpired = isPastServerDate(exam.end_time);
+  const isStarted = !exam.start_time || isReachedServerDate(exam.start_time);
 
   return (
     <MotionDiv
@@ -332,7 +330,7 @@ const ExamCard = ({ exam, delay }: { exam: ExamOut, delay: number }) => {
               <span className="font-bold text-gray-navy/50 dark:text-light-blue/30 uppercase">Thời hạn</span>
               <span className="font-black text-dark-blue dark:text-white">
                 {exam.end_time
-                  ? format(parseServerDate(exam.end_time), "dd/MM/yyyy", { locale: vi })
+                  ? formatDate(exam.end_time, { day: "2-digit", month: "2-digit", year: "numeric" })
                   : "Vô thời hạn"
                 }
               </span>

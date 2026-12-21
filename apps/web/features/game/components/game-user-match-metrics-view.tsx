@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Calendar,
 } from "lucide-react";
+import { formatDateTime } from "@/lib/datetime";
 import { UserMatchHistoryItem } from "../types";
 
 interface GameUserMatchMetricsViewProps {
@@ -24,13 +25,7 @@ export const GameUserMatchMetricsView: React.FC<GameUserMatchMetricsViewProps> =
   match,
   username,
 }) => {
-  const formattedDate = new Date(match.started_at).toLocaleString("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  const formattedDate = formatDateTime(match.started_at, "—");
 
   const incorrectCount = Math.max(0, match.total_questions - match.correct_count);
 

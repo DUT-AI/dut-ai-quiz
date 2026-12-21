@@ -1,4 +1,9 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  type UseQueryOptions,
+} from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch } from "@/lib/api";
 import type {
   GameSession,
@@ -10,7 +15,15 @@ import type {
   GameSessionReview,
 } from "./types";
 
-export function useActiveGameSession(lessonSlug: string, options?: any) {
+type ExtraQueryOptions<TData, TError = Error> = Omit<
+  UseQueryOptions<TData, TError, TData>,
+  "queryKey" | "queryFn"
+>;
+
+export function useActiveGameSession(
+  lessonSlug: string,
+  options?: ExtraQueryOptions<GameSession, Error & { status?: number }>
+) {
   return useQuery<GameSession, Error & { status?: number }>({
     queryKey: ["game", "sessions", "active", lessonSlug],
     queryFn: () =>
@@ -32,7 +45,6 @@ export function useStartGameSession() {
     mutationFn: (body: { lesson_slug: string }) =>
       apiPost<GameSession>("/api/v1/game/sessions", body),
     onSuccess: (data, variables) => {
-      // Pre-populate the active session cache with the newly created session
       qc.setQueryData(
         ["game", "sessions", "active", variables.lesson_slug],
         data
@@ -44,7 +56,10 @@ export function useStartGameSession() {
   });
 }
 
-export function useGetGameSession(sessionId: string, options?: any) {
+export function useGetGameSession(
+  sessionId: string,
+  options?: ExtraQueryOptions<GameSession>
+) {
   return useQuery<GameSession>({
     queryKey: ["game", "sessions", sessionId],
     queryFn: () => apiGet<GameSession>(`/api/v1/game/sessions/${sessionId}`),
@@ -53,10 +68,14 @@ export function useGetGameSession(sessionId: string, options?: any) {
   });
 }
 
-export function useGameSessionReview(sessionId: string, options?: any) {
+export function useGameSessionReview(
+  sessionId: string,
+  options?: ExtraQueryOptions<GameSessionReview>
+) {
   return useQuery<GameSessionReview>({
     queryKey: ["game", "sessions", sessionId, "review"],
-    queryFn: () => apiGet<GameSessionReview>(`/api/v1/game/sessions/${sessionId}/review`),
+    queryFn: () =>
+      apiGet<GameSessionReview>(`/api/v1/game/sessions/${sessionId}/review`),
     enabled: !!sessionId,
     staleTime: 60_000,
     ...options,
@@ -92,7 +111,11 @@ export function usePatchGameAnswer() {
 
 export function useUseGameItem() {
   return useMutation({
-    mutationFn: (body: { session_id: string; item_name: string; question_id: string }) => {
+    mutationFn: (body: {
+      session_id: string;
+      item_name: string;
+      question_id: string;
+    }) => {
       const { session_id, ...payload } = body;
       return apiPost<GamificationUseItemResult>(
         `/api/v1/game/sessions/${session_id}/use-item`,
@@ -115,7 +138,10 @@ export function useFinishGameSession() {
   });
 }
 
-export function useGameLeaderboard(lessonSlug: string, options?: any) {
+export function useGameLeaderboard(
+  lessonSlug: string,
+  options?: ExtraQueryOptions<GameLeaderboardRow[]>
+) {
   return useQuery<GameLeaderboardRow[]>({
     queryKey: ["game", "leaderboard", lessonSlug],
     queryFn: () =>
@@ -128,11 +154,12 @@ export function useGameLeaderboard(lessonSlug: string, options?: any) {
   });
 }
 
-export function useGameHistorySummary(options?: any) {
+export function useGameHistorySummary(
+  options?: ExtraQueryOptions<GameLessonSummary[]>
+) {
   return useQuery<GameLessonSummary[]>({
     queryKey: ["game", "history", "summary"],
-    queryFn: () =>
-      apiGet<GameLessonSummary[]>("/api/v1/game/history/summary"),
+    queryFn: () => apiGet<GameLessonSummary[]>("/api/v1/game/history/summary"),
     staleTime: 5000,
     ...options,
   });
@@ -141,7 +168,7 @@ export function useGameHistorySummary(options?: any) {
 export function useUserMatchHistory(
   lessonSlug: string,
   userId: number | null,
-  options?: any
+  options?: ExtraQueryOptions<UserMatchHistoryResponse>
 ) {
   return useQuery<UserMatchHistoryResponse>({
     queryKey: ["game", "history", lessonSlug, userId],

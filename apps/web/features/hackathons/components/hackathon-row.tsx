@@ -3,7 +3,7 @@
 import React from "react";
 import { type Hackathon } from "../types";
 import { Calendar, Users, ShieldCheck, Eye } from "lucide-react";
-import { formatDateTime, getParticipationModeLabel } from "@/lib/utils";
+import { formatDateTime, getParticipationModeLabel, isPastServerDate, isReachedServerDate } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { isOwnerOrAdmin } from "@/lib/permissions";
@@ -17,8 +17,8 @@ export function HackathonRow({ hackathon }: HackathonRowProps) {
   const { user, isAdmin } = useAuth();
   const isOwner = isOwnerOrAdmin(user, hackathon.created_by);
 
-  const isExpired = hackathon.end_time ? new Date(hackathon.end_time) < new Date() : false;
-  const isStarted = hackathon.start_time ? new Date(hackathon.start_time) <= new Date() : false;
+  const isExpired = isPastServerDate(hackathon.end_time);
+  const isStarted = isReachedServerDate(hackathon.start_time);
   const isOngoing = isStarted && !isExpired;
 
   return (
