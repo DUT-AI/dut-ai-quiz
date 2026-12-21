@@ -1,8 +1,9 @@
 import { useReducer, useState, useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
+import { getErrorMessage } from "@/lib/api";
 import { usePatchGameAnswer, useActiveGameSession } from "../queries";
-import { type BossStatus, type ItemType, getBossName } from "../types";
+import { type BossStatus, type GameQuestion, type ItemType, getBossName } from "../types";
 import { type UseGameSessionReturn } from "./use-game-session";
 import {
   gameTurnReducer,
@@ -169,8 +170,8 @@ export function useGameTurn({ session, lessonSlug }: UseGameTurnProps) {
               });
             }
           },
-          onError: (err: any) => {
-            const errorMsg = err.message || "Lỗi nộp câu trả lời!";
+          onError: (err: unknown) => {
+            const errorMsg = getErrorMessage(err, "Lỗi nộp câu trả lời!");
             dispatch({ type: "SUBMIT_FAILURE", error: errorMsg });
             toast.error(errorMsg);
           },
@@ -207,7 +208,7 @@ export function useGameTurn({ session, lessonSlug }: UseGameTurnProps) {
         return;
       }
 
-      const activateNextQuestion = (nextQ: any) => {
+      const activateNextQuestion = (nextQ: GameQuestion | null | undefined) => {
         if (nextQ) {
           if (currentQuestion && nextQ.tier > currentQuestion.tier) {
             toast.info(`ẢI TẦNG THỨ ${nextQ.tier}: MỨC ĐỘ ${nextQ.tier === 2 ? "TRUNG BÌNH" : "KHÓ"}`);
@@ -242,7 +243,7 @@ export function useGameTurn({ session, lessonSlug }: UseGameTurnProps) {
       }
 
       // Dự phòng: Lấy câu tiếp theo từ active session nếu chưa có sẵn trong memory
-      refetchActiveSession().then(({ data: updatedSession }: any) => {
+      refetchActiveSession().then(({ data: updatedSession }) => {
         const nextQ = updatedSession?.current_question;
         if (nextQ && nextQ.content) {
           setQuestions((prevQuestions) => {

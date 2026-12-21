@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, ZoomIn, ZoomOut, RotateCcw, Copy, Check } from "lucide-react";
+import { sanitizeMermaidSvg } from "../utils/sanitize-html";
 
 interface MermaidModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export const MermaidModal: React.FC<MermaidModalProps> = ({
   // Giá trị khởi tạo là 150% (1.5)
   const [scale, setScale] = useState(1.5);
   const [copied, setCopied] = useState(false);
+  const safeSvgHtml = useMemo(() => sanitizeMermaidSvg(svgHtml), [svgHtml]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -146,7 +148,7 @@ export const MermaidModal: React.FC<MermaidModalProps> = ({
                 transition: "transform 0.15s ease-out",
               }}
               className="min-w-max min-h-max m-auto flex items-center justify-center [&_svg]:max-w-none [&_svg]:h-auto [&_svg_foreignObject]:overflow-visible [&_svg_.edgeLabel]:overflow-visible [&_svg_.edgeLabel_p]:whitespace-nowrap [&_svg_.edgeLabel_span]:whitespace-nowrap font-sans"
-              dangerouslySetInnerHTML={{ __html: svgHtml }}
+              dangerouslySetInnerHTML={{ __html: safeSvgHtml }}
             />
           </div>
         </motion.div>

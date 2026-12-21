@@ -1,4 +1,5 @@
 "use client";
+import { useMounted } from "@/hooks/use-mounted";
 
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -44,7 +45,7 @@ export function SubmissionsPanel({ homework, onClose }: SubmissionsPanelProps) {
   const { data: submissionsData, isLoading: isLoadingSubmissions } = useHomeworkSubmissions(homework?.id ?? null);
   const { data: usersData } = useExternalUsers();
 
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedUsers, setExpandedUsers] = useState<Record<number, boolean>>({});
 
@@ -54,11 +55,6 @@ export function SubmissionsPanel({ homework, onClose }: SubmissionsPanelProps) {
       [userId]: !prev[userId],
     }));
   };
-
-  useEffect(() => {
-    setMounted(true);
-    return () => setMounted(false);
-  }, []);
 
   const userById = useMemo(() => {
     return new Map((usersData?.data ?? []).map((user) => [user.id, user]));

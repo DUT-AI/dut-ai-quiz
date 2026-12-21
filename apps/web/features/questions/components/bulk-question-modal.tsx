@@ -10,7 +10,17 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { getErrorMessage } from "@/lib/api";
 import { useBulkCreateQuestions } from "@/lib/queries";
+
+interface BulkQuestionJsonItem {
+  question: string;
+  options: { text: string; is_correct?: boolean; fixed?: boolean }[];
+  solution?: string;
+  difficulty?: string;
+  pool_type?: string;
+  tags?: string[];
+}
 
 interface Props {
   lessonId: string;
@@ -26,20 +36,22 @@ export default function BulkQuestionModal({ lessonId, onClose, onSuccess }: Prop
   const handleImport = async () => {
     setError(null);
     try {
-      const parsed = JSON.parse(jsonInput);
+      const parsed: unknown = JSON.parse(jsonInput);
       if (!Array.isArray(parsed)) {
         throw new Error("Dữ liệu phải là một mảng []");
       }
 
+      const items = parsed as BulkQuestionJsonItem[];
+
       // Basic validation
-      for (const item of parsed) {
+      for (const item of items) {
         if (!item.question || !Array.isArray(item.options)) {
           throw new Error("Mỗi câu hỏi phải có trường 'question' và 'options' (mảng)");
         }
       }
 
       await bulkMut.mutateAsync({
-        questions: parsed.map((item: any) => ({
+        questions: items.map((item) => ({
           question: item.question,
           options: item.options,
           solution: item.solution,
@@ -53,9 +65,9 @@ export default function BulkQuestionModal({ lessonId, onClose, onSuccess }: Prop
 
       onSuccess();
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Bulk import failed", err);
-      setError(err.message || "Định dạng JSON không hợp lệ");
+      setError(getErrorMessage(err, "Định dạng JSON không hợp lệ"));
     }
   };
 

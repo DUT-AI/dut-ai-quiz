@@ -1,5 +1,7 @@
 "use client";
 
+import { getErrorMessage } from "@/lib/api";
+
 import React, { useState, useRef } from "react";
 import Image from "next/image";
 import { isUnoptimizableImageSrc } from "@/lib/utils";
@@ -106,9 +108,9 @@ export function CommentForm({
       await onSubmit(content, imageUrls);
       setContent("");
       setImageUrls([]);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Submit comment error:", error);
-      toast.error(error.message || "Không thể gửi bình luận.");
+      toast.error(getErrorMessage(error, "Không thể gửi bình luận."));
     } finally {
       setSubmitting(false);
     }

@@ -1,4 +1,5 @@
 "use client";
+import { useMounted } from "@/hooks/use-mounted";
 
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -26,13 +27,8 @@ export function ConfirmDialog({
   cancelText = "Hủy",
   isDestructive = true,
 }: ConfirmDialogProps) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    return () => setMounted(false);
-  }, []);
 
   // Handle escape key
   useEffect(() => {

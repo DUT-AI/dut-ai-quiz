@@ -1,4 +1,5 @@
 "use client";
+import { useMounted } from "@/hooks/use-mounted";
 
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -36,7 +37,7 @@ export default function GameLeaderboardModal({
   leaderboard,
   onClose,
 }: GameLeaderboardModalProps) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [currentView, setCurrentView] = useState<ModalView>("LEADERBOARD");
   const [selectedUser, setSelectedUser] = useState<{
     user_id: number;
@@ -47,7 +48,6 @@ export default function GameLeaderboardModal({
     useState<UserMatchHistoryItem | null>(null);
 
   useEffect(() => {
-    setMounted(true);
 
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";

@@ -12,9 +12,11 @@ export const useThemeTransition = () => {
       return;
     }
 
-    const doc = document as any;
+    const doc = document as Document & {
+      startViewTransition?: (callback: () => void) => { ready: Promise<void> };
+    };
     const isAppearanceTransition =
-      doc.startViewTransition &&
+      Boolean(doc.startViewTransition) &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (!isAppearanceTransition) {

@@ -81,7 +81,7 @@ export function QuestionDetailModal({ question, correctRate, onClose }: Question
                 Các phương án lựa chọn
               </h3>
               <div className="space-y-3">
-                {question.options.map((opt: any, idx: number) => {
+                {question.options.map((opt, idx) => {
                   const letter = String.fromCharCode(65 + idx);
                   return (
                     <div 

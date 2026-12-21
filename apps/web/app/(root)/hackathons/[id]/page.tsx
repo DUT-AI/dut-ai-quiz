@@ -36,7 +36,8 @@ export default function StudentHackathonDetailPage() {
   const { data: regStatus, isLoading: isRegLoading, refetch: refetchReg } = useHackathonRegistrationStatus(hackathonId);
   const { data: tasks = [], isLoading: isTasksLoading } = useHackathonTasks(hackathonId);
 
-  const [activeTab, setActiveTab] = useState<"tasks" | "team" | "rules">("tasks");
+  type HackathonStudentTab = "tasks" | "team" | "rules" | "leaderboard";
+  const [activeTab, setActiveTab] = useState<HackathonStudentTab>("tasks");
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
 
   const isApproved = regStatus?.registration?.status === "approved";
@@ -156,7 +157,7 @@ export default function StudentHackathonDetailPage() {
       </motion.div>
 
       {/* Tab Selector Navigation using Shadcn Tabs */}
-      <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as any)} className="w-full">
+      <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as HackathonStudentTab)} className="w-full">
         <TabsList>
           <TabsTrigger value="tasks">
             <FileCode className="size-4" />

@@ -1,4 +1,5 @@
 "use client";
+import { useMounted } from "@/hooks/use-mounted";
 
 import {
   X,
@@ -400,11 +401,7 @@ export function HomeworkFormModal({
   onClose,
   defaultLessonId,
 }: HomeworkFormModalProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   if (!mounted) return null;
 

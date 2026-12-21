@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import hljs from "highlight.js";
 import { Check, Copy } from "lucide-react";
+import { sanitizeCodeHtml } from "../utils/sanitize-html";
 
 interface CodeBlockProps {
   code: string;
@@ -42,6 +43,8 @@ export const CodeBlock = React.memo(function CodeBlock({ code, language }: CodeB
     }
   }
 
+  const safeHtml = sanitizeCodeHtml(highlightedHtml);
+
   return (
     <div className="code-block-container my-8 rounded-2xl overflow-hidden shadow-lg border border-zinc-200 dark:border-zinc-800/80 bg-[#0B0F17] dark:bg-[#090C14] transition-all duration-300 hover:shadow-xl hover:shadow-emerald-500/5">
       <div className="flex items-center justify-between px-5 py-3 bg-[#131B2D] dark:bg-[#0D1525] border-b border-zinc-800/60 select-none">
@@ -73,7 +76,7 @@ export const CodeBlock = React.memo(function CodeBlock({ code, language }: CodeB
       <pre className="p-5 overflow-x-auto theory-scrollbar text-left m-0">
         <code
           className="block font-mono text-sm md:text-[15px] leading-relaxed text-zinc-100"
-          dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+          dangerouslySetInnerHTML={{ __html: safeHtml }}
         />
       </pre>
     </div>

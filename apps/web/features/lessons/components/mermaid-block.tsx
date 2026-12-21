@@ -1,9 +1,12 @@
 "use client";
 
+import { getErrorMessage } from "@/lib/api";
+
 import React, { useState, useEffect, useId, useRef } from "react";
 import { useTheme } from "next-themes";
 import { Check, Copy, Maximize2, Code2, Eye, AlertTriangle, Loader2 } from "lucide-react";
 import { getMermaidConfig, postProcessSvg } from "../utils/mermaid-config";
+import { sanitizeMermaidSvg } from "../utils/sanitize-html";
 import { MermaidModal } from "./mermaid-modal";
 import { CodeBlock } from "./code-block";
 
@@ -64,14 +67,14 @@ export const MermaidBlock = React.memo(function MermaidBlock({
 
         if (!isCancelled && currentSeq === renderSeqRef.current) {
           const processedSvg = postProcessSvg(svg, isDark);
-          setSvgHtml(processedSvg);
+          setSvgHtml(sanitizeMermaidSvg(processedSvg));
           setError(null);
           setIsLoading(false);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (!isCancelled && currentSeq === renderSeqRef.current) {
           console.warn("[MermaidBlock] Render error:", err);
-          setError(err?.message || "Failed to render Mermaid diagram");
+          setError(getErrorMessage(err, "Failed to render Mermaid diagram"));
           setIsLoading(false);
 
           // Clean up any stray error elements created by mermaid in document body

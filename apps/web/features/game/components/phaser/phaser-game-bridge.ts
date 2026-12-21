@@ -1,13 +1,14 @@
 import type { BridgeEvents, EventKey, EventPayload, IPhaserBridge } from "./types";
 
 type Listener<K extends EventKey> = (payload: EventPayload<K>) => void;
+type UnknownListener = (payload: unknown) => void;
 
 /**
  * Decoupled event bus enabling bidirectional communication
  * between React state and the Phaser Game engine instance.
  */
 export class PhaserGameBridge implements IPhaserBridge {
-  private listeners: Map<EventKey, Set<Listener<any>>> = new Map();
+  private listeners: Map<EventKey, Set<UnknownListener>> = new Map();
 
   emit<K extends EventKey>(event: K, payload: EventPayload<K>): void {
     const handlers = this.listeners.get(event);
@@ -27,11 +28,12 @@ export class PhaserGameBridge implements IPhaserBridge {
       this.listeners.set(event, new Set());
     }
     const handlers = this.listeners.get(event)!;
-    handlers.add(handler);
+    const wrapped = handler as UnknownListener;
+    handlers.add(wrapped);
 
     // Return cleanup unbind function
     return () => {
-      handlers.delete(handler);
+      handlers.delete(wrapped);
       if (handlers.size === 0) {
         this.listeners.delete(event);
       }

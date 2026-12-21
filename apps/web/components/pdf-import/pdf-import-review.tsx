@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { Trash2, Save, AlertCircle, Loader2, Check } from "lucide-react";
 import { useDraftQuestions, useUpdateQuestion, useRejectQuestion } from "@/lib/queries";
+import { getErrorMessage } from "@/lib/api";
+import type { QuestionOptionOut, QuestionOut } from "@/lib/types";
 import { LiveDuplicateChecker } from "./live-duplicate-checker";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -18,7 +20,7 @@ export function PdfImportReview({ jobId, onSuccess, onClose }: Props) {
   const updateMutation = useUpdateQuestion();
   const rejectMutation = useRejectQuestion();
 
-  const [questions, setQuestions] = useState<any[]>([]);
+  const [questions, setQuestions] = useState<QuestionOut[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -27,7 +29,11 @@ export function PdfImportReview({ jobId, onSuccess, onClose }: Props) {
     }
   }, [draftData]);
 
-  const handleUpdateField = (index: number, field: string, value: any) => {
+  const handleUpdateField = <K extends keyof QuestionOut>(
+    index: number,
+    field: K,
+    value: QuestionOut[K]
+  ) => {
     setQuestions((prev) => {
       const copy = [...prev];
       copy[index] = { ...copy[index], [field]: value };
@@ -35,7 +41,12 @@ export function PdfImportReview({ jobId, onSuccess, onClose }: Props) {
     });
   };
 
-  const handleUpdateOption = (qIdx: number, oIdx: number, field: string, value: any) => {
+  const handleUpdateOption = <K extends keyof QuestionOptionOut>(
+    qIdx: number,
+    oIdx: number,
+    field: K,
+    value: QuestionOptionOut[K]
+  ) => {
     setQuestions((prev) => {
       const copy = [...prev];
       const options = [...copy[qIdx].options];
@@ -48,7 +59,7 @@ export function PdfImportReview({ jobId, onSuccess, onClose }: Props) {
   const toggleOptionCorrectness = (qIdx: number, oIdx: number) => {
     setQuestions((prev) => {
       const copy = [...prev];
-      const options = copy[qIdx].options.map((opt: any, idx: number) => ({
+      const options = copy[qIdx].options.map((opt, idx) => ({
         ...opt,
         is_correct: idx === oIdx, // Assuming single-choice questions from PDF
       }));
@@ -75,11 +86,11 @@ export function PdfImportReview({ jobId, onSuccess, onClose }: Props) {
         toast.error(`Câu hỏi số ${i + 1} không được để trống nội dung.`);
         return;
       }
-      if (q.options.some((o: any) => !o.text.trim())) {
+      if (q.options.some((o) => !o.text.trim())) {
         toast.error(`Các phương án lựa chọn ở câu hỏi số ${i + 1} không được để trống.`);
         return;
       }
-      if (!q.options.some((o: any) => o.is_correct)) {
+      if (!q.options.some((o) => o.is_correct)) {
         toast.error(`Câu hỏi số ${i + 1} cần có ít nhất một phương án đúng.`);
         return;
       }
@@ -94,14 +105,14 @@ export function PdfImportReview({ jobId, onSuccess, onClose }: Props) {
             id: q.id,
             payload: {
               content: q.content,
-              options: q.options.map((o: any) => ({
+              options: q.options.map((o) => ({
                 id: o.id,
                 text: o.text,
                 is_correct: !!o.is_correct,
                 fixed: !!o.fixed,
               })),
               solution: q.solution || undefined,
-              difficulty: q.difficulty,
+              difficulty: (q.difficulty as "EASY" | "MEDIUM" | "HARD") || "EASY",
               pool_type: q.pool_type || "PRACTICE",
             },
           })
@@ -110,8 +121,8 @@ export function PdfImportReview({ jobId, onSuccess, onClose }: Props) {
       toast.success("Đã lưu danh sách câu hỏi thành công dưới dạng Nháp (DRAFT). Đang chờ Admin phê duyệt.");
       onSuccess();
       if (onClose) onClose();
-    } catch (err: any) {
-      toast.error(err.message || "Lỗi khi lưu danh sách câu hỏi");
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, "Lỗi khi lưu danh sách câu hỏi"));
     } finally {
       setSaving(false);
     }
@@ -190,14 +201,14 @@ export function PdfImportReview({ jobId, onSuccess, onClose }: Props) {
                 placeholder="Nhập nội dung câu hỏi..."
                 className="w-full rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-800 px-4 py-3 text-sm outline-none focus:border-primary/50 text-slate-800 dark:text-white transition-colors"
               />
-              <LiveDuplicateChecker content={q.content} poolType={q.pool_type} />
+              <LiveDuplicateChecker content={q.content} poolType={q.pool_type ?? undefined} />
             </div>
 
             {/* Options List */}
             <div className="space-y-3 mb-6">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Các phương án trả lời</label>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {q.options?.map((opt: any, oIdx: number) => {
+                {q.options?.map((opt, oIdx) => {
                   const label = String.fromCharCode(65 + oIdx);
                   return (
                     <div

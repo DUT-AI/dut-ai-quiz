@@ -1,6 +1,7 @@
 "use client";
+import { useMounted } from "@/hooks/use-mounted";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import type { PhaserArenaProps } from "./types";
 import { BattleArenaScene } from "./scenes/battle-arena-scene";
 import { PhaserHudOverlay } from "./phaser-hud-overlay";
@@ -20,7 +21,7 @@ export default function PhaserArena({
 }: PhaserArenaProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useMounted();
 
   // Store initial values in refs so Phaser is initialized once without restarting on prop updates
   const stageRef = useRef(stage);
@@ -38,10 +39,6 @@ export default function PhaserArena({
   bossMaxHpRef.current = bossMaxHp;
   bossNameRef.current = bossName;
   isMutedRef.current = isMuted;
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   useEffect(() => {
     if (!isMounted || !containerRef.current || gameRef.current) return;

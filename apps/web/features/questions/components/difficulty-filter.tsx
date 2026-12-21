@@ -13,7 +13,7 @@ export function DifficultyFilter({ value, onChange, counts }: DifficultyFilterPr
     <div className="relative w-full">
       <select
         value={value}
-        onChange={(e) => onChange(e.target.value as any)}
+        onChange={(e) => onChange(e.target.value as "ALL" | "EASY" | "MEDIUM" | "HARD")}
         className="w-full pl-4 pr-10 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 text-xs font-black uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200 cursor-pointer appearance-none shadow-sm"
       >
         <option value="ALL">💎 Tất cả ({counts.ALL})</option>

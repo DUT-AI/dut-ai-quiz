@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { AlertTriangle, ShieldCheck, Clock, Trash2 } from "lucide-react";
 import type { StudentAttemptFocusEventOut } from "@/features/exams/types";
 import { useDeleteFocusEvent, useClearAttemptFocusEvents } from "@/features/exams/queries";
+import { getErrorMessage } from "@/lib/api";
 import { formatDate, formatTime } from "@/lib/datetime";
 
 interface AttemptFocusTimelineProps {
@@ -31,8 +32,8 @@ export function AttemptFocusTimeline({
     setDeletingId(eventId);
     try {
       await deleteEventMutation.mutateAsync({ attemptId, eventId });
-    } catch (err: any) {
-      alert(err.message || "Xóa sự kiện thất bại");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Xóa sự kiện thất bại"));
     } finally {
       setDeletingId(null);
     }
@@ -45,8 +46,8 @@ export function AttemptFocusTimeline({
     }
     try {
       await clearEventsMutation.mutateAsync(attemptId);
-    } catch (err: any) {
-      alert(err.message || "Xóa toàn bộ vi phạm thất bại");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Xóa toàn bộ vi phạm thất bại"));
     }
   };
 

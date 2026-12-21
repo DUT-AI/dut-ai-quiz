@@ -15,6 +15,7 @@ import {
     Timer,
 } from "lucide-react";
 import { useAttemptReview } from "@/lib/queries";
+import { getErrorStatus } from "@/lib/api";
 import { formatDateTime } from "@/lib/datetime";
 import { motion } from "framer-motion";
 import { Markdown } from "@/components/markdown";
@@ -35,7 +36,7 @@ export default function ReviewPage() {
         );
     }
 
-    const isLocked = error && (error as any)?.status === 403;
+    const isLocked = Boolean(error) && getErrorStatus(error) === 403;
 
     if (isLocked) {
         return (

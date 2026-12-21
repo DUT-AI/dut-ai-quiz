@@ -3,14 +3,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, ChevronLeft, X } from "lucide-react";
-import { z } from "zod";
 
 import { Markdown } from "@/components/markdown";
-import { apiGet } from "@/lib/api";
-import {
-  RelativeDocumentSchema,
-  type RelativeDocument,
-} from "@/lib/types";
+import { useRelativeDocuments } from "../queries";
 
 interface ReferenceDocumentsModalProps {
   questionId: string;
@@ -21,34 +16,14 @@ export function ReferenceDocumentsModal({
   questionId,
   onClose,
 }: ReferenceDocumentsModalProps) {
-  const [documents, setDocuments] = useState<RelativeDocument[]>([]);
+  const {
+    data: documents = [],
+    isLoading: loading,
+    isError: error,
+    refetch,
+  } = useRelativeDocuments(questionId);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [retry, setRetry] = useState(0);
   const contentRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(false);
-    apiGet<RelativeDocument[]>(
-      "/api/v1/questions/" + questionId + "/relative-documents?limit=3",
-      z.array(RelativeDocumentSchema)
-    )
-      .then((items) => {
-        if (!cancelled) setDocuments(items);
-      })
-      .catch(() => {
-        if (!cancelled) setError(true);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [questionId, retry]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -118,7 +93,7 @@ export function ReferenceDocumentsModal({
               <p className="text-sm text-red-600">Không tải được tài liệu tham khảo.</p>
               <button
                 type="button"
-                onClick={() => setRetry((value) => value + 1)}
+                onClick={() => void refetch()}
                 className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white"
               >
                 Thử lại

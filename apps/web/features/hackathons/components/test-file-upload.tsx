@@ -1,5 +1,7 @@
 "use client";
 
+import { getErrorMessage } from "@/lib/api";
+
 import React, { useRef, useState } from "react";
 import { CheckCircle2, FileSpreadsheet, Loader2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
@@ -67,8 +69,8 @@ export function TestFileUpload({
       setFileName(file.name);
       onChange(presign.public_url);
       toast.success(`${label} đã được tải lên S3.`);
-    } catch (error: any) {
-      toast.error(error?.message || `Không thể tải ${label} lên S3.`);
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, `Không thể tải ${label} lên S3.`));
     } finally {
       setIsUploading(false);
       onUploadingChange?.(false);

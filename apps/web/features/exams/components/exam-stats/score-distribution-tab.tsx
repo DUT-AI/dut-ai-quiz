@@ -70,7 +70,7 @@ export function ScoreDistributionTab({ scoreDistribution }: ScoreDistributionTab
               />
               <Tooltip 
                 cursor={{ fill: 'rgba(59, 130, 246, 0.05)' }}
-                formatter={(value: any) => [`${value} thí sinh`, "Số lượng"]}
+                formatter={(value) => [`${value ?? 0} thí sinh`, "Số lượng"]}
                 labelFormatter={(label) => `Khoảng điểm: ${label}`}
                 contentStyle={{ 
                   borderRadius: '1rem', 

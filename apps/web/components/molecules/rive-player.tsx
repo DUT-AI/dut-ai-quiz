@@ -16,7 +16,7 @@ export default function RivePlayer({ playerLvl }: RivePlayerProps) {
   });
 
   const [currentRiveLvl, setCurrentRiveLvl] = useState(0);
-  const [inputsList, setInputsList] = useState<{ name: string; type: StateMachineInputType; value: any }[]>([]);
+  const [inputsList, setInputsList] = useState<{ name: string; type: StateMachineInputType; value: boolean | number }[]>([]);
 
   useEffect(() => {
     if (rive) {

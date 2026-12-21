@@ -13,7 +13,7 @@ interface ReviewFilterBarProps {
   setPoolType: (val: string) => void;
   relatedQuestionsOnly: boolean;
   setRelatedQuestionsOnly: (val: boolean) => void;
-  lessons: any[];
+  lessons: { id: string; name: string; order?: number }[];
   onReset: () => void;
 }
 
@@ -46,7 +46,7 @@ export function ReviewFilterBar({
             <option value="">— Tất cả bài học —</option>
             {lessons.map((l) => (
               <option key={l.id} value={l.id}>
-                {l.order > 0 ? `${l.order}. ` : ""}{l.name}
+                {(l.order ?? 0) > 0 ? `${l.order}. ` : ""}{l.name}
               </option>
             ))}
           </select>

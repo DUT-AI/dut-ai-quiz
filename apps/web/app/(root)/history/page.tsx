@@ -154,10 +154,10 @@ export default function HistoryPage() {
         </div>
  
         <div className="flex bg-gray-navy/5 p-1.5 rounded-2xl border border-gray-navy/10 w-full md:w-auto overflow-hidden">
-            {["ALL", "COMPLETED", "IN_PROGRESS"].map((f) => (
+            {(["ALL", "COMPLETED", "IN_PROGRESS"] as const).map((f) => (
                 <button
                     key={f}
-                    onClick={() => setFilter(f as any)}
+                    onClick={() => setFilter(f)}
                     className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${
                         filter === f 
                             ? "bg-white dark:bg-dark-blue text-primary shadow-lg" 
@@ -311,7 +311,15 @@ export default function HistoryPage() {
   );
 }
 
-function StatCard({ icon: Icon, label, value, color, delay }: any) {
+interface StatCardProps {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: string | number;
+  color: string;
+  delay: number;
+}
+
+function StatCard({ icon: Icon, label, value, color, delay }: StatCardProps) {
     return (
         <motion.div 
             initial={{ opacity: 0, y: 10 }}

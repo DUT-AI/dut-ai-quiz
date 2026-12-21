@@ -1,5 +1,7 @@
 "use client";
 
+import { getErrorMessage } from "@/lib/api";
+
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, BookOpen, ChevronDown, Loader2, X } from "lucide-react";
@@ -49,9 +51,8 @@ export function DeleteLessonModal({
         reassignToLessonId: action === "reassign" ? targetLessonId : undefined,
       });
       onClose();
-    } catch (err: any) {
-      const msg = err?.response?.data?.detail || err?.message || "Xóa bài học thất bại. Vui lòng thử lại.";
-      toast.error(msg);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, "Xóa bài học thất bại. Vui lòng thử lại."));
     }
   };
 

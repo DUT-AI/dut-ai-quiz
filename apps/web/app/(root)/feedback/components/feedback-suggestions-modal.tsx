@@ -1,6 +1,7 @@
 "use client";
+import { useMounted } from "@/hooks/use-mounted";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X, Sparkles, MessageSquare, AlertTriangle, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,12 +12,7 @@ interface FeedbackSuggestionsModalProps {
 }
 
 export function FeedbackSuggestionsModal({ isOpen, onClose }: FeedbackSuggestionsModalProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    return () => setMounted(false);
-  }, []);
+  const mounted = useMounted();
 
   // Handle escape key
   useEffect(() => {

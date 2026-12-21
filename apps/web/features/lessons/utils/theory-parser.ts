@@ -76,21 +76,29 @@ export function extractHeadings(markdown: string): HeadingItem[] {
     return headings;
 }
 
+interface HastNode {
+  type: string;
+  tagName?: string;
+  value?: string;
+  properties?: Record<string, unknown>;
+  children?: HastNode[];
+}
+
 /**
  * Rehype plugin to dynamically assign IDs to heading elements matching our TOC algorithm
  */
 export function rehypeHeadingIds() {
-  return (tree: any) => {
+  return (tree: HastNode) => {
     const slugCounts = new Map<string, number>();
 
-    function walk(node: any) {
-      if (node.type === "element" && /^h[1-4]$/.test(node.tagName)) {
+    function walk(node: HastNode) {
+      if (node.type === "element" && node.tagName && /^h[1-4]$/.test(node.tagName)) {
         let text = "";
         if (node.children) {
-          const extractText = (children: any[]): string => {
+          const extractText = (children: HastNode[]): string => {
             return children
-              .map((c: any) => {
-                if (c.type === "text") return c.value;
+              .map((c) => {
+                if (c.type === "text") return c.value ?? "";
                 if (c.type === "element" && c.children) return extractText(c.children);
                 return "";
               })

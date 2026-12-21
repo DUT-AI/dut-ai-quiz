@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { getErrorMessage } from "@/lib/api";
 import { useImportPDF, useUploadPDF, useLessons } from "@/lib/queries";
 import { Card } from "@/components/ui/card";
 import { Upload, AlertCircle, Loader2, X, FileText, AlertTriangle } from "lucide-react";
@@ -93,8 +94,8 @@ export function PdfImport({ lessonId: propLessonId, onSuccess, onClose }: PdfImp
           throw new Error(res?.error || "Không nhận được Job ID từ server");
         }
       }
-    } catch (err: any) {
-      const errMsgStr = err.detail || err.message || "";
+    } catch (err: unknown) {
+      const errMsgStr = getErrorMessage(err, "");
       if (errMsgStr.includes("PDF_LOCKED")) {
         setErrorMsg(null);
         setStep("password");
@@ -134,8 +135,8 @@ export function PdfImport({ lessonId: propLessonId, onSuccess, onClose }: PdfImp
           throw new Error(res?.error || "Mật khẩu PDF không đúng");
         }
       }
-    } catch (err: any) {
-      const errMsgStr = err.detail || err.message || "";
+    } catch (err: unknown) {
+      const errMsgStr = getErrorMessage(err, "");
       setErrorMsg(errMsgStr || "Lỗi giải mã PDF");
     }
   };

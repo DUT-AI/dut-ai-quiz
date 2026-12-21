@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { getErrorMessage } from "@/lib/api";
 import { useStartGameSession } from "../queries";
 import {
   type GameQuestion,
@@ -95,9 +96,9 @@ export function useGameSession({ lessonSlug, initialSession }: UseGameSessionPro
 
         setGameResult("playing");
         setScreen("playing");
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("[useGameSession] initializeGame error:", err);
-        toast.error(`Lỗi khởi tạo game: ${err.message || err}`);
+        toast.error(`Lỗi khởi tạo game: ${getErrorMessage(err, "Lỗi không xác định")}`);
         router.push(`/lessons/${lessonSlug}`);
       }
     },
@@ -119,9 +120,9 @@ export function useGameSession({ lessonSlug, initialSession }: UseGameSessionPro
           onSuccess: (data) => {
             initializeGame(data);
           },
-          onError: (err: any) => {
+          onError: (err: unknown) => {
             console.error("[useGameSession] startSessionMutation error:", err);
-            toast.error(err.message || "Không thể khởi tạo đấu trường!");
+            toast.error(getErrorMessage(err, "Không thể khởi tạo đấu trường!"));
             router.push(`/lessons/${lessonSlug}`);
           },
         }
@@ -138,8 +139,8 @@ export function useGameSession({ lessonSlug, initialSession }: UseGameSessionPro
           initializeGame(data);
           toast.success("Trận đấu mới đã bắt đầu!");
         },
-        onError: (err: any) => {
-          toast.error(err.message || "Không thể bắt đầu trận đấu mới!");
+        onError: (err: unknown) => {
+          toast.error(getErrorMessage(err, "Không thể bắt đầu trận đấu mới!"));
         },
       }
     );

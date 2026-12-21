@@ -1,6 +1,7 @@
 "use client";
+import { useMounted } from "@/hooks/use-mounted";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useMemo } from "react";
 import { Folder, ChevronRight, BookOpen, Layers, Milestone } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { StepNode } from "./step-node";
@@ -59,11 +60,7 @@ const DYNAMIC_THEMES = [
 
 export function ModuleTrack({ module, lessons, index }: Props) {
   const { expandedModuleIds, toggleModule } = useLearningPathStore();
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  const isMounted = useMounted();
 
   const isExpanded = isMounted
     ? (expandedModuleIds[module.id] ?? (index === 0))

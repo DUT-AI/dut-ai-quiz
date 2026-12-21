@@ -58,7 +58,7 @@ export default function QuestionsReviewPage() {
         <ReviewEmptyState />
       ) : (
         <div className="space-y-6">
-          {questions.map((q: any, qIdx: number) => (
+          {questions.map((q, qIdx) => (
             <ReviewQuestionCard
               key={q.id}
               question={q}

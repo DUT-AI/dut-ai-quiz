@@ -71,7 +71,7 @@ export default function TestEnvironmentPage() {
   // Countdown timer hook with server clock skew compensation
   const timer = useExamTimer({
     expiresAt: data?.attempt?.expires_at,
-    serverTime: (data as any)?.server_time,
+    serverTime: data?.server_time,
     isSubmitting: session.isSubmitting,
     onExpire: async () => {
       await session.autoSubmit();
@@ -105,7 +105,7 @@ export default function TestEnvironmentPage() {
     }
   }, [data, attemptId, router]);
 
-  const questions = (data?.questions || []) as any[];
+  const questions = data?.questions ?? [];
 
   // Clamp index if stored index is out of bounds
   useEffect(() => {
@@ -139,7 +139,7 @@ export default function TestEnvironmentPage() {
           <div className="space-y-2">
             <h2 className="text-2xl font-black text-dark-blue dark:text-white uppercase">Lỗi nạp bài thi</h2>
             <p className="text-gray-navy dark:text-light-blue/60 font-medium">
-              {(error as any).response?.data?.detail || (error as any).message || "Không thể kết nối với máy chủ."}
+              {getErrorMessage(error, "Không thể kết nối với máy chủ.")}
             </p>
           </div>
           <button 

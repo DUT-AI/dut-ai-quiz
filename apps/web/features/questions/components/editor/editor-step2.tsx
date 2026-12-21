@@ -1,5 +1,10 @@
 import React from "react";
-import { useFormContext, Controller } from "react-hook-form";
+import {
+  useFormContext,
+  Controller,
+  type FieldArrayWithId,
+  type UseFieldArrayAppend,
+} from "react-hook-form";
 import { CheckCircle2, ImageIcon, Loader2, Trash2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { handlePasteImage } from "@/lib/upload-utils";
@@ -12,8 +17,8 @@ const newOption = () => ({
 });
 
 interface EditorStep2Props {
-  fields: Record<string, any>[];
-  append: (value: any) => void;
+  fields: FieldArrayWithId<QuestionFormValues, "options", "id">[];
+  append: UseFieldArrayAppend<QuestionFormValues, "options">;
   remove: (index: number) => void;
   uploading: string | null;
   onUploadFile: (file: File, field: string) => Promise<void>;

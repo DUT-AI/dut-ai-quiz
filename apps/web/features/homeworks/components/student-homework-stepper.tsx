@@ -1,4 +1,3 @@
-"use client";
 
 import React from "react";
 import { Check, Circle, Loader2, X } from "lucide-react";

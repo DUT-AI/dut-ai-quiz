@@ -1,5 +1,7 @@
 "use client";
 
+import { getErrorMessage } from "@/lib/api";
+
 import React, { useState } from "react";
 import { MessageSquare, RefreshCw, AlertCircle, ArrowUpDown } from "lucide-react";
 import { useComments, useCreateComment } from "../queries";
@@ -47,8 +49,8 @@ export function CommentList({
       });
       toast.success("Bình luận của bạn đã được đăng!");
       if (onSuccess) onSuccess();
-    } catch (err: any) {
-      toast.error(err.message || "Không thể đăng bình luận.");
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, "Không thể đăng bình luận."));
     }
   };
 

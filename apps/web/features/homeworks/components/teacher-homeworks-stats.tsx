@@ -1,4 +1,3 @@
-"use client";
 
 import { BookOpenCheck, GraduationCap, Users } from "lucide-react";
 

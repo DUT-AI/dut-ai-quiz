@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type UseQueryOptions } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch, apiClient, apiFetch } from "@/lib/api";
 import { QuestionOutSchema, type QuestionOut } from "../questions/types";
 import { z } from "zod";
@@ -46,7 +46,9 @@ export function useExams() {
   });
 }
 
-export function useExamsFull(options?: any) {
+export function useExamsFull(
+  options?: Omit<UseQueryOptions<ExamOut[]>, "queryKey" | "queryFn">
+) {
   return useQuery<ExamOut[]>({
     queryKey: ["exams-full"],
     queryFn: () => apiGet<ExamOut[]>("/api/v1/exams", z.array(ExamOutSchema)),

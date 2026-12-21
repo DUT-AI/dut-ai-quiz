@@ -6,10 +6,11 @@ import { Swords, Play, RotateCcw, Loader2, AlertTriangle } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { useStartGameSession } from "@/features/game/queries";
+import type { GameSession } from "@/features/game/types";
 
 interface GameTabHeroProps {
   slug: string;
-  activeSession: any;
+  activeSession: (Partial<GameSession> & { id?: string; session_id?: string }) | null | undefined;
   isLoadingSession: boolean;
   hasGameQuestions?: boolean;
 }

@@ -1,6 +1,7 @@
 "use client";
+import { useMounted } from "@/hooks/use-mounted";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { getBossName } from "../types";
@@ -16,11 +17,7 @@ export default function GameAlertOverlay({
   stage,
   onAnimationComplete,
 }: GameAlertOverlayProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   if (!mounted) return null;
 

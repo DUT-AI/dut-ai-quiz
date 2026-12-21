@@ -1,5 +1,7 @@
 "use client";
 
+import { getErrorMessage } from "@/lib/api";
+
 import React, { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useExam, useStartAttempt, useActiveAttempt } from "@/lib/queries";
@@ -36,8 +38,8 @@ export default function ExamEntrancePage() {
     try {
       const res = await startAttempt.mutateAsync({ examId, action });
       router.push(`/exams/${examId}/attempt/${res.attempt_id}`);
-    } catch (err: any) {
-      alert(err.message || "Không thể bắt đầu kỳ thi. Vui lòng thử lại.");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Không thể bắt đầu kỳ thi. Vui lòng thử lại."));
       setIsStarting(false);
     }
   };

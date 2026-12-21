@@ -36,9 +36,10 @@ export default function TeacherHackathonDetailPage() {
   const { data: hackathon, isLoading, error } = useHackathon(hackathonId);
   const deleteMutation = useDeleteHackathon();
 
+  type HackathonTeacherTab = "tasks" | "registrations" | "edit";
   const tabParam = searchParams?.get("tab");
-  const initialTab = (tabParam === "registrations" || tabParam === "edit") ? tabParam : "tasks";
-  const [activeTab, setActiveTab] = useState<"tasks" | "registrations" | "edit">(initialTab);
+  const initialTab: HackathonTeacherTab = (tabParam === "registrations" || tabParam === "edit") ? tabParam : "tasks";
+  const [activeTab, setActiveTab] = useState<HackathonTeacherTab>(initialTab);
 
   const isOwner = isOwnerOrAdmin(user, hackathon?.created_by);
 
@@ -188,7 +189,7 @@ export default function TeacherHackathonDetailPage() {
       </motion.div>
 
       {/* Tab Selector Navigation using Shadcn Tabs */}
-      <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as any)} className="w-full">
+      <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as HackathonTeacherTab)} className="w-full">
         <TabsList>
           <TabsTrigger value="tasks">
             <FileCode className="size-4" />

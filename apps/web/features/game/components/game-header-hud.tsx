@@ -1,4 +1,3 @@
-"use client";
 
 import React from "react";
 import { Swords, Trophy, Skull, Lock } from "lucide-react";

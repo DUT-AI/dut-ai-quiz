@@ -8,9 +8,14 @@ import StepInfo, { ExamInfoData } from "./StepInfo";
 import StepParticipants from "./StepParticipants";
 import StepQuestions from "./StepQuestions";
 import { useCreateExam, useSetExamQuestions, useUpdateExam } from "@/lib/queries";
+import type { ExamOut } from "@/lib/types";
+
+type InitialExamData = ExamOut & {
+  questions?: { id: string }[];
+};
 
 interface Props {
-  initialData?: any; // For editing
+  initialData?: InitialExamData; // For editing
 }
 
 const STEPS = [
@@ -33,10 +38,12 @@ export default function ExamStepper({ initialData }: Props) {
     show_answers: initialData?.show_answers ?? false,
   });
   const [accessScope, setAccessScope] = useState<"PUBLIC" | "RESTRICTED">(
-    initialData?.access_scope ?? (initialData?.participant_ids?.length > 0 ? "RESTRICTED" : "PUBLIC")
+    initialData?.access_scope === "RESTRICTED" || (initialData?.participant_ids?.length ?? 0) > 0
+      ? "RESTRICTED"
+      : "PUBLIC"
   );
   const [participantIds, setParticipantIds] = useState<number[]>(initialData?.participant_ids ?? []);
-  const [questionIds, setQuestionIds] = useState<string[]>(initialData?.questions?.map((q: any) => q.id) ?? []);
+  const [questionIds, setQuestionIds] = useState<string[]>(initialData?.questions?.map((q) => q.id) ?? []);
   const [isSaving, setIsSaving] = useState(false);
 
   const createExam = useCreateExam();
@@ -64,7 +71,7 @@ export default function ExamStepper({ initialData }: Props) {
         end_time: formData.end_time || null,
         access_scope: accessScope,
         participant_ids: accessScope === "PUBLIC" ? [] : participantIds,
-      } as any;
+      };
 
       let examId = initialData?.id;
       if (examId) {

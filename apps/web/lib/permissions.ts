@@ -63,7 +63,12 @@ export function hasAnyRole(user: UserRoleSource, allowedRoles: (AppRole | string
 /**
  * Kiểm tra quyền sở hữu (Chỉ Owner hoặc Admin)
  */
-export function isOwnerOrAdmin(user: any, ownerId?: number | null): boolean {
+export type OwnerCheckUser =
+  | (NonNullable<UserRoleSource> & { id?: number | string | null })
+  | null
+  | undefined;
+
+export function isOwnerOrAdmin(user: OwnerCheckUser, ownerId?: number | null): boolean {
   if (!user) return false;
   const userRoles = getUserNormalizedRoles(user);
   if (

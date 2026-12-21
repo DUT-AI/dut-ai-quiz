@@ -1,4 +1,3 @@
-"use client";
 
 import React from "react";
 import { StudentHackathonList } from "@/features/hackathons/components";

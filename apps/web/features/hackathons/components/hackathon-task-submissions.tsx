@@ -1,5 +1,7 @@
 "use client";
 
+import { getErrorMessage } from "@/lib/api";
+
 import React, { useState, useRef } from "react";
 import { toast } from "sonner";
 import {
@@ -101,8 +103,8 @@ export function HackathonTaskSubmissions({ hackathonId, taskId }: HackathonTaskS
         },
       });
       toast.success("Nộp bài thành công! Tiến trình chấm điểm đang bắt đầu.");
-    } catch (err: any) {
-      toast.error(err.message || "Đã xảy ra lỗi khi nộp bài!");
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, "Đã xảy ra lỗi khi nộp bài!"));
       throw err;
     } finally {
       setIsUploading(false);
@@ -116,8 +118,8 @@ export function HackathonTaskSubmissions({ hackathonId, taskId }: HackathonTaskS
     try {
       await cancelMutation.mutateAsync(subId);
       toast.success("Hủy lượt chấm bài thành công!");
-    } catch (err: any) {
-      toast.error(err.message || "Không thể hủy lượt chấm bài này!");
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, "Không thể hủy lượt chấm bài này!"));
     }
   };
 

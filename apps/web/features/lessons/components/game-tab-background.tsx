@@ -1,13 +1,10 @@
 "use client";
+import { useMounted } from "@/hooks/use-mounted";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 
 export function GameTabBackground() {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   if (!mounted) return null;
 

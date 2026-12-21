@@ -1,4 +1,5 @@
 "use client";
+import { useMounted } from "@/hooks/use-mounted";
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
@@ -9,10 +10,9 @@ import { motion, AnimatePresence } from "framer-motion";
 
 export function ImageZoomPortal() {
   const [selectedImg, setSelectedImg] = useState<string | null>(null);
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useMounted();
 
   useEffect(() => {
-    setIsMounted(true);
     const handleClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       if (target.tagName === "IMG" && target.classList.contains("clickable-img")) {

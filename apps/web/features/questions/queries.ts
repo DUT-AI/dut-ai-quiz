@@ -12,6 +12,7 @@ import {
   type PDFParseResponse,
   type TagOut,
 } from "./types";
+import { RelativeDocumentSchema, type RelativeDocument } from "@/lib/types";
 
 export function useQuestions(params?: {
   pool_type?: string;
@@ -148,7 +149,12 @@ export function useBulkCreateQuestions() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: {
-      questions: { question: string; options: any[]; solution?: string; pool_type?: string }[];
+      questions: {
+        question: string;
+        options: { text: string; is_correct?: boolean; fixed?: boolean }[];
+        solution?: string;
+        pool_type?: string;
+      }[];
       lesson_id?: string;
       pool_type?: string;
       tags?: string[];
@@ -260,6 +266,19 @@ export function useQuestion(id: string) {
   });
 }
 
+export function useRelativeDocuments(questionId: string) {
+  return useQuery({
+    queryKey: ["questions", questionId, "relative-documents"],
+    queryFn: () =>
+      apiGet<RelativeDocument[]>(
+        `/api/v1/questions/${questionId}/relative-documents?limit=3`,
+        z.array(RelativeDocumentSchema)
+      ),
+    enabled: !!questionId,
+    staleTime: 30_000,
+  });
+}
+
 export function useImportSessionStatus(jobId: string, enabled: boolean = false) {
   return useQuery({
     queryKey: ["pdf-import", "status", jobId],
@@ -289,7 +308,7 @@ export function useDraftQuestions(jobId: string) {
     queryKey: ["pdf-import", "questions", jobId],
     queryFn: () =>
       apiGet<{
-        questions: any[];
+        questions: QuestionOut[];
         total: number;
       }>(`/api/v1/pdf-import/${jobId}/questions`),
     enabled: !!jobId,
@@ -358,7 +377,9 @@ export function useCheckRelatedQuestions(params: {
   return useQuery({
     queryKey: ["questions", "related-live", params.content, params.pool_type],
     queryFn: () => {
-      return apiPost<any[]>("/api/v1/questions/related", {
+      return apiPost<
+        (QuestionOut & { score?: number; similarity?: number; distance?: number })[]
+      >("/api/v1/questions/related", {
         content: params.content,
         pool_type: params.pool_type || "PRACTICE",
         limit: 5,

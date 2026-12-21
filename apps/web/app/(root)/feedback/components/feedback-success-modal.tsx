@@ -1,6 +1,7 @@
 "use client";
+import { useMounted } from "@/hooks/use-mounted";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Heart, Smile } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,13 +27,8 @@ interface HeartParticle {
 }
 
 export function FeedbackSuccessModal({ isOpen, onClose }: FeedbackSuccessModalProps) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    setMounted(true);
-    return () => setMounted(false);
-  }, []);
 
   // Handle escape key
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { getErrorMessage } from "@/lib/api";
 import { useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/context/auth-context";
 import { useRouter } from "next/navigation";
@@ -30,8 +31,8 @@ export function useLogin() {
       toast.success("Signed in successfully!");
       router.push("/dashboard");
     },
-    onError: (err: any) => {
-      toast.error(err.message || "Failed to sign in");
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, "Failed to sign in"));
     },
   });
 

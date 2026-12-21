@@ -42,7 +42,7 @@ export function LessonDndContext({
   
   const [activeModule, setActiveModule] = useState<Module | null>(null);
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
-  const [activeOrderGroup, setActiveOrderGroup] = useState<any | null>(null);
+  const [activeOrderGroup, setActiveOrderGroup] = useState<Record<string, unknown> | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -57,7 +57,7 @@ export function LessonDndContext({
     } else if (type === "Lesson") {
       setActiveLesson(active.data.current?.lesson);
     } else if (type === "OrderGroup") {
-      setActiveOrderGroup(active.data.current);
+      setActiveOrderGroup(active.data.current ?? null);
     }
   };
 

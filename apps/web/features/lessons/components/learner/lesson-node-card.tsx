@@ -1,4 +1,5 @@
 "use client";
+import { useMounted } from "@/hooks/use-mounted";
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -57,13 +58,9 @@ export function LessonNodeCard({ lesson, index }: Props) {
   const router = useRouter();
   const Icon = getLessonIcon(lesson?.name);
   const [isLoading, setIsLoading] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useMounted();
   const setLastVisitedLesson = useLearningPathStore((s) => s.setLastVisitedLesson);
   const lastVisitedLesson = useLearningPathStore((s) => s.lastVisitedLesson);
-
-  React.useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const isRecentlyVisited =
     isMounted &&

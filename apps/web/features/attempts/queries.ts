@@ -95,7 +95,7 @@ export function useRecordFocusEvent() {
       event: string;
       clientEventId: string;
     }) =>
-      apiPost<{ tab_out_count: number; action: string; attempt?: any }>(
+      apiPost<{ tab_out_count: number; action: string; attempt?: unknown }>(
         `/api/v1/attempts/${attemptId}/focus-events`,
         {
           event,

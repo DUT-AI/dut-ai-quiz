@@ -20,7 +20,7 @@ export function LiveDuplicateChecker({ content, poolType }: Props) {
   });
 
   // Find duplicates with similarity score >= 0.85
-  const duplicate = related.find((r) => r.score >= 0.85);
+  const duplicate = related.find((r) => (r.score ?? 0) >= 0.85);
 
   if (isLoading) {
     return (
@@ -36,7 +36,7 @@ export function LiveDuplicateChecker({ content, poolType }: Props) {
       <div className="mt-2 text-xs bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 rounded-xl p-3 text-amber-700 dark:text-amber-400 flex items-start gap-2 animate-in fade-in duration-200">
         <AlertTriangle className="size-4 shrink-0 mt-0.5" />
         <div>
-          <p className="font-bold">Cảnh báo trùng lặp ({Math.round(duplicate.score * 100)}%):</p>
+          <p className="font-bold">Cảnh báo trùng lặp ({Math.round((duplicate.score ?? 0) * 100)}%):</p>
           <p className="line-clamp-2 italic text-slate-600 dark:text-slate-400 mt-0.5">
             &ldquo;{duplicate.content}&rdquo;
           </p>

@@ -3,6 +3,7 @@
 import { useReducer, useCallback } from "react";
 import { toast } from "sonner";
 
+import { getErrorMessage } from "@/lib/api";
 import { useUseGameItem } from "../queries";
 import {
   type GameQuestion,
@@ -170,8 +171,8 @@ export function useGameItems({
                 setGamification(data.updated_gamification);
               }
             },
-            onError: (err: any) => {
-              toast.error(err.message || "Không thể sử dụng vật phẩm lúc này!");
+            onError: (err: unknown) => {
+              toast.error(getErrorMessage(err, "Không thể sử dụng vật phẩm lúc này!"));
             },
           }
         );

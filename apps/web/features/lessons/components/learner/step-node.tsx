@@ -1,4 +1,3 @@
-"use client";
 
 import React from "react";
 import { GitBranch, Layers, HelpCircle, Compass } from "lucide-react";

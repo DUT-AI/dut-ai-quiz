@@ -1,4 +1,3 @@
-"use client";
 
 import { Markdown } from "@/components/markdown";
 import type { QuizQuestion } from "@/lib/types";

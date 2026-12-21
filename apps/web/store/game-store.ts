@@ -46,7 +46,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         id: p.question_id,
         question_id: p.question_id,
         content: p.content,
-        options: p.options.map((o) => ({ id: o.id, text: o.text, fixed: (o as any).fixed ?? false })),
+        options: p.options.map((o) => ({
+          id: o.id,
+          text: o.text,
+          fixed: "fixed" in o ? Boolean((o as { fixed?: boolean }).fixed) : false,
+        })),
         userSelectedOptionId: undefined,
       }));
       set({

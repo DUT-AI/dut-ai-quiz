@@ -1,4 +1,5 @@
 "use client";
+import { useMounted } from "@/hooks/use-mounted";
 
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -19,15 +20,10 @@ interface DescriptionEditorModalProps {
 }
 
 export function DescriptionEditorModal({ open, initialValue, onClose, onSave }: DescriptionEditorModalProps) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [value, setValue] = useState(initialValue);
   const [activeTabMobile, setActiveTabMobile] = useState<"edit" | "preview">("edit");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    setMounted(true);
-    return () => setMounted(false);
-  }, []);
 
   useEffect(() => {
     if (open) {

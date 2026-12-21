@@ -8,7 +8,7 @@ interface LessonCardProps {
   lesson: Lesson;
   onEdit?: () => void;
   onDelete?: () => void;
-  dragHandleProps?: any;
+  dragHandleProps?: React.HTMLAttributes<HTMLElement>;
   isDragging?: boolean;
   showGrip?: boolean;
 }
