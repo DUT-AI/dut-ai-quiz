@@ -1,7 +1,8 @@
 from uuid import UUID
+from urllib.parse import quote
 
 from dishka.integrations.fastapi import FromDishka, inject
-from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile
 
 from apps.api.deps import CurrentUser, EducatorUser, ManageService
 from apps.api.schemas.lessons import (
@@ -28,9 +29,11 @@ from modules.learning.application.dtos import (
     LessonReorderDTO,
     LessonUpdateDTO,
 )
+from modules.learning.application.ports import LessonPdfAssetError
 from modules.learning.application.use_cases import (
     CreateLessonUseCase,
     DeleteLessonUseCase,
+    ExportLessonPdfUseCase,
     GetLessonBySlugUseCase,
     GetLessonDetailUseCase,
     GetLessonExercisesUseCase,
@@ -77,6 +80,32 @@ async def get_lesson_by_slug(
     if not res:
         raise HTTPException(status_code=404, detail="Lesson not found")
     return res
+
+
+@router.get("/by-slug/{slug}/pdf")
+@inject
+async def export_lesson_pdf(
+    slug: str,
+    user: CurrentUser,
+    use_case: FromDishka[ExportLessonPdfUseCase],
+):
+    try:
+        pdf_bytes = await use_case.execute(slug)
+    except LessonPdfAssetError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if pdf_bytes is None:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+
+    filename = f"{slug}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": (
+                f"attachment; filename=lesson.pdf; filename*=UTF-8''{quote(filename)}"
+            )
+        },
+    )
 
 
 @router.get("/{lesson_id}/questions", response_model=list[QuestionOut])
