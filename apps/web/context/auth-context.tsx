@@ -2,13 +2,17 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiGet, apiPostJson } from "@/lib/api";
-
-import { AppRole, getUserNormalizedRoles, hasAnyRole, normalizeRole } from "@/lib/permissions";
+import { apiGet, apiPostJson, getErrorMessage, getErrorStatus } from "@/lib/api";
+import { AppRole, getUserNormalizedRoles, hasAnyRole } from "@/lib/permissions";
+import { clearStorageByPrefix } from "@/lib/storage";
 import type { Schema } from "@/types/api";
 
 export type AuthUser = Schema<"MeProfileDTO">;
 export type MeResponse = Schema<"MeResponseDTO">;
+
+interface AuthActionResponse {
+  is_success?: boolean;
+}
 
 export interface UserContextType {
   user: AuthUser | null;
@@ -63,22 +67,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setUser(null);
           }
           return;
-        } catch (error: any) {
-          const status = typeof error?.status === "number" ? error.status : 0;
+        } catch (error: unknown) {
+          const status = getErrorStatus(error);
           const isTransient = status === 0 || status >= 500;
           if (!isTransient) {
             setUser(null);
             return;
           }
           if (attempt < retryDelaysMs.length) {
-            await new Promise((resolve) => setTimeout(resolve, retryDelaysMs[attempt]));
+            await new Promise((resolve) =>
+              setTimeout(resolve, retryDelaysMs[attempt])
+            );
             continue;
           }
           setUser(null);
           setAuthError(
-            error instanceof Error && error.message
-              ? error.message
-              : "Không thể kết nối tới máy chủ"
+            getErrorMessage(error, "Không thể kết nối tới máy chủ")
           );
         }
       }
@@ -93,43 +97,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
-      const res = await apiPostJson<any>("/api/v1/auth/login", { email, password });
+      const res = await apiPostJson<AuthActionResponse>("/api/v1/auth/login", {
+        email,
+        password,
+      });
       if (res.is_success) {
         await fetchUser();
         return true;
       }
       return false;
-    } catch (error) {
+    } catch {
       return false;
     }
   };
 
   const logout = async () => {
     try {
-      await apiPostJson<any>("/api/v1/auth/logout", {});
+      await apiPostJson<AuthActionResponse>("/api/v1/auth/logout", {});
     } finally {
-      if (typeof window !== "undefined") {
-        try {
-          // Clear practice progress from sessionStorage
-          for (let i = 0; i < sessionStorage.length; i++) {
-            const key = sessionStorage.key(i);
-            if (key && key.startsWith("practice_progress_")) {
-              sessionStorage.removeItem(key);
-              i--;
-            }
-          }
-          // Clear practice progress from localStorage
-          for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
-            if (key && key.startsWith("practice_progress_")) {
-              localStorage.removeItem(key);
-              i--;
-            }
-          }
-        } catch (e) {
-          console.error("Failed to clear practice progress on logout", e);
-        }
-      }
+      clearStorageByPrefix("practice_progress_", "session");
+      clearStorageByPrefix("practice_progress_", "local");
       setUser(null);
       router.push("/login");
     }
@@ -152,25 +139,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isMentor ||
     isTrainer;
 
-  const isGuest = !isAdmin && !isSubAdmin && !isProjectDeveloper && !isEducator && !isTeammate && !isHR;
+  const isGuest =
+    !isAdmin &&
+    !isSubAdmin &&
+    !isProjectDeveloper &&
+    !isEducator &&
+    !isTeammate &&
+    !isHR;
 
-  // Granular capability flags based on Use Case Diagram & verified requirements:
-  // 1. LMS Management (Lessons, Homeworks, Questions): Admin & Educator ONLY
   const canManageLessons = isAdmin || isEducator;
   const canManageHomeworks = isAdmin || isEducator;
   const canManageQuestions = isAdmin || isEducator;
-
-  // 2. Exam Management: Admin & Sub-Admin ONLY
   const canManageExams = isAdmin || isSubAdmin;
-
-  // 3. Hackathon Management: Admin & Project Developer ONLY
   const canManageHackathons = isAdmin || isProjectDeveloper;
-
-  // 4. Stats: Admin, Sub-Admin, Educator
   const canManageStats = isAdmin || isSubAdmin || isEducator;
-
-  // 5. General Teacher Portal Entry
-  const canManage = canManageLessons || canManageExams || canManageHackathons || canManageStats;
+  const canManage =
+    canManageLessons ||
+    canManageExams ||
+    canManageHackathons ||
+    canManageStats;
 
   const checkHasRole = (role: AppRole | string) => {
     return hasAnyRole(user, [role]);

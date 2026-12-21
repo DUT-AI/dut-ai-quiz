@@ -85,6 +85,15 @@ class MockLessonRepository(ILessonRepository):
     async def update(self, entity: LessonEntity) -> LessonEntity:
         return entity
 
+    async def bulk_update_order(
+        self, items: list[tuple[UUID, int, UUID | None]]
+    ) -> None:
+        by_id = {item.id: item for item in self.lessons}
+        for lesson_id, order, module_id in items:
+            if lesson_id in by_id:
+                by_id[lesson_id].order = order
+                by_id[lesson_id].module_id = module_id
+
     async def delete(self, entity: LessonEntity) -> None:
         self.lessons = [item for item in self.lessons if item.id != entity.id]
 
@@ -171,6 +180,14 @@ class MockHomeworkRepository(IHomeworkRepository):
     async def count_active_by_lesson(self, lesson_id: UUID) -> int:
         return len([hw for hw in self.homeworks if hw.lesson_id == lesson_id])
 
+    async def count_active_by_lessons(self, lesson_ids: list[UUID]) -> dict[UUID, int]:
+        counts: dict[UUID, int] = {}
+        target = set(lesson_ids)
+        for hw in self.homeworks:
+            if hw.lesson_id in target:
+                counts[hw.lesson_id] = counts.get(hw.lesson_id, 0) + 1
+        return counts
+
     async def list_submissions_for_sync_by_lesson(self, lesson_id: UUID) -> list[Any]:
         return []
 
@@ -207,6 +224,18 @@ class MockQuestionRepository(IQuestionRepository):
                 if q.lesson_id == lesson_id and q.pool_type == pool_type
             ]
         )
+
+    async def count_by_lessons_and_pool(
+        self, lesson_ids: list[UUID], pool_type=None
+    ) -> dict[UUID, int]:
+        counts: dict[UUID, int] = {}
+        target = set(lesson_ids)
+        for q in self.questions:
+            if q.lesson_id in target and (
+                pool_type is None or q.pool_type == pool_type
+            ):
+                counts[q.lesson_id] = counts.get(q.lesson_id, 0) + 1
+        return counts
 
     async def add(self, entity):
         return entity

@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.assessment.application.dtos.attempts import AnswerItem, AttemptAnswersPatch
 from modules.assessment.application.use_cases.attempts import (
     GetAttemptUseCase,
@@ -25,7 +25,7 @@ async def test_patch_answers_allowed_within_grace_period():
     att_repo = AsyncMock()
     user_id = 100
     attempt_id = uuid4()
-    now = now_ict()
+    now = now_utc()
 
     # Expires in past 5 seconds (within 10s grace period)
     att = AttemptEntity(
@@ -57,7 +57,7 @@ async def test_patch_answers_rejected_after_grace_period():
     att_repo = AsyncMock()
     user_id = 100
     attempt_id = uuid4()
-    now = now_ict()
+    now = now_utc()
 
     # Expired 15 seconds ago (> 10s grace period)
     att = AttemptEntity(
@@ -97,9 +97,9 @@ async def test_get_attempt_bulk_loads_questions():
         id=attempt_id,
         exam_id=uuid4(),
         user_id=user_id,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
-        expires_at=now_ict() + timedelta(minutes=30),
+        expires_at=now_utc() + timedelta(minutes=30),
         score=None,
         status=AttemptStatus.IN_PROGRESS,
         tab_out_count=0,
@@ -124,7 +124,7 @@ async def test_get_attempt_bulk_loads_questions():
         lesson_id=None,
         tags=[],
         created_by=1,
-        created_at=now_ict(),
+        created_at=now_utc(),
     )
     q2 = QuestionEntity(
         id=q2_id,
@@ -138,7 +138,7 @@ async def test_get_attempt_bulk_loads_questions():
         lesson_id=None,
         tags=[],
         created_by=1,
-        created_at=now_ict(),
+        created_at=now_utc(),
     )
     question_repo.get_by_ids.return_value = [q1, q2]
 

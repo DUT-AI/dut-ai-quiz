@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { getErrorMessage } from "@/lib/api";
+import { readStorageString, writeStorageString } from "@/lib/storage";
 import { useAntiCheat, VIOLATION_MESSAGES } from "@/hooks/use-anti-cheat";
 import {
   ExamHeader,
@@ -34,15 +36,11 @@ export default function TestEnvironmentPage() {
 
   // Local navigation state
   const [currentIndex, setCurrentIndex] = useState(() => {
-    if (typeof window === "undefined" || !attemptId) return 0;
-    try {
-      const saved = localStorage.getItem(`exam_idx_${attemptId}`);
-      if (saved !== null) {
-        const parsed = parseInt(saved, 10);
-        return isNaN(parsed) ? 0 : parsed;
-      }
-    } catch {
-      // ignore
+    if (!attemptId) return 0;
+    const saved = readStorageString(`exam_idx_${attemptId}`);
+    if (saved !== null) {
+      const parsed = parseInt(saved, 10);
+      return Number.isNaN(parsed) ? 0 : parsed;
     }
     return 0;
   });
@@ -54,16 +52,15 @@ export default function TestEnvironmentPage() {
     type: "info" | "error" | "warning";
   } | null>(null);
 
-  const handleIndexChange = useCallback((newIndex: number) => {
-    setCurrentIndex(newIndex);
-    if (typeof window !== "undefined" && attemptId) {
-      try {
-        localStorage.setItem(`exam_idx_${attemptId}`, String(newIndex));
-      } catch {
-        // ignore
+  const handleIndexChange = useCallback(
+    (newIndex: number) => {
+      setCurrentIndex(newIndex);
+      if (attemptId) {
+        writeStorageString(`exam_idx_${attemptId}`, String(newIndex));
       }
-    }
-  }, [attemptId]);
+    },
+    [attemptId]
+  );
 
   // Exam session hook (answers, debounced auto-save, submit)
   const session = useExamSession({

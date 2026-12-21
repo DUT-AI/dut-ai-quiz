@@ -5,7 +5,7 @@ import { useExamsFull } from "@/lib/queries";
 import { BookOpen, Search, ArrowRight, BarChart3, Clock, Users } from "lucide-react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { parseICT } from "@/lib/utils";
+import { parseServerDate } from "@/lib/utils";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 
@@ -67,7 +67,7 @@ export default function TeacherStatsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredExams.map((exam, idx) => {
-            const startTime = exam.start_time ? parseICT(exam.start_time) : null;
+            const startTime = exam.start_time ? parseServerDate(exam.start_time) : null;
             
             return (
               <motion.div

@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 from uuid import UUID
 
 from modules.gamification.domain.entities import (
@@ -81,6 +81,16 @@ class IGameSessionAnswerRepository(Protocol):
     async def count_by_session(self, session_id: UUID) -> int:
         """Count total answers recorded for a session."""
         ...
+
+
+class IGameLeaderboardCache(Protocol):
+    """Cache port for lesson game leaderboards."""
+
+    async def get(self, lesson_slug: str) -> list[Any] | None: ...
+
+    async def set(self, lesson_slug: str, leaderboard: list[Any]) -> None: ...
+
+    async def invalidate(self, lesson_slug: str) -> None: ...
 
 
 if TYPE_CHECKING:

@@ -53,3 +53,44 @@ class IPdfParserStrategy(abc.ABC):
         self, pdf_bytes: bytes, password: str | None = None, **kwargs
     ) -> list:
         pass
+
+
+class IDraftQuestionReviewRepository(Protocol):
+    async def list_drafts_by_session(
+        self,
+        import_session_id: UUID,
+        *,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[dict]: ...
+
+    async def get_draft(self, question_id: UUID) -> dict | None: ...
+
+    async def get_question(self, question_id: UUID) -> dict | None: ...
+
+    async def approve_draft(
+        self,
+        question_id: UUID,
+        *,
+        updated_content: str | None = None,
+        updated_solution: str | None = None,
+        updated_difficulty: str | None = None,
+        updated_lesson_id: UUID | None = None,
+    ) -> bool: ...
+
+    async def delete_draft(self, question_id: UUID) -> bool: ...
+
+    async def update_solution(
+        self,
+        question_id: UUID,
+        solution: str,
+        *,
+        is_ai_generated: bool = True,
+    ) -> bool: ...
+
+    async def set_review_lock(
+        self,
+        question_id: UUID,
+        admin_id: int,
+        locked_at: object,
+    ) -> None: ...

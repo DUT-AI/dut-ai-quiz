@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { getErrorMessage } from "@/lib/api";
+import { readStorageJson, removeStorageKey, writeStorageJson } from "@/lib/storage";
 import { usePatchAnswers, useSubmitAttempt } from "@/lib/queries";
 import type { AttemptSavedAnswerItem } from "../types";
 
@@ -24,17 +26,12 @@ export function useExamSession({
   onAutoSubmitFinished,
 }: UseExamSessionOptions) {
   const [answers, setAnswers] = useState<Record<string, string | null>>(() => {
-    if (typeof window === "undefined" || !attemptId) return {};
-    try {
-      const raw = localStorage.getItem(`${LOCAL_STORAGE_PREFIX}${attemptId}`);
-      if (raw) {
-        const parsed: LocalExamProgress = JSON.parse(raw);
-        if (parsed && typeof parsed.answers === "object") {
-          return parsed.answers;
-        }
-      }
-    } catch {
-      // ignore JSON errors
+    if (!attemptId) return {};
+    const parsed = readStorageJson<LocalExamProgress>(
+      `${LOCAL_STORAGE_PREFIX}${attemptId}`
+    );
+    if (parsed && typeof parsed.answers === "object") {
+      return parsed.answers;
     }
     return {};
   });
@@ -61,18 +58,12 @@ export function useExamSession({
       const merged = { ...serverAnswers, ...currentAnswers };
       prevAnswersRef.current = { ...merged };
       
-      // Update local storage with full merged state
-      if (typeof window !== "undefined" && attemptId) {
-        try {
-          const payload: LocalExamProgress = {
-            attemptId,
-            answers: merged,
-            lastUpdated: Date.now(),
-          };
-          localStorage.setItem(`${LOCAL_STORAGE_PREFIX}${attemptId}`, JSON.stringify(payload));
-        } catch {
-          // ignore
-        }
+      if (attemptId) {
+        writeStorageJson<LocalExamProgress>(`${LOCAL_STORAGE_PREFIX}${attemptId}`, {
+          attemptId,
+          answers: merged,
+          lastUpdated: Date.now(),
+        });
       }
       return merged;
     });
@@ -104,11 +95,9 @@ export function useExamSession({
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (isSubmitting) return;
 
-      // 1. Navigation prompt
       e.preventDefault();
       e.returnValue = "";
 
-      // 2. Immediate network flush via keepalive fetch
       const current = answersRef.current;
       const prev = prevAnswersRef.current;
       const changedIds = Object.keys(current).filter(
@@ -141,22 +130,16 @@ export function useExamSession({
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [attemptId, isSubmitting]);
 
-  // Set answer with synchronous localStorage write
   const setAnswer = useCallback(
     (questionId: string, optionId: string | null) => {
       setAnswers((prev) => {
         const next = { ...prev, [questionId]: optionId };
-        if (typeof window !== "undefined" && attemptId) {
-          try {
-            const payload: LocalExamProgress = {
-              attemptId,
-              answers: next,
-              lastUpdated: Date.now(),
-            };
-            localStorage.setItem(`${LOCAL_STORAGE_PREFIX}${attemptId}`, JSON.stringify(payload));
-          } catch {
-            // ignore
-          }
+        if (attemptId) {
+          writeStorageJson<LocalExamProgress>(`${LOCAL_STORAGE_PREFIX}${attemptId}`, {
+            attemptId,
+            answers: next,
+            lastUpdated: Date.now(),
+          });
         }
         return next;
       });
@@ -165,12 +148,8 @@ export function useExamSession({
   );
 
   const cleanupLocalProgress = useCallback(() => {
-    if (typeof window !== "undefined" && attemptId) {
-      try {
-        localStorage.removeItem(`${LOCAL_STORAGE_PREFIX}${attemptId}`);
-      } catch {
-        // ignore
-      }
+    if (attemptId) {
+      removeStorageKey(`${LOCAL_STORAGE_PREFIX}${attemptId}`);
     }
   }, [attemptId]);
 
@@ -195,11 +174,11 @@ export function useExamSession({
       const res = await submitAttempt.mutateAsync(attemptId);
       cleanupLocalProgress();
       return { success: true, data: res };
-    } catch (err: any) {
+    } catch (err: unknown) {
       setIsSubmitting(false);
       return {
         success: false,
-        error: err.message || "Nộp bài thất bại. Vui lòng thử lại.",
+        error: getErrorMessage(err, "Nộp bài thất bại. Vui lòng thử lại."),
       };
     }
   }, [attemptId, syncUnsavedAnswers, submitAttempt, cleanupLocalProgress]);

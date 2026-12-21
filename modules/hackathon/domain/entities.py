@@ -3,6 +3,8 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
+from core.utils import now_utc
+
 
 class ParticipationMode(StrEnum):
     INDIVIDUAL = "individual"
@@ -33,7 +35,7 @@ class HackathonEntity:
     def is_registration_open(self) -> bool:
         if not self.start_time:
             return True
-        return datetime.now() < self.start_time
+        return now_utc() < self.start_time
 
 
 @dataclasses.dataclass(slots=True)

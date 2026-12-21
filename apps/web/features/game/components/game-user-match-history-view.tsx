@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
+import { isUnoptimizableImageSrc } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Trophy, Clock, Swords, Award, AlertCircle, ChevronRight, CheckCircle2, XCircle } from "lucide-react";
 import { useUserMatchHistory } from "../queries";
@@ -67,10 +69,12 @@ export const GameUserMatchHistoryView: React.FC<GameUserMatchHistoryViewProps> =
       <div className="p-4 md:p-5 rounded-3xl bg-gradient-to-r from-indigo-500/10 via-purple-500/5 to-transparent dark:from-indigo-500/15 dark:via-purple-500/10 dark:to-transparent border border-indigo-500/20 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           {avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Image
               src={avatarUrl}
               alt={username}
+              width={48}
+              height={48}
+              unoptimized={isUnoptimizableImageSrc(avatarUrl)}
               className="size-12 rounded-full border-2 border-indigo-500/30 object-cover shadow-sm"
             />
           ) : (

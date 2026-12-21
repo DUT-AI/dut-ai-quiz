@@ -6,10 +6,8 @@ from dishka.integrations.fastapi import inject
 from fastapi import Depends, Header, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.config import auth_settings, manage_settings
-from core.database import get_session
 from core.security import UserSource, decode_access_token
 from core.security.auth_types import (
     SystemPermission,
@@ -62,9 +60,6 @@ class UserContext(BaseModel):
             for p in required_permissions
         }
         return bool(self.permissions & check_perms)
-
-
-SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
 def extract_auth_context_from_request(

@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 
 from core.exceptions import EntityNotFoundException
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.gamification.application.use_cases import GetGameSessionReviewUseCase
 from modules.gamification.domain.entities import (
     GameSessionAnswerEntity,
@@ -80,8 +80,8 @@ async def test_get_game_session_review_success():
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
-        completed_at=now_ict(),
+        started_at=now_utc(),
+        completed_at=now_utc(),
         status=GameSessionStatus.COMPLETED,
         question_sequence=[
             QuestionMeta(id=str(q1_id), tier=1, is_boss=False, time_limit=60),
@@ -110,7 +110,7 @@ async def test_get_game_session_review_success():
         time_response=4.2,
         points_gained=100,
         gold_gained=10,
-        answered_at=now_ict(),
+        answered_at=now_utc(),
     )
     ans2 = GameSessionAnswerEntity(
         id=uuid4(),
@@ -121,7 +121,7 @@ async def test_get_game_session_review_success():
         time_response=2.8,
         points_gained=80,
         gold_gained=10,
-        answered_at=now_ict(),
+        answered_at=now_utc(),
     )
     answer_repo.list_by_session.return_value = [ans1, ans2]
 
@@ -184,8 +184,8 @@ async def test_get_game_session_review_not_found_or_forbidden():
         id=uuid4(),
         user_id=999,
         lesson_slug="test-lesson",
-        started_at=now_ict(),
-        completed_at=now_ict(),
+        started_at=now_utc(),
+        completed_at=now_utc(),
         status=GameSessionStatus.COMPLETED,
     )
     with pytest.raises(EntityNotFoundException):

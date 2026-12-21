@@ -5,6 +5,7 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, Depends, HTTPException
 
 from apps.api.deps import CurrentUser, RequirePermissions, UserContext
+from apps.api.schemas.common import OkResponse
 from apps.api.schemas.hackathons import HackathonOut
 from core.security.auth_types import SystemPermission
 from modules.hackathon.application.dtos.hackathon import (
@@ -115,7 +116,7 @@ async def update_hackathon_route(
     return res
 
 
-@router.delete("/{hackathon_id}")
+@router.delete("/{hackathon_id}", response_model=OkResponse)
 @inject
 async def delete_hackathon_route(
     hackathon_id: UUID,

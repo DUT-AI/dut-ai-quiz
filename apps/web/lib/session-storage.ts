@@ -1,3 +1,5 @@
+import { parseServerDate } from "./datetime";
+import { readStorageJson, removeStorageKey, writeStorageJson } from "./storage";
 import type { ExamTile, QuizQuestion } from "./types";
 
 const KEY = "dut_quiz_session";
@@ -12,30 +14,17 @@ export interface SavedSession {
 }
 
 export function saveSession(data: SavedSession): void {
-  if (typeof window === "undefined") return;
-  try {
-    sessionStorage.setItem(KEY, JSON.stringify(data));
-  } catch {
-    /* quota exceeded – bỏ qua */
-  }
+  writeStorageJson(KEY, data, "session");
 }
 
 export function loadSession(): SavedSession | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = sessionStorage.getItem(KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as SavedSession;
-  } catch {
-    return null;
-  }
+  return readStorageJson<SavedSession>(KEY, "session");
 }
 
 export function clearSession(): void {
-  if (typeof window === "undefined") return;
-  sessionStorage.removeItem(KEY);
+  removeStorageKey(KEY, "session");
 }
 
 export function isSessionValid(s: SavedSession): boolean {
-  return new Date(s.expiresAt).getTime() > Date.now();
+  return parseServerDate(s.expiresAt).getTime() > Date.now();
 }

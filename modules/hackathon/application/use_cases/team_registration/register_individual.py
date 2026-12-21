@@ -1,7 +1,7 @@
-from datetime import datetime
 from uuid import UUID, uuid4
 
 from core.exceptions import AppException
+from core.utils import now_utc
 from modules.hackathon.domain.entities import (
     HackathonRegistrationEntity,
     ParticipationMode,
@@ -35,7 +35,7 @@ class RegisterIndividualUseCase:
         if hackathon.participation_mode == ParticipationMode.TEAM:
             raise AppException("Hackathon này chỉ chấp nhận đăng ký theo Đội nhóm", 400)
 
-        if hackathon.start_time and datetime.now() > hackathon.start_time:
+        if hackathon.start_time and now_utc() > hackathon.start_time:
             raise AppException("Thời hạn đăng ký đã kết thúc", 400)
 
         # Kiểm tra xem xem đã trong đội thi nào chưa
@@ -51,7 +51,7 @@ class RegisterIndividualUseCase:
                 existing_reg.status = RegistrationStatus.PENDING
                 existing_reg.rejection_reason = None
                 existing_reg.reviewed_by = None
-                existing_reg.registered_at = datetime.now()
+                existing_reg.registered_at = now_utc()
                 return await self._reg_repo.update_full(existing_reg)
             raise AppException("Bạn đã đăng ký tham gia hackathon này", 400)
 
@@ -61,6 +61,6 @@ class RegisterIndividualUseCase:
             user_id=user_id,
             team_id=None,
             status=RegistrationStatus.PENDING,
-            registered_at=datetime.now(),
+            registered_at=now_utc(),
         )
         return await self._reg_repo.add(reg)

@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
 from apps.api.deps import CurrentUser, EducatorUser
+from apps.api.schemas.common import OkResponse
 from apps.api.schemas.lessons import RelatedLessonOut, RelativeDocumentOut
 from apps.api.schemas.questions import (
     PaginatedQuestionsOut,
@@ -17,7 +18,6 @@ from apps.api.schemas.questions import (
     RelatedQuestionOut,
     RelatedQuestionsIn,
 )
-from core.ai.interface import EmbeddingServiceError
 from core.config import ai_settings
 from core.security.auth_types import SystemPermission
 from modules.learning.application.use_cases import GetRelatedLessonsUseCase
@@ -151,21 +151,16 @@ async def find_related_questions_route(
     if not user.has_permission(SystemPermission.MANAGE_QUESTION):
         pool_type = PoolType.PRACTICE
 
-    try:
-        return await use_case.execute(
-            content=body.content,
-            limit=body.limit,
-            min_score=(
-                ai_settings.related_question_min_score
-                if body.min_score is None
-                else body.min_score
-            ),
-            pool_type=pool_type,
-        )
-    except EmbeddingServiceError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return await use_case.execute(
+        content=body.content,
+        limit=body.limit,
+        min_score=(
+            ai_settings.related_question_min_score
+            if body.min_score is None
+            else body.min_score
+        ),
+        pool_type=pool_type,
+    )
 
 
 @router.get("/{question_id}", response_model=QuestionOut)
@@ -195,7 +190,7 @@ async def update_question_route(
     return q
 
 
-@router.delete("/{question_id}")
+@router.delete("/{question_id}", response_model=OkResponse)
 @inject
 async def delete_question_route(
     user: EducatorUser,
@@ -253,18 +248,13 @@ async def get_related_lessons_route(
     limit: int = Query(3, ge=1, le=10),
     min_score: float | None = Query(None, ge=-1, le=1),
 ):
-    try:
-        result = await use_case.execute(
-            question_id,
-            limit=limit,
-            min_score=(
-                ai_settings.related_lesson_min_score if min_score is None else min_score
-            ),
-        )
-    except EmbeddingServiceError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    result = await use_case.execute(
+        question_id,
+        limit=limit,
+        min_score=(
+            ai_settings.related_lesson_min_score if min_score is None else min_score
+        ),
+    )
     if result is None:
         raise HTTPException(status_code=404, detail="Question not found")
     return result
@@ -281,24 +271,19 @@ async def get_relative_document(
     limit: int = Query(3, ge=1, le=10),
     min_score: float | None = Query(None, ge=-1, le=1),
 ):
-    try:
-        result = await use_case.get_relative_document(
-            question_id,
-            limit=limit,
-            min_score=(
-                ai_settings.related_lesson_min_score if min_score is None else min_score
-            ),
-        )
-    except EmbeddingServiceError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    result = await use_case.get_relative_document(
+        question_id,
+        limit=limit,
+        min_score=(
+            ai_settings.related_lesson_min_score if min_score is None else min_score
+        ),
+    )
     if result is None:
         raise HTTPException(status_code=404, detail="Question not found")
     return result
 
 
-@router.post("/{question_id}/heartbeat")
+@router.post("/{question_id}/heartbeat", response_model=OkResponse)
 @inject
 async def heartbeat_question_route(
     user: EducatorUser,
@@ -336,10 +321,7 @@ async def publish_question_route(
     question_id: UUID,
     use_case: FromDishka[PublishQuestionUseCase],
 ):
-    try:
-        q = await use_case.execute(question_id, user.id)
-        if not q:
-            raise HTTPException(status_code=404, detail="Not found or not draft")
-        return q
-    except ValueError as e:
-        raise HTTPException(status_code=409, detail=str(e)) from e
+    q = await use_case.execute(question_id, user.id)
+    if not q:
+        raise HTTPException(status_code=404, detail="Not found or not draft")
+    return q

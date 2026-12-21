@@ -19,7 +19,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
-import { parseICT } from "@/lib/utils";
+import { parseServerDate } from "@/lib/utils";
 
 export default function ExamEntrancePage() {
   const params = useParams();
@@ -109,13 +109,13 @@ export default function ExamEntrancePage() {
                 <div>
                   <p className="text-[10px] font-black uppercase text-gray-navy opacity-40">Bắt đầu</p>
                   <p className="font-bold text-dark-blue dark:text-white">
-                    {exam.start_time ? format(parseICT(exam.start_time), "HH:mm, dd/MM/yyyy", { locale: vi }) : "Không giới hạn"}
+                    {exam.start_time ? format(parseServerDate(exam.start_time), "HH:mm, dd/MM/yyyy", { locale: vi }) : "Không giới hạn"}
                   </p>
                 </div>
                 <div>
                   <p className="text-[10px] font-black uppercase text-gray-navy opacity-40">Kết thúc</p>
                   <p className="font-bold text-dark-blue dark:text-white">
-                    {exam.end_time ? format(parseICT(exam.end_time), "HH:mm, dd/MM/yyyy", { locale: vi }) : "Không giới hạn"}
+                    {exam.end_time ? format(parseServerDate(exam.end_time), "HH:mm, dd/MM/yyyy", { locale: vi }) : "Không giới hạn"}
                   </p>
                 </div>
               </div>
@@ -177,8 +177,8 @@ export default function ExamEntrancePage() {
               </div>
             ) : (() => {
               const now = new Date();
-              const isBeforeStart = exam.start_time && parseICT(exam.start_time) > now;
-              const isAfterEnd = exam.end_time && parseICT(exam.end_time) < now;
+              const isBeforeStart = exam.start_time && parseServerDate(exam.start_time) > now;
+              const isAfterEnd = exam.end_time && parseServerDate(exam.end_time) < now;
 
               if (isBeforeStart) {
                 return (

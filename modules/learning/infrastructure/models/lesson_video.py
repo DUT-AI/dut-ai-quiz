@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import UUID as pgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database.base import Base
-from core.utils.datetime_utils import now_ict
+from core.utils.datetime_utils import now_utc
 from modules.learning.domain.entities import LessonVideoEntity
 
 
@@ -36,9 +36,9 @@ class LessonVideo(Base):
     description: Mapped[str] = mapped_column(
         Text, default="", server_default="", nullable=False
     )
-    created_at: Mapped[datetime] = mapped_column(default=now_ict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=now_utc, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
-        default=now_ict, onupdate=now_ict, nullable=False
+        default=now_utc, onupdate=now_utc, nullable=False
     )
 
     def to_entity(self) -> LessonVideoEntity:
@@ -66,6 +66,6 @@ class LessonVideo(Base):
             start_seconds=entity.start_seconds,
             order=entity.order,
             description=entity.description,
-            created_at=entity.created_at or now_ict(),
-            updated_at=entity.updated_at or now_ict(),
+            created_at=entity.created_at or now_utc(),
+            updated_at=entity.updated_at or now_utc(),
         )

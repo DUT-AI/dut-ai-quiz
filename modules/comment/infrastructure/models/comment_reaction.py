@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql.sqltypes import Enum
 
 from core.database import Base
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.comment.domain.entities import CommentReactionEntity, ReactionType
 
 
@@ -20,7 +20,7 @@ class CommentReaction(Base):
     reaction_type: Mapped[str] = mapped_column(
         Enum(ReactionType, native_enum=False, length=20)
     )
-    created_at: Mapped[datetime] = mapped_column(default=now_ict)
+    created_at: Mapped[datetime] = mapped_column(default=now_utc)
 
     def to_entity(self) -> CommentReactionEntity:
         return CommentReactionEntity(

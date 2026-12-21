@@ -5,7 +5,7 @@ from sqlalchemy.dialects.postgresql import UUID as pgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database.base import Base
-from core.utils.datetime_utils import now_ict
+from core.utils.datetime_utils import now_utc
 from modules.learning.domain.entities import ModuleEntity
 
 
@@ -20,7 +20,7 @@ class Module(Base):
     name: Mapped[str] = mapped_column()
     description: Mapped[str] = mapped_column(default="", server_default="")
     order: Mapped[int] = mapped_column(default=0, server_default="0")
-    created_at: Mapped[datetime] = mapped_column(default=now_ict)
+    created_at: Mapped[datetime] = mapped_column(default=now_utc)
 
     def to_entity(self) -> ModuleEntity:
         return ModuleEntity(

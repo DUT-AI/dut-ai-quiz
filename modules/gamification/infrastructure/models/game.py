@@ -8,7 +8,7 @@ from sqlalchemy.dialects.postgresql import UUID as pgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database import Base
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.gamification.domain.entities import GameSessionEntity
 from modules.gamification.domain.value_objects import (
     GameSessionStatus,
@@ -32,7 +32,7 @@ class GameSession(Base):
         default=GameSessionStatus.IN_PROGRESS,
         nullable=False,
     )
-    started_at: Mapped[datetime] = mapped_column(default=now_ict, nullable=False)
+    started_at: Mapped[datetime] = mapped_column(default=now_utc, nullable=False)
     completed_at: Mapped[datetime | None] = mapped_column(nullable=True)
     question_limit: Mapped[int] = mapped_column(
         default=10, server_default="10", nullable=False

@@ -3,6 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from core.utils import now_utc
 from modules.comment.domain.entities import CommentEntity, ReactionType, TargetType
 
 
@@ -46,8 +47,8 @@ class CommentResponse(BaseModel):
             image_urls=entity.image_urls or [],
             like_count=entity.like_count,
             dislike_count=entity.dislike_count,
-            created_at=entity.created_at or datetime.now(),
-            updated_at=entity.updated_at or datetime.now(),
+            created_at=entity.created_at or now_utc(),
+            updated_at=entity.updated_at or now_utc(),
             replies=[cls.from_entity(r) for r in (entity.replies or [])],
         )
 

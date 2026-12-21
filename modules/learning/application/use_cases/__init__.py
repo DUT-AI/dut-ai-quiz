@@ -1,22 +1,26 @@
 from modules.learning.application.use_cases.import_notion_lesson import (
     ImportNotionLessonUseCase,
 )
-from modules.learning.application.use_cases.lessons import (
+from modules.learning.application.use_cases.lesson_content import (
+    IndexAllLessonsUseCase,
+    IndexLessonUseCase,
+    ListLessonEssayQuestionsUseCase,
+    SyncLessonEssayQuestionsUseCase,
+    SyncLessonVideosUseCase,
+)
+from modules.learning.application.use_cases.lesson_crud import (
     CreateLessonUseCase,
     DeleteLessonUseCase,
+    ListLessonsUseCase,
+    ReorderLessonsUseCase,
+    UpdateLessonUseCase,
+)
+from modules.learning.application.use_cases.lesson_queries import (
     GetLessonBySlugUseCase,
     GetLessonDetailUseCase,
     GetLessonExercisesUseCase,
     GetLessonMetadataUseCase,
-    IndexAllLessonsUseCase,
-    IndexLessonUseCase,
-    ListLessonEssayQuestionsUseCase,
-    ListLessonsUseCase,
-    ReorderLessonsUseCase,
     SearchExternalLessonsUseCase,
-    SyncLessonEssayQuestionsUseCase,
-    SyncLessonVideosUseCase,
-    UpdateLessonUseCase,
 )
 from modules.learning.application.use_cases.modules import (
     CreateModuleUseCase,

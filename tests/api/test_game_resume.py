@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.gamification.application.services.game_hydration import (
     GameHydrationService,
 )
@@ -30,7 +30,7 @@ async def test_get_active_session_found():
         id=session_id,
         user_id=user_id,
         lesson_slug=lesson_slug,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_limit=10,
@@ -81,7 +81,7 @@ async def test_finish_practice_session_success():
         id=session_id,
         user_id=user_id,
         lesson_slug="test-lesson",
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_limit=10,
@@ -92,7 +92,7 @@ async def test_finish_practice_session_success():
     ps_repo.save.side_effect = lambda entity: entity
     ps_repo.count_completed_by_lesson.return_value = 0
 
-    use_case = FinishGameSessionUseCase(ps_repo, hydration)
+    use_case = FinishGameSessionUseCase(ps_repo, hydration, uow=AsyncMock())
     result = await use_case.execute(session_id=session_id, user_id=user_id)
 
     assert result is not None
@@ -114,7 +114,7 @@ async def test_finish_practice_session_not_found():
 
     ps_repo.get.return_value = None
 
-    use_case = FinishGameSessionUseCase(ps_repo, hydration)
+    use_case = FinishGameSessionUseCase(ps_repo, hydration, uow=AsyncMock())
     result = await use_case.execute(session_id=session_id, user_id=user_id)
 
     assert result is None
@@ -131,13 +131,13 @@ async def test_finish_practice_session_already_completed():
 
     user_id = 1
     session_id = uuid4()
-    completed_time = now_ict()
+    completed_time = now_utc()
 
     mock_session = GameSessionEntity(
         id=session_id,
         user_id=user_id,
         lesson_slug="test-lesson",
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=completed_time,
         status=GameSessionStatus.COMPLETED,
         question_limit=10,
@@ -145,7 +145,7 @@ async def test_finish_practice_session_already_completed():
 
     ps_repo.get.return_value = mock_session
 
-    use_case = FinishGameSessionUseCase(ps_repo, hydration)
+    use_case = FinishGameSessionUseCase(ps_repo, hydration, uow=AsyncMock())
     result = await use_case.execute(session_id=session_id, user_id=user_id)
 
     assert result is not None

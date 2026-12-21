@@ -120,6 +120,11 @@ class IHomeworkRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def count_active_by_lessons(self, lesson_ids: list[UUID]) -> dict[UUID, int]:
+        """Count active (non-archived) homeworks grouped by lesson_id."""
+        raise NotImplementedError
+
+    @abstractmethod
     async def list_submissions_for_sync_by_lesson(self, lesson_id: UUID) -> list[Any]:
         """List all submissions in the given lesson for synchronization."""
         raise NotImplementedError

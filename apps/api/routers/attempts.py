@@ -10,13 +10,15 @@ from apps.api.schemas.attempts import (
     AttemptOut,
     AttemptReviewOut,
     AttemptSavedAnswerItem,
+    FocusEventOut,
     GetAttemptOut,
     ShuffledQuestionOut,
     StartAttemptIn,
     StartAttemptOut,
 )
+from apps.api.schemas.common import OkResponse
 from apps.api.schemas.questions import QuestionOut
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.assessment.application.dtos.attempts import (
     AttemptAnswersPatch,
     FocusEventIn,
@@ -53,7 +55,7 @@ async def my_active_attempt_route(
         attempt_id=att.id,
         expires_at=att.expires_at,
         tab_out_count=att.tab_out_count,
-        server_time=now_ict(),
+        server_time=now_utc(),
     )
 
 
@@ -81,7 +83,7 @@ async def start_attempt_route(
             )
             for a in result.get("saved_answers", [])
         ],
-        server_time=now_ict(),
+        server_time=now_utc(),
     )
 
 
@@ -106,11 +108,11 @@ async def get_attempt_route(
             )
             for a in data.get("saved_answers", [])
         ],
-        server_time=now_ict(),
+        server_time=now_utc(),
     )
 
 
-@router.patch("/attempts/{attempt_id}/answers")
+@router.patch("/attempts/{attempt_id}/answers", response_model=OkResponse)
 @inject
 async def patch_answers_route(
     user: CurrentUser,
@@ -141,7 +143,11 @@ async def submit_route(
     return AttemptOut.model_validate(att)
 
 
-@router.post("/attempts/{attempt_id}/focus-events")
+@router.post(
+    "/attempts/{attempt_id}/focus-events",
+    response_model=FocusEventOut,
+    response_model_exclude_none=True,
+)
 @inject
 async def focus_events_route(
     user: CurrentUser,
@@ -155,7 +161,7 @@ async def focus_events_route(
     return out
 
 
-@router.get("/exams/{exam_id}/attempts")
+@router.get("/exams/{exam_id}/attempts", response_model=list[AttemptOut])
 @inject
 async def list_attempts_teacher(
     user: EducatorUser,
@@ -170,7 +176,7 @@ async def list_attempts_teacher(
     return [AttemptOut.model_validate(a) for a in rows]
 
 
-@router.get("/attempts/{attempt_id}/detail")
+@router.get("/attempts/{attempt_id}/detail", response_model=AttemptReviewOut)
 @inject
 async def attempt_detail_teacher(
     user: EducatorUser,

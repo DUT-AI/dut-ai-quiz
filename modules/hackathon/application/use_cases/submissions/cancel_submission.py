@@ -1,9 +1,9 @@
-from datetime import datetime
 from uuid import UUID
 
 from redis.asyncio import Redis
 
 from core.exceptions import AppException
+from core.utils import now_utc
 from modules.hackathon.domain.entities import (
     HackathonSubmissionEntity,
     SubmissionStatus,
@@ -28,7 +28,7 @@ class CancelSubmissionUseCase:
     async def __call__(
         self, submission_id: UUID, user_id: int
     ) -> HackathonSubmissionEntity:
-        now = datetime.now()
+        now = now_utc()
 
         # 1. Lấy thông tin lượt nộp bài
         submission = await self._sub_repo.get(submission_id)

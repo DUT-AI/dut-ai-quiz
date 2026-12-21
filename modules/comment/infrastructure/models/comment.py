@@ -8,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.sqltypes import Enum
 
 from core.database import Base
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.comment.domain.entities import CommentEntity, TargetType
 
 
@@ -28,8 +28,8 @@ class Comment(Base):
     image_urls: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     like_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     dislike_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    created_at: Mapped[datetime] = mapped_column(default=now_ict, index=True)
-    updated_at: Mapped[datetime] = mapped_column(default=now_ict, onupdate=now_ict)
+    created_at: Mapped[datetime] = mapped_column(default=now_utc, index=True)
+    updated_at: Mapped[datetime] = mapped_column(default=now_utc, onupdate=now_utc)
 
     parent = relationship("Comment", remote_side=[id], backref="replies")
 

@@ -5,7 +5,7 @@ from sqlalchemy.dialects.postgresql import UUID as pgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database.base import Base
-from core.utils.datetime_utils import now_ict
+from core.utils.datetime_utils import now_utc
 from modules.question_bank.domain.entities import TagEntity
 
 
@@ -18,7 +18,7 @@ class Tag(Base):
         pgUUID(as_uuid=True), primary_key=True, default=uuid4
     )
     name: Mapped[str] = mapped_column(unique=True, index=True)
-    created_at: Mapped[datetime] = mapped_column(default=now_ict)
+    created_at: Mapped[datetime] = mapped_column(default=now_utc)
 
     def to_entity(self) -> TagEntity:
         return TagEntity(

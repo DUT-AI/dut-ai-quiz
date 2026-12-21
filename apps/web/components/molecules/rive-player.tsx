@@ -40,7 +40,6 @@ export default function RivePlayer({ playerLvl }: RivePlayerProps) {
             if (playerLvl > currentRiveLvl) {
               // Evolve sequentially with a small delay for smooth animation
               const timer = setTimeout(() => {
-                console.log(`Evolving character: firing 'switch' trigger (level ${currentRiveLvl} -> ${currentRiveLvl + 1})`);
                 switchTrigger.fire();
                 setCurrentRiveLvl((prev) => prev + 1);
               }, 200); // 200ms delay for transition

@@ -1,9 +1,10 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
 
+from core.utils import now_utc
 from modules.assessment.application.use_cases.attempts.start_attempt_use_case import (
     StartAttemptUseCase,
 )
@@ -58,16 +59,16 @@ async def test_start_attempt_resumes_active_attempt():
         lesson_id=None,
         tags=[],
         created_by=1,
-        created_at=datetime.now(),
+        created_at=now_utc(),
     )
 
     active_attempt = AttemptEntity(
         id=uuid4(),
         exam_id=exam_id,
         user_id=user_id,
-        started_at=datetime.now(),
+        started_at=now_utc(),
         completed_at=None,
-        expires_at=datetime.now() + timedelta(minutes=45),
+        expires_at=now_utc() + timedelta(minutes=45),
         score=None,
         status=AttemptStatus.IN_PROGRESS,
         tab_out_count=0,
@@ -129,16 +130,16 @@ async def test_start_attempt_restarts_and_abandons_old():
         lesson_id=None,
         tags=[],
         created_by=1,
-        created_at=datetime.now(),
+        created_at=now_utc(),
     )
 
     active_attempt = AttemptEntity(
         id=uuid4(),
         exam_id=exam_id,
         user_id=user_id,
-        started_at=datetime.now(),
+        started_at=now_utc(),
         completed_at=None,
-        expires_at=datetime.now() + timedelta(minutes=45),
+        expires_at=now_utc() + timedelta(minutes=45),
         score=None,
         status=AttemptStatus.IN_PROGRESS,
         tab_out_count=0,
@@ -152,9 +153,9 @@ async def test_start_attempt_restarts_and_abandons_old():
         id=uuid4(),
         exam_id=exam_id,
         user_id=user_id,
-        started_at=datetime.now(),
+        started_at=now_utc(),
         completed_at=None,
-        expires_at=datetime.now() + timedelta(minutes=60),
+        expires_at=now_utc() + timedelta(minutes=60),
         score=None,
         status=AttemptStatus.IN_PROGRESS,
         tab_out_count=0,

@@ -31,6 +31,7 @@ from modules.gamification.application.use_cases import (
     UseItemGameUseCase,
 )
 from modules.gamification.domain.interfaces import (
+    IGameLeaderboardCache,
     IGameSessionAnswerRepository,
     IGameSessionRepository,
 )
@@ -62,12 +63,12 @@ class GamificationProvider(Provider):
     )
 
     @provide(scope=Scope.APP)
-    def game_leaderboard_cache(self, redis: Redis) -> GameLeaderboardCache:
+    def game_leaderboard_cache(self, redis: Redis) -> IGameLeaderboardCache:
         return GameLeaderboardCache(redis, ttl=600)
 
     game_leaderboard_cache_opt = alias(
-        source=GameLeaderboardCache,
-        provides=GameLeaderboardCache | None,
+        source=IGameLeaderboardCache,
+        provides=IGameLeaderboardCache | None,
     )
 
     game_hydration_service = provide(GameHydrationService, scope=Scope.REQUEST)

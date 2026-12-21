@@ -7,7 +7,7 @@ from uuid import UUID
 from core.config import homework_settings, s3_settings
 from core.exceptions import AppException
 from core.storage import IS3Client
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.homework.application.dtos.homework import HomeworkFileDTO, HomeworkOutDTO
 from modules.homework.domain.entities import HomeworkEntity, HomeworkSubmissionEntity
 from modules.homework.domain.interfaces import IHomeworkRepository
@@ -59,7 +59,7 @@ async def upload_homework_file(
     if not s3_settings.s3_is_configured:
         raise AppException("Kho lưu trữ chưa được cấu hình", 503)
 
-    stamp = now_ict().strftime("%Y%m%d_%H%M%S_%f")
+    stamp = now_utc().strftime("%Y%m%d_%H%M%S_%f")
     key = f"{prefix}/{stamp}_{filename}"
     await asyncio.to_thread(
         storage.upload_fileobj,

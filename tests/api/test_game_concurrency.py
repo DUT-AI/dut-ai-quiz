@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 
 from core.exceptions import DomainValidationException
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.gamification.application.dtos.game import GamificationAnswerPatchIn
 from modules.gamification.application.services.game_hydration import (
     GameHydrationService,
@@ -61,7 +61,7 @@ async def test_duplicate_submission_rejected_with_409():
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[
@@ -86,7 +86,7 @@ async def test_duplicate_submission_rejected_with_409():
         time_response=5.0,
         points_gained=100,
         gold_gained=10,
-        answered_at=now_ict(),
+        answered_at=now_utc(),
     )
     answer_repo.get_by_turn.return_value = existing_answer
 
@@ -95,6 +95,7 @@ async def test_duplicate_submission_rejected_with_409():
         question_repo=question_repo,
         answer_repo=answer_repo,
         hydration=GameHydrationService(question_repo),
+        uow=AsyncMock(),
     )
 
     # Participant tries to submit a different option (opt2_id) for the same question
@@ -131,7 +132,7 @@ async def test_idempotent_network_retry_returns_previous_result():
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[
@@ -155,7 +156,7 @@ async def test_idempotent_network_retry_returns_previous_result():
         time_response=3.0,
         points_gained=100,
         gold_gained=10,
-        answered_at=now_ict(),
+        answered_at=now_utc(),
     )
     answer_repo.get_by_turn.return_value = existing_answer
 
@@ -164,6 +165,7 @@ async def test_idempotent_network_retry_returns_previous_result():
         question_repo=question_repo,
         answer_repo=answer_repo,
         hydration=GameHydrationService(question_repo),
+        uow=AsyncMock(),
     )
 
     # Identical retry payload
@@ -207,7 +209,7 @@ async def test_race_condition_integrity_error_mapped_to_conflict():
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[
@@ -231,6 +233,7 @@ async def test_race_condition_integrity_error_mapped_to_conflict():
         question_repo=question_repo,
         answer_repo=answer_repo,
         hydration=GameHydrationService(question_repo),
+        uow=AsyncMock(),
     )
 
     payload = GamificationAnswerPatchIn(

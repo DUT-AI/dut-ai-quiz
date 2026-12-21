@@ -4,7 +4,7 @@ from uuid import UUID
 from core.config import s3_settings
 from core.exceptions import AppException
 from core.storage import IS3Client
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.homework.domain.interfaces import IHomeworkRepository
 
 from ._shared import HOMEWORK_SUBMISSION_SUFFIXES, get_homework_or_raise
@@ -48,7 +48,7 @@ class PresignHomeworkSubmissionUseCase:
                 f"Định dạng file không được hỗ trợ. Cho phép: {allowed}", 400
             )
 
-        stamp = now_ict().strftime("%Y%m%d_%H%M%S_%f")
+        stamp = now_utc().strftime("%Y%m%d_%H%M%S_%f")
         key = f"homeworks/{homework_id}/submissions/{user_id}/{stamp}_{safe_name}"
 
         upload_url = self._storage.generate_presigned_upload_url(

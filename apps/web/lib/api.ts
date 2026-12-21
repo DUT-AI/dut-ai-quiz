@@ -10,18 +10,64 @@ export interface ApiClientOptions extends RequestInit {
   baseURL?: string;
 }
 
-function validateData<T>(data: unknown, schema: z.ZodType<T, any, any>, path: string, method = "GET"): T {
+export class ApiError extends Error {
+  status: number;
+  detail?: string;
+
+  constructor(message: string, status: number, detail?: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+export function isApiError(error: unknown): error is ApiError {
+  return (
+    error instanceof ApiError ||
+    (typeof error === "object" &&
+      error !== null &&
+      "status" in error &&
+      typeof (error as { status: unknown }).status === "number")
+  );
+}
+
+export function getErrorStatus(error: unknown): number {
+  return isApiError(error) ? error.status : 0;
+}
+
+export function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === "object" && error !== null) {
+    const record = error as {
+      detail?: string;
+      message?: string;
+      response?: { data?: { detail?: string } };
+    };
+    return record.response?.data?.detail || record.detail || record.message || fallback;
+  }
+  return fallback;
+}
+
+function validateData<T>(
+  data: unknown,
+  schema: z.ZodType<T>,
+  path: string,
+  method = "GET"
+): T {
   const result = schema.safeParse(data);
   if (!result.success) {
     const errMsg = `Dữ liệu từ máy chủ không đúng định dạng tại đường dẫn: ${path}`;
     console.error(`[API Validation Error] ${method} ${path}`, result.error.format());
 
     if (typeof window !== "undefined") {
-      import("sonner").then(({ toast }) => {
-        toast.error(errMsg);
-      }).catch(() => {
-        /* ignore toast load error */
-      });
+      import("sonner")
+        .then(({ toast }) => {
+          toast.error(errMsg);
+        })
+        .catch(() => {
+          /* ignore toast load error */
+        });
     }
 
     throw new Error(errMsg);
@@ -29,12 +75,27 @@ function validateData<T>(data: unknown, schema: z.ZodType<T, any, any>, path: st
   return result.data;
 }
 
-function parseErrorDetail(body: any): string | undefined {
-  if (!body?.detail) return undefined;
-  if (typeof body.detail === "object" && body.detail !== null) {
-    return body.detail.error || JSON.stringify(body.detail);
+function parseErrorDetail(body: unknown): string | undefined {
+  if (!body || typeof body !== "object" || !("detail" in body)) return undefined;
+  const detail = (body as { detail: unknown }).detail;
+  if (!detail) return undefined;
+  if (typeof detail === "object" && detail !== null) {
+    const maybeErr = (detail as { error?: unknown }).error;
+    return typeof maybeErr === "string" ? maybeErr : JSON.stringify(detail);
   }
-  return String(body.detail);
+  return String(detail);
+}
+
+async function buildApiError(res: Response): Promise<ApiError> {
+  let detail = res.statusText;
+  try {
+    const body: unknown = await res.json();
+    const parsedDetail = parseErrorDetail(body);
+    if (parsedDetail) detail = parsedDetail;
+  } catch {
+    /* ignore */
+  }
+  return new ApiError(detail || `HTTP ${res.status}`, res.status, detail);
 }
 
 export async function apiFetch(
@@ -51,25 +112,14 @@ export async function apiFetch(
 export async function apiJson<T>(
   path: string,
   init?: RequestInit,
-  schema?: z.ZodType<T, any, any>
+  schema?: z.ZodType<T>
 ): Promise<T> {
   const res = await apiFetch(path, init);
   if (!res.ok) {
-    let detail = res.statusText;
-    try {
-      const body = await res.json();
-      const parsedDetail = parseErrorDetail(body);
-      if (parsedDetail) detail = parsedDetail;
-    } catch {
-      /* ignore */
-    }
-    const error = new Error(detail || `HTTP ${res.status}`);
-    (error as any).status = res.status;
-    (error as any).detail = detail;
-    throw error;
+    throw await buildApiError(res);
   }
 
-  const data = await res.json();
+  const data: unknown = await res.json();
   if (schema) {
     return validateData<T>(data, schema, path, init?.method || "GET");
   }
@@ -79,7 +129,7 @@ export async function apiJson<T>(
 export function apiPostJson<T>(
   path: string,
   body: ApiBody,
-  schema?: z.ZodType<T, any, any>
+  schema?: z.ZodType<T>
 ): Promise<T> {
   return apiJson<T>(
     path,
@@ -95,7 +145,7 @@ export function apiPostJson<T>(
 export function apiPatchJson<T>(
   path: string,
   body: ApiBody,
-  schema?: z.ZodType<T, any, any>
+  schema?: z.ZodType<T>
 ): Promise<T> {
   return apiJson<T>(
     path,
@@ -111,7 +161,7 @@ export function apiPatchJson<T>(
 // Aliases and helpers for validation compatibility
 export function apiGet<T>(
   path: string,
-  schema?: z.ZodType<T, any, any>,
+  schema?: z.ZodType<T>,
   init?: RequestInit
 ): Promise<T> {
   return apiJson<T>(path, init, schema);
@@ -120,7 +170,7 @@ export function apiGet<T>(
 export function apiPost<T>(
   path: string,
   body: ApiBody,
-  schema?: z.ZodType<T, any, any>
+  schema?: z.ZodType<T>
 ): Promise<T> {
   return apiPostJson<T>(path, body, schema);
 }
@@ -128,7 +178,7 @@ export function apiPost<T>(
 export function apiPatch<T>(
   path: string,
   body: ApiBody,
-  schema?: z.ZodType<T, any, any>
+  schema?: z.ZodType<T>
 ): Promise<T> {
   return apiPatchJson<T>(path, body, schema);
 }
@@ -136,7 +186,7 @@ export function apiPatch<T>(
 export function apiPutJson<T>(
   path: string,
   body: ApiBody,
-  schema?: z.ZodType<T, any, any>
+  schema?: z.ZodType<T>
 ): Promise<T> {
   return apiJson<T>(
     path,
@@ -152,41 +202,45 @@ export function apiPutJson<T>(
 export function apiPut<T>(
   path: string,
   body: ApiBody,
-  schema?: z.ZodType<T, any, any>
+  schema?: z.ZodType<T>
 ): Promise<T> {
   return apiPutJson<T>(path, body, schema);
 }
 
-// Helper to distinguish options and Zod schemas in apiClient
+function isZodSchema<T>(value: unknown): value is z.ZodType<T> {
+  return (
+    value instanceof z.ZodType ||
+    (typeof value === "object" &&
+      value !== null &&
+      "safeParse" in value &&
+      typeof (value as { safeParse: unknown }).safeParse === "function")
+  );
+}
+
 function parseClientArgs<T>(
-  arg3: z.ZodType<T, any, any> | ApiClientOptions | undefined,
+  arg3: z.ZodType<T> | ApiClientOptions | undefined,
   arg4: ApiClientOptions | undefined
-): { schema?: z.ZodType<T, any, any>; options?: ApiClientOptions } {
-  if (arg3 && (arg3 instanceof z.ZodType || typeof (arg3 as any).safeParse === "function")) {
-    return { schema: arg3 as z.ZodType<T, any, any>, options: arg4 };
+): { schema?: z.ZodType<T>; options?: ApiClientOptions } {
+  if (isZodSchema<T>(arg3)) {
+    return { schema: arg3, options: arg4 };
   }
-  return { schema: arg4 as z.ZodType<T, any, any>, options: arg3 as ApiClientOptions };
+  return {
+    schema: isZodSchema<T>(arg4) ? arg4 : undefined,
+    options: arg3,
+  };
 }
 
 // Polyfill for apiClient backward compatibility
 export const apiClient = {
-  delete: async <T = unknown>(path: string, schema?: z.ZodType<T, any, any>): Promise<{ data: T }> => {
+  delete: async <T = unknown>(
+    path: string,
+    schema?: z.ZodType<T>
+  ): Promise<{ data: T }> => {
     const res = await apiFetch(path, { method: "DELETE" });
     if (!res.ok) {
-      let detail = res.statusText;
-      try {
-        const body = await res.json();
-        const parsedDetail = parseErrorDetail(body);
-        if (parsedDetail) detail = parsedDetail;
-      } catch {
-        /* ignore */
-      }
-      const error = new Error(detail || `HTTP ${res.status}`);
-      (error as any).status = res.status;
-      (error as any).detail = detail;
-      throw error;
+      throw await buildApiError(res);
     }
-    let data;
+    let data: unknown;
     try {
       data = await res.json();
     } catch {
@@ -194,8 +248,7 @@ export const apiClient = {
     }
 
     if (schema) {
-      const validated = validateData<T>(data, schema, path, "DELETE");
-      return { data: validated };
+      return { data: validateData<T>(data, schema, path, "DELETE") };
     }
     return { data: data as T };
   },
@@ -203,7 +256,7 @@ export const apiClient = {
   put: async <T = unknown>(
     path: string,
     body?: ApiBody,
-    arg3?: z.ZodType<T, any, any> | ApiClientOptions,
+    arg3?: z.ZodType<T> | ApiClientOptions,
     arg4?: ApiClientOptions
   ): Promise<{ data: T }> => {
     const { schema, options } = parseClientArgs(arg3, arg4);
@@ -212,7 +265,9 @@ export const apiClient = {
       typeof body === "object" &&
       !(typeof Blob !== "undefined" && body instanceof Blob);
 
-    const headers: Record<string, string> = { ...(options?.headers as Record<string, string>) };
+    const headers: Record<string, string> = {
+      ...(options?.headers as Record<string, string>),
+    };
     if (isJson && !headers["Content-Type"]) {
       headers["Content-Type"] = "application/json";
     }
@@ -228,23 +283,11 @@ export const apiClient = {
     }
 
     const res = await apiFetch(path, init);
-
     if (!res.ok) {
-      let detail = res.statusText;
-      try {
-        const rspBody = await res.json();
-        const parsedDetail = parseErrorDetail(rspBody);
-        if (parsedDetail) detail = parsedDetail;
-      } catch {
-        /* ignore */
-      }
-      const error = new Error(detail || `HTTP ${res.status}`);
-      (error as any).status = res.status;
-      (error as any).detail = detail;
-      throw error;
+      throw await buildApiError(res);
     }
 
-    let data;
+    let data: unknown;
     try {
       data = await res.json();
     } catch {
@@ -252,8 +295,7 @@ export const apiClient = {
     }
 
     if (schema) {
-      const validated = validateData<T>(data, schema, path, "PUT");
-      return { data: validated };
+      return { data: validateData<T>(data, schema, path, "PUT") };
     }
     return { data: data as T };
   },
@@ -261,7 +303,7 @@ export const apiClient = {
   post: async <T = unknown>(
     path: string,
     body?: ApiBody,
-    arg3?: z.ZodType<T, any, any> | ApiClientOptions,
+    arg3?: z.ZodType<T> | ApiClientOptions,
     arg4?: ApiClientOptions
   ): Promise<{ data: T }> => {
     const { schema, options } = parseClientArgs(arg3, arg4);
@@ -271,7 +313,9 @@ export const apiClient = {
       !(typeof FormData !== "undefined" && body instanceof FormData) &&
       !(typeof Blob !== "undefined" && body instanceof Blob);
 
-    const headers: Record<string, string> = { ...(options?.headers as Record<string, string>) };
+    const headers: Record<string, string> = {
+      ...(options?.headers as Record<string, string>),
+    };
     if (isJson && !headers["Content-Type"]) {
       headers["Content-Type"] = "application/json";
     }
@@ -283,23 +327,11 @@ export const apiClient = {
     };
 
     const res = await apiFetch(path, init);
-
     if (!res.ok) {
-      let detail = res.statusText;
-      try {
-        const rspBody = await res.json();
-        const parsedDetail = parseErrorDetail(rspBody);
-        if (parsedDetail) detail = parsedDetail;
-      } catch {
-        /* ignore */
-      }
-      const error = new Error(detail || `HTTP ${res.status}`);
-      (error as any).status = res.status;
-      (error as any).detail = detail;
-      throw error;
+      throw await buildApiError(res);
     }
 
-    let data;
+    let data: unknown;
     try {
       data = await res.json();
     } catch {
@@ -307,8 +339,7 @@ export const apiClient = {
     }
 
     if (schema) {
-      const validated = validateData<T>(data, schema, path, "POST");
-      return { data: validated };
+      return { data: validateData<T>(data, schema, path, "POST") };
     }
     return { data: data as T };
   },

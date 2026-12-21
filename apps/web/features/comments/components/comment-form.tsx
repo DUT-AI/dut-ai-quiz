@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useRef } from "react";
+import Image from "next/image";
+import { isUnoptimizableImageSrc } from "@/lib/utils";
 import { Send, Image as ImageIcon, Paperclip, FileText, X, Loader2 } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -183,11 +185,13 @@ export function CommentForm({
                     key={idx}
                     className="group relative size-16 rounded-xl border border-gray-150 dark:border-white/10 overflow-hidden shadow-sm"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <Image
                       src={url}
                       alt={`attachment-${idx}`}
-                      className="size-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      fill
+                      sizes="64px"
+                      unoptimized={isUnoptimizableImageSrc(url)}
+                      className="object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     <button
                       type="button"

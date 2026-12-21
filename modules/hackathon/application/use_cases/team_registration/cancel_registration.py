@@ -1,7 +1,7 @@
-from datetime import datetime
 from uuid import UUID
 
 from core.exceptions import AppException
+from core.utils import now_utc
 from modules.hackathon.domain.entities import RegistrationStatus
 from modules.hackathon.domain.interfaces import (
     IHackathonRegistrationRepository,
@@ -23,7 +23,7 @@ class CancelRegistrationUseCase:
         if not hackathon:
             raise AppException("Hackathon không tồn tại", 404)
 
-        if hackathon.start_time and datetime.now() > hackathon.start_time:
+        if hackathon.start_time and now_utc() > hackathon.start_time:
             raise AppException("Không thể hủy đăng ký sau khi đã hết hạn đăng ký", 400)
 
         reg = await self._reg_repo.get_user_registration(hackathon_id, user_id)

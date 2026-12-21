@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.gamification.application.dtos.game import (
     GamificationAnswerPatchIn,
     GamificationStartIn,
@@ -153,7 +153,7 @@ async def test_patch_answer_appends_to_answer_repo():
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[
@@ -177,6 +177,7 @@ async def test_patch_answer_appends_to_answer_repo():
         question_repo=question_repo,
         answer_repo=answer_repo,
         hydration=hydration,
+        uow=AsyncMock(),
     )
 
     # 1. Answer Question 1 correctly
@@ -214,7 +215,7 @@ async def test_finish_game_session():
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[
@@ -232,7 +233,9 @@ async def test_finish_game_session():
 
     q_repo = AsyncMock()
     hydration = GameHydrationService(q_repo)
-    use_case = FinishGameSessionUseCase(ps_repo=ps_repo, hydration=hydration)
+    use_case = FinishGameSessionUseCase(
+        ps_repo=ps_repo, hydration=hydration, uow=AsyncMock()
+    )
     finished = await use_case.execute(session_id=session_id, user_id=1)
 
     assert finished is not None
@@ -268,7 +271,7 @@ async def test_game_session_answer_repository_integrity_error_mapped_to_conflict
         time_response=1.5,
         points_gained=10,
         gold_gained=5,
-        answered_at=now_ict(),
+        answered_at=now_utc(),
     )
     with pytest.raises(DomainValidationException) as exc_info:
         await repo.add(ans)

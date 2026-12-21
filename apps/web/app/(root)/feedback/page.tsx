@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { CommentList } from "@/features/comments/components/comment-list";
+import { readStorageBoolean, writeStorageBoolean } from "@/lib/storage";
 import { FeedbackHeader } from "./components/feedback-header";
 import { FeedbackSuggestionsModal } from "./components/feedback-suggestions-modal";
 import { FeedbackSuccessModal } from "./components/feedback-success-modal";
@@ -11,10 +12,10 @@ export default function FeedbackPage() {
   const [isSuccessOpen, setIsSuccessOpen] = useState(false);
 
   useEffect(() => {
-    const hasSeen = localStorage.getItem("has-seen-feedback-suggestions");
+    const hasSeen = readStorageBoolean("has-seen-feedback-suggestions", false);
     if (!hasSeen) {
       setIsModalOpen(true);
-      localStorage.setItem("has-seen-feedback-suggestions", "true");
+      writeStorageBoolean("has-seen-feedback-suggestions", true);
     }
   }, []);
 

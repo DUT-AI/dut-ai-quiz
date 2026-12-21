@@ -13,6 +13,7 @@ import {
 import { LessonComments } from "@/features/comments/components/lesson-comments";
 import { LessonProvider } from "@/features/lessons/context/lesson-context";
 import { useLearningPathStore } from "@/store/learning-path-store";
+import { removeStorageKey } from "@/lib/storage";
 
 export default function LessonTabsLayout({
   children,
@@ -54,12 +55,8 @@ export default function LessonTabsLayout({
       window.removeEventListener("beforeunload", handleBeforeUnload);
       if (!isUnloading && lessonId) {
         const storageKey = `practice_progress_${user?.id || "guest"}_${lessonId}`;
-        try {
-          sessionStorage.removeItem(storageKey);
-          localStorage.removeItem(storageKey);
-        } catch (e) {
-          console.error("Failed to clear progress on navigate away", e);
-        }
+        removeStorageKey(storageKey, "session");
+        removeStorageKey(storageKey, "local");
       }
     };
   }, [lessonId, user?.id]);

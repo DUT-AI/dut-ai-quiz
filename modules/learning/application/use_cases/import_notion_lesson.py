@@ -6,8 +6,9 @@ import zipfile
 from uuid import UUID, uuid4
 
 from core.config import s3_settings
+from core.exceptions import BadRequestException
 from core.storage.interface import IS3Client
-from core.utils.datetime_utils import now_ict
+from core.utils.datetime_utils import now_utc
 from core.utils.string_utils import slugify_vietnamese
 from modules.learning.application.services import LessonIndexScheduler
 from modules.learning.domain.entities import LessonEntity
@@ -38,7 +39,7 @@ class ImportNotionLessonUseCase:
         try:
             z = zipfile.ZipFile(io.BytesIO(zip_bytes))
         except zipfile.BadZipFile as exc:
-            raise ValueError("Invalid ZIP file") from exc
+            raise BadRequestException("Invalid ZIP file") from exc
 
         md_filename: str | None = None
         md_content: str | None = None
@@ -70,7 +71,7 @@ class ImportNotionLessonUseCase:
         process_zip(z)
 
         if not md_filename or not isinstance(md_content, str):
-            raise ValueError("No markdown file (.md) found in ZIP")
+            raise BadRequestException("No markdown file (.md) found in ZIP")
         raw_md: str = md_content
 
         lesson_name = custom_name
@@ -191,7 +192,7 @@ class ImportNotionLessonUseCase:
                 order=0,
                 slug=slug,
                 module_id=module_id,
-                created_at=now_ict(),
+                created_at=now_utc(),
             )
             saved = await self._repo.add(entity)
 

@@ -9,7 +9,7 @@ sys.path.append(os.getcwd())
 import pytest
 
 from core.database import AsyncSessionLocal
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.assessment.domain.value_objects import AttemptStatus
 from modules.assessment.infrastructure.models import Attempt
 from modules.assessment.infrastructure.repositories.attempts import AttemptRepository
@@ -37,8 +37,8 @@ async def test_patch():
             id=att_id,
             exam_id=exam_id,
             user_id=999,
-            started_at=now_ict(),
-            expires_at=now_ict(),
+            started_at=now_utc(),
+            expires_at=now_utc(),
             status=AttemptStatus.IN_PROGRESS,
         )
         s.add(att)

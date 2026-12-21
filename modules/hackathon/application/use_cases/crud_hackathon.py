@@ -1,8 +1,7 @@
-from datetime import datetime
 from uuid import UUID, uuid4
 
 from core.exceptions import DomainValidationException, ForbiddenException
-from core.utils import utc_to_ict
+from core.utils import now_utc, utc_to_ict
 from modules.hackathon.application.dtos import HackathonCreate, HackathonUpdate
 from modules.hackathon.domain.entities import HackathonEntity
 from modules.hackathon.domain.interfaces import IHackathonRepository
@@ -36,7 +35,7 @@ class CreateHackathonUseCase:
             participation_mode=payload.participation_mode,
             max_team_members=payload.max_team_members,
             created_by=user_id,
-            created_at=datetime.now(),
+            created_at=now_utc(),
         )
         return await self._hackathon_repo.add(entity)
 

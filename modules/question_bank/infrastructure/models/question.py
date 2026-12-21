@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import UUID as pgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database.base import Base
-from core.utils.datetime_utils import now_ict
+from core.utils.datetime_utils import now_utc
 from modules.question_bank.domain.entities import (
     Difficulty,
     DuplicateStatus,
@@ -56,7 +56,7 @@ class Question(Base):
         nullable=True,
     )
     created_by: Mapped[int] = mapped_column(index=True)
-    created_at: Mapped[datetime] = mapped_column(default=now_ict)
+    created_at: Mapped[datetime] = mapped_column(default=now_utc)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(1024), nullable=True)
     embedding_model: Mapped[str | None] = mapped_column(String(200), nullable=True)
     embedding_source_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)

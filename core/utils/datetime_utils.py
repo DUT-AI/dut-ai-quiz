@@ -4,6 +4,11 @@ from datetime import UTC, datetime, timedelta, timezone
 VIETNAM_TZ = timezone(timedelta(hours=7))
 
 
+def now_utc() -> datetime:
+    """Return the current timezone-aware datetime in UTC."""
+    return datetime.now(UTC)
+
+
 def now_ict() -> datetime:
     """Return the current naive datetime in Vietnam time (ICT)."""
     return datetime.now(VIETNAM_TZ).replace(tzinfo=None)

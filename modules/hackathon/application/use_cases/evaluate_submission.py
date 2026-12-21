@@ -2,12 +2,13 @@ import os
 import posixpath
 import shutil
 import tempfile
-from datetime import datetime, timedelta
+from datetime import timedelta
 from urllib.parse import unquote, urlparse
 from uuid import UUID
 
 from loguru import logger
 
+from core.utils import now_utc
 from modules.hackathon.domain.entities import (
     HackathonSubmissionEntity,
     SubmissionStatus,
@@ -91,7 +92,7 @@ class EvaluateSubmissionUseCase:
         uploading_timeout_seconds: int,
         processing_timeout_seconds: int,
     ) -> int:
-        now = datetime.now()
+        now = now_utc()
         stale_submissions = await self.submission_repo.list_stale_active_submissions(
             uploading_stale_before=now - timedelta(seconds=uploading_timeout_seconds),
             processing_stale_before=now - timedelta(seconds=processing_timeout_seconds),
@@ -111,7 +112,7 @@ class EvaluateSubmissionUseCase:
         return len(stale_submissions)
 
     async def recover_stale_extracting_submissions(self, stale_seconds: int) -> int:
-        now = datetime.now()
+        now = now_utc()
         stale_submissions = await self.submission_repo.list_stale_active_submissions(
             uploading_stale_before=now - timedelta(days=3650),
             processing_stale_before=now - timedelta(seconds=stale_seconds),
@@ -238,7 +239,7 @@ class EvaluateSubmissionUseCase:
             submission.status = SubmissionStatus.PUBLISHED
             submission.error_message = None
             submission.logs = None
-            submission.updated_at = datetime.now()
+            submission.updated_at = now_utc()
             submission = await self.submission_repo.update_submission(submission)
             await self.event_publisher.publish_submission_update(
                 submission, "submission.published"
@@ -279,7 +280,7 @@ class EvaluateSubmissionUseCase:
             return await self._mark_cancelled(submission)
 
         submission.status = status
-        submission.updated_at = datetime.now()
+        submission.updated_at = now_utc()
         submission = await self.submission_repo.update_submission(submission)
         await self.event_publisher.publish_submission_update(
             submission, f"submission.{status.value.lower()}"
@@ -300,7 +301,7 @@ class EvaluateSubmissionUseCase:
         submission.private_score = None
         submission.error_message = error_message
         submission.logs = self._tail_logs(logs)
-        submission.updated_at = datetime.now()
+        submission.updated_at = now_utc()
         submission = await self.submission_repo.update_submission(submission)
         await self.event_publisher.publish_submission_update(
             submission, "submission.failed"
@@ -311,7 +312,7 @@ class EvaluateSubmissionUseCase:
         self, submission: HackathonSubmissionEntity
     ) -> HackathonSubmissionEntity:
         submission.status = SubmissionStatus.CANCELLED
-        submission.updated_at = datetime.now()
+        submission.updated_at = now_utc()
         submission = await self.submission_repo.update_submission(submission)
         await self.event_publisher.publish_submission_update(
             submission, "submission.cancelled"

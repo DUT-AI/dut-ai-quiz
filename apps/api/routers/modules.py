@@ -2,6 +2,7 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, HTTPException, Query
 
 from apps.api.deps import CurrentUser, EducatorUser
+from apps.api.schemas.common import OkResponse
 from apps.api.schemas.modules import ModuleDetailOut, ModuleOut
 from modules.learning.application.dtos import (
     ModuleCreateDTO,
@@ -59,7 +60,7 @@ async def create_module(
     return await use_case.execute(body)
 
 
-@router.post("/reorder")
+@router.post("/reorder", response_model=OkResponse)
 @inject
 async def reorder_modules(
     user: EducatorUser,
@@ -86,7 +87,7 @@ async def update_module(
     return res
 
 
-@router.delete("/{module_id}")
+@router.delete("/{module_id}", response_model=OkResponse)
 @inject
 async def delete_module(
     user: EducatorUser,

@@ -5,6 +5,7 @@ from core.ai.interface import (
     IEmbeddingService,
     IRerankService,
 )
+from core.exceptions import BadRequestException
 from modules.question_bank.application.services import (
     question_embedding_hash,
     question_embedding_text,
@@ -68,7 +69,7 @@ class FindRelatedQuestionsUseCase:
     ) -> list[dict]:
         normalized_content = content.strip()
         if not normalized_content:
-            raise ValueError("Question content must not be empty")
+            raise BadRequestException("Question content must not be empty")
         if not self._embedding_service.enabled:
             raise EmbeddingServiceError("Question embedding is not enabled")
 

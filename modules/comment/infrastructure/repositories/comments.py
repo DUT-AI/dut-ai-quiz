@@ -15,7 +15,7 @@ class CommentRepository(ICommentRepository):
     async def create(self, comment: CommentEntity) -> CommentEntity:
         import uuid
 
-        from core.utils import now_ict
+        from core.utils import now_utc
 
         m = Comment(
             id=comment.id or uuid.uuid4(),
@@ -25,8 +25,8 @@ class CommentRepository(ICommentRepository):
             parent_id=comment.parent_id,
             content=comment.content,
             image_urls=comment.image_urls,
-            created_at=comment.created_at or now_ict(),
-            updated_at=comment.updated_at or now_ict(),
+            created_at=comment.created_at or now_utc(),
+            updated_at=comment.updated_at or now_utc(),
         )
         self._session.add(m)
         await self._session.flush()

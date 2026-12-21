@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from core.utils.datetime_utils import now_ict
+from core.utils.datetime_utils import now_utc
 from modules.question_bank.application.dtos import (
     QuestionBulkCreateDTO,
     QuestionCreateDTO,
@@ -44,7 +44,7 @@ class CreateQuestionUseCase:
             solution=payload.solution,
             tags=payload.tags,
             created_by=payload.created_by or 1,
-            created_at=now_ict(),
+            created_at=now_utc(),
         )
         await self._question_embedding.prepare(entity)
         return await self._question_repo.add(entity)
@@ -78,13 +78,13 @@ class BulkCreateQuestionsUseCase:
                 new_tag = TagEntity(
                     id=uuid4(),
                     name=name,
-                    created_at=now_ict(),
+                    created_at=now_utc(),
                 )
                 created = await self._tag_repo.add(new_tag)
                 tag_name_to_uuid[name] = created.id
 
         entities: list[QuestionEntity] = []
-        created_at = now_ict()
+        created_at = now_utc()
 
         for item in payload.questions:
             options = [

@@ -3,6 +3,8 @@
 Enforces the modular three-layer architecture:
 - core/ must not import modules/ or apps/ (nor FastAPI/ARQ/heavy worker libs)
 - modules/<m>/domain/ must not import infrastructure frameworks or apps/
+- modules/<m>/application/ must not import *.infrastructure*
+- modules/<m>/ must not import ORM models from another module (modules.<other>.infrastructure.models)
 - modules/ must not import apps/
 - apps/api/ must not import apps/worker/
 - apps/worker/<w>/ must not import apps/api/ or sibling workers
@@ -161,4 +163,71 @@ def test_no_monolithic_settings_shim() -> None:
                         violations.append(
                             f"{rel}: forbidden monolithic import 'from core.config import settings'"
                         )
+    assert not violations, "\n".join(violations)
+
+
+def test_module_application_layers_never_import_infrastructure() -> None:
+    violations: list[str] = []
+    if not MODULES_DIR.exists():
+        return
+    for module_dir in sorted(MODULES_DIR.iterdir()):
+        app_dir = module_dir / "application"
+        if not app_dir.is_dir():
+            continue
+        for py_file in _iter_py_files(app_dir):
+            rel = py_file.relative_to(ROOT_DIR)
+            for mod, names in _extract_imports(py_file):
+                parts = mod.split(".") if mod else []
+                if "infrastructure" in parts or "infrastructure" in names:
+                    violations.append(
+                        f"{rel}: application imports infrastructure '{mod}'"
+                    )
+    assert not violations, "\n".join(violations)
+
+
+def test_no_cross_module_orm_model_imports() -> None:
+    violations: list[str] = []
+    if not MODULES_DIR.exists():
+        return
+    for module_dir in sorted(MODULES_DIR.iterdir()):
+        if not module_dir.is_dir() or module_dir.name.startswith("__"):
+            continue
+        for py_file in _iter_py_files(module_dir):
+            rel = py_file.relative_to(ROOT_DIR)
+            for mod, names in _extract_imports(py_file):
+                if not mod.startswith("modules."):
+                    continue
+                parts = mod.split(".")
+                if len(parts) < 3 or parts[1] == module_dir.name:
+                    continue
+                if parts[2] == "infrastructure" and (
+                    (len(parts) >= 4 and parts[3] == "models") or "models" in names
+                ):
+                    violations.append(f"{rel}: cross-module ORM model import '{mod}'")
+    assert not violations, "\n".join(violations)
+
+
+def test_no_naive_datetime_now() -> None:
+    violations: list[str] = []
+    for root in (CORE_DIR, MODULES_DIR, APPS_DIR / "api", APPS_DIR / "worker"):
+        for py_file in _iter_py_files(root):
+            rel = py_file.relative_to(ROOT_DIR)
+            tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                if isinstance(node.func, ast.Attribute) and node.func.attr in {
+                    "now",
+                    "utcnow",
+                }:
+                    if (
+                        isinstance(node.func.value, ast.Name)
+                        and node.func.value.id == "datetime"
+                    ):
+                        if node.func.attr == "utcnow" or (
+                            not node.args and not node.keywords
+                        ):
+                            violations.append(
+                                f"{rel}:{node.lineno}: naive datetime.{node.func.attr}() forbidden (use core.utils.now_utc or datetime.now(UTC))"
+                            )
     assert not violations, "\n".join(violations)

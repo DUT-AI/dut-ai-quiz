@@ -1,7 +1,7 @@
-from datetime import datetime
 from uuid import UUID
 
 from core.exceptions import AppException
+from core.utils import now_utc
 from modules.hackathon.domain.entities import RegistrationStatus
 from modules.hackathon.domain.interfaces import (
     IHackathonRegistrationRepository,
@@ -28,7 +28,7 @@ class LeaveTeamUseCase:
         if not hackathon:
             raise AppException("Hackathon không tồn tại", 404)
 
-        if hackathon.start_time and datetime.now() > hackathon.start_time:
+        if hackathon.start_time and now_utc() > hackathon.start_time:
             raise AppException("Không thể rời đội sau khi đã hết hạn đăng ký", 400)
 
         team = await self._team_repo.get_user_team(hackathon_id, user_id)

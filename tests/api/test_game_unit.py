@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 
 from core.exceptions import DomainValidationException
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.gamification.application.dtos.game import (
     GamificationAnswerPatchIn,
 )
@@ -80,7 +80,7 @@ async def test_TC_G01_patch_gamification_answer_correct(mock_answer_repo):
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[
@@ -107,6 +107,7 @@ async def test_TC_G01_patch_gamification_answer_correct(mock_answer_repo):
         question_repo,
         mock_answer_repo,
         hydration=GameHydrationService(question_repo),
+        uow=AsyncMock(),
     )
 
     payload = GamificationAnswerPatchIn(
@@ -144,7 +145,7 @@ async def test_TC_G02_patch_gamification_answer_incorrect_lose_life(mock_answer_
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[
@@ -171,6 +172,7 @@ async def test_TC_G02_patch_gamification_answer_incorrect_lose_life(mock_answer_
         question_repo,
         mock_answer_repo,
         hydration=GameHydrationService(question_repo),
+        uow=AsyncMock(),
     )
 
     payload = GamificationAnswerPatchIn(
@@ -209,7 +211,7 @@ async def test_TC_P01_boss_defeated_advances_tier(mock_answer_repo):
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[
@@ -235,6 +237,7 @@ async def test_TC_P01_boss_defeated_advances_tier(mock_answer_repo):
         question_repo,
         mock_answer_repo,
         hydration=GameHydrationService(question_repo),
+        uow=AsyncMock(),
     )
 
     payload = GamificationAnswerPatchIn(
@@ -264,7 +267,7 @@ async def test_TC_P02_user_loses_all_lives_game_over(mock_answer_repo):
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[
@@ -289,6 +292,7 @@ async def test_TC_P02_user_loses_all_lives_game_over(mock_answer_repo):
         question_repo,
         mock_answer_repo,
         hydration=GameHydrationService(question_repo),
+        uow=AsyncMock(),
     )
 
     payload = GamificationAnswerPatchIn(
@@ -317,7 +321,7 @@ async def test_TC_P03_win_game_on_last_question(mock_answer_repo):
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[
@@ -342,6 +346,7 @@ async def test_TC_P03_win_game_on_last_question(mock_answer_repo):
         question_repo,
         mock_answer_repo,
         hydration=GameHydrationService(question_repo),
+        uow=AsyncMock(),
     )
 
     payload = GamificationAnswerPatchIn(
@@ -369,7 +374,7 @@ async def test_TC_S01_spam_already_answered_question(mock_answer_repo):
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[QuestionMeta(id=str(q_id), tier=1, is_boss=False)],
@@ -396,13 +401,14 @@ async def test_TC_S01_spam_already_answered_question(mock_answer_repo):
         time_response=5.0,
         points_gained=100,
         gold_gained=10,
-        answered_at=now_ict(),
+        answered_at=now_utc(),
     )
     use_case = PatchGameAnswerUseCase(
         ps_repo,
         question_repo,
         mock_answer_repo,
         hydration=GameHydrationService(question_repo),
+        uow=AsyncMock(),
     )
 
     payload = GamificationAnswerPatchIn(
@@ -444,7 +450,7 @@ async def test_TC_S03_timeout_fails_automatically(mock_answer_repo):
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[
@@ -468,6 +474,7 @@ async def test_TC_S03_timeout_fails_automatically(mock_answer_repo):
         question_repo,
         mock_answer_repo,
         hydration=GameHydrationService(question_repo),
+        uow=AsyncMock(),
     )
 
     # User gửi time_response (65s) vượt quá time_limit (60s) -> tính là Timeout/Sai
@@ -495,7 +502,7 @@ async def test_TC_S04_question_not_in_session(mock_answer_repo):
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[QuestionMeta(id=q_real_id, tier=1, is_boss=False)],
@@ -517,6 +524,7 @@ async def test_TC_S04_question_not_in_session(mock_answer_repo):
         question_repo,
         mock_answer_repo,
         hydration=GameHydrationService(question_repo),
+        uow=AsyncMock(),
     )
 
     payload = GamificationAnswerPatchIn(
@@ -540,8 +548,8 @@ async def test_TC_S05_submit_after_game_over(mock_answer_repo):
     session = GameSessionEntity(
         id=session_id,
         user_id=1,
-        started_at=now_ict(),
-        completed_at=now_ict(),
+        started_at=now_utc(),
+        completed_at=now_utc(),
         status=GameSessionStatus.COMPLETED,  # Session ĐÃ KẾT THÚC
         question_sequence=[QuestionMeta(id=str(q_id), tier=1, is_boss=False)],
         gamification=GamificationState(
@@ -563,6 +571,7 @@ async def test_TC_S05_submit_after_game_over(mock_answer_repo):
         question_repo,
         mock_answer_repo,
         hydration=GameHydrationService(question_repo),
+        uow=AsyncMock(),
     )
 
     payload = GamificationAnswerPatchIn(
@@ -582,7 +591,7 @@ def test_game_session_model_reconciliation_preserves_sql_metrics():
         id=uuid4(),
         user_id=1,
         lesson_slug="reconcile-test",
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.COMPLETED,
         question_limit=10,

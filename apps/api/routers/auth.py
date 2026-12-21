@@ -1,6 +1,7 @@
 from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
+from pydantic import BaseModel
 
 from core.config import app_settings, auth_settings
 from modules.identity.application.dtos import AuthTokens, LoginPayload
@@ -13,6 +14,22 @@ from modules.identity.application.use_cases.refresh import RefreshTokensUseCase
 from modules.identity.domain.interfaces import IGoogleOAuthClient
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+class LoginResponseOut(BaseModel):
+    is_success: bool = True
+    access_token: str
+    refresh_token: str
+    expires_in: int
+
+
+class RefreshResponseOut(BaseModel):
+    is_success: bool = True
+    expires_in: int
+
+
+class LogoutResponseOut(BaseModel):
+    is_success: bool = True
 
 
 def require_trusted_origin(request: Request) -> None:
@@ -84,7 +101,11 @@ def _set_auth_cookies(response: Response, tokens: AuthTokens) -> None:
     response.headers["Cache-Control"] = "no-store"
 
 
-@router.post("/login", dependencies=[Depends(require_trusted_origin)])
+@router.post(
+    "/login",
+    response_model=LoginResponseOut,
+    dependencies=[Depends(require_trusted_origin)],
+)
 @inject
 async def login(
     payload: LoginPayload,
@@ -104,7 +125,11 @@ async def login(
     }
 
 
-@router.post("/refresh", dependencies=[Depends(require_trusted_origin)])
+@router.post(
+    "/refresh",
+    response_model=RefreshResponseOut,
+    dependencies=[Depends(require_trusted_origin)],
+)
 @inject
 async def refresh(
     request: Request, response: Response, use_case: FromDishka[RefreshTokensUseCase]
@@ -151,7 +176,11 @@ async def google_callback(
     return redirect_res
 
 
-@router.post("/logout", dependencies=[Depends(require_trusted_origin)])
+@router.post(
+    "/logout",
+    response_model=LogoutResponseOut,
+    dependencies=[Depends(require_trusted_origin)],
+)
 @inject
 async def logout(
     request: Request, response: Response, use_case: FromDishka[LogoutUseCase]

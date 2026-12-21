@@ -126,3 +126,14 @@ class LeaderboardRow(BaseModel):
 class PresignBody(BaseModel):
     key: str
     content_type: str = "application/octet-stream"
+
+
+class PresignUploadOut(BaseModel):
+    presigned_url: str
+    key: str
+    public_url: str
+
+
+class UserAttemptItemOut(BaseModel):
+    attempt: AttemptOut
+    exam_title: str

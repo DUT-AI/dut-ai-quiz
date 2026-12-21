@@ -2,7 +2,7 @@ from datetime import timedelta
 from uuid import UUID, uuid4
 
 from core.events import EventBus
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.assessment.application.dtos.attempts import (
     AttemptAnswersPatch,
     FocusEventIn,
@@ -88,7 +88,7 @@ class PatchAttemptAnswersUseCase:
         if att.status != AttemptStatus.IN_PROGRESS:
             return False
 
-        if now_ict() > att.expires_at + timedelta(seconds=10):
+        if now_utc() > att.expires_at + timedelta(seconds=10):
             return False
 
         for a in payload.answers:
@@ -121,7 +121,7 @@ class RecordFocusEventUseCase:
             return None
         if att.status != AttemptStatus.IN_PROGRESS:
             return None
-        if now_ict() > att.expires_at:
+        if now_utc() > att.expires_at:
             return None
         # Events that count toward auto-submit threshold
         violation_events = [
@@ -148,7 +148,7 @@ class RecordFocusEventUseCase:
             attempt_id=attempt_id,
             client_event_id=body.client_event_id,
             event=body.event,
-            received_at=now_ict(),
+            received_at=now_utc(),
         )
         await self._fe_repo.add(fe_entity)
 
@@ -207,6 +207,6 @@ class GetActiveAttemptUseCase:
         from datetime import timedelta
 
         att = await self._att_repo.get_active_for_user_exam(user_id, exam_id)
-        if att and now_ict() <= att.expires_at + timedelta(seconds=60):
+        if att and now_utc() <= att.expires_at + timedelta(seconds=60):
             return att
         return None

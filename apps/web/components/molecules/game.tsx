@@ -8,6 +8,7 @@ import { AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useTabOut } from "@/hooks/use-tab-out";
+import { formatDateTime } from "@/lib/datetime";
 
 const Game = () => {
   const { questions, currentQuestion, goNextQuestion, attemptId, expiresAt } =
@@ -35,7 +36,7 @@ const Game = () => {
       <div className="flex flex-col xl:justify-center xl:items-center gap-2 lg:px-6 w-full max-h-96 lg:mt-16 xl:mt-0 xl:max-h-full">
         {expiresAt && (
           <p className="text-sm text-gray-navy dark:text-light-blue w-full">
-            Hết hạn (UTC): {new Date(expiresAt).toLocaleString()}
+            Hết hạn: {formatDateTime(expiresAt)}
           </p>
         )}
         <AnimatePresence

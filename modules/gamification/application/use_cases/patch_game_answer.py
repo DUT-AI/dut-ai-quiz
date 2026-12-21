@@ -1,12 +1,14 @@
 from uuid import UUID, uuid4
 
+from core.database.uow import IUnitOfWork
 from core.exceptions import (
     DomainValidationException,
     EntityNotFoundException,
     InsufficientResourceException,
 )
+from core.integrations.manage_webhook import dispatch_manage_submission_webhook
 from core.security import UserSource
-from core.utils import ict_to_utc, now_ict
+from core.utils import now_utc
 from modules.gamification.application.dtos.game import (
     GamificationAnswerPatchIn,
     GamificationAnswerResultOut,
@@ -15,21 +17,18 @@ from modules.gamification.application.dtos.game import (
 from modules.gamification.application.services.game_hydration import (
     GameHydrationService,
 )
+from modules.gamification.application.services.webhook_payload import (
+    build_game_submission_webhook_payload,
+)
 from modules.gamification.domain.entities import GameSessionAnswerEntity
 from modules.gamification.domain.interfaces import (
+    IGameLeaderboardCache,
     IGameSessionAnswerRepository,
     IGameSessionRepository,
 )
 from modules.gamification.domain.value_objects import (
     GameSessionStatus,
     GamificationItem,
-)
-from modules.gamification.infrastructure.adapters.game_leaderboard_cache import (
-    GameLeaderboardCache,
-)
-from modules.homework.application.dtos.homework import GameSubmissionWebhookPayload
-from modules.homework.infrastructure.adapters.manage_webhook import (
-    dispatch_manage_submission_webhook,
 )
 from modules.question_bank.domain.interfaces import IQuestionRepository
 
@@ -41,12 +40,14 @@ class PatchGameAnswerUseCase:
         question_repo: IQuestionRepository,
         answer_repo: IGameSessionAnswerRepository,
         hydration: GameHydrationService,
-        cache: GameLeaderboardCache | None = None,
+        uow: IUnitOfWork,
+        cache: IGameLeaderboardCache | None = None,
     ):
         self._ps_repo = ps_repo
         self._question_repo = question_repo
         self._answer_repo = answer_repo
         self._hydration = hydration
+        self._uow = uow
         self._cache = cache
 
     async def execute(
@@ -174,7 +175,7 @@ class PatchGameAnswerUseCase:
             time_response=payload.time_response,
             points_gained=points_gained,
             gold_gained=coins_gained,
-            answered_at=now_ict(),
+            answered_at=now_utc(),
         )
 
         await self._answer_repo.add(ans_entity)
@@ -184,50 +185,26 @@ class PatchGameAnswerUseCase:
 
         # Check game over conditions
         is_game_over = session.is_game_over
+        lesson_slug = session.lesson_slug or "unknown"
         if is_game_over:
             session.status = GameSessionStatus.COMPLETED
-            session.completed_at = now_ict()
+            session.completed_at = now_utc()
 
-            lesson_slug = session.lesson_slug or "unknown"
             count_completed = await self._ps_repo.count_completed_by_lesson(
                 user_id, lesson_slug
             )
             state.finalize_score(count_completed)
 
+        await self._ps_repo.save(session)
+
+        if is_game_over:
+            await self._uow.commit()
             if self._cache:
                 await self._cache.invalidate(lesson_slug)
-
-            total_questions = len(session.question_sequence)
-            answered_count = (
-                min(state.last_question_index, total_questions)
-                if total_questions > 0
-                else state.last_question_index
-            )
-            remaining_lives = state.lives
-            is_lost = remaining_lives <= 0
-            is_completed = (
-                total_questions > 0
-                and answered_count >= total_questions
-                and not is_lost
-            )
             dispatch_manage_submission_webhook(
-                GameSubmissionWebhookPayload(
-                    lesson_slug=lesson_slug,
-                    session_id=str(session.id),
-                    user_id=user_id,
-                    completed_at=ict_to_utc(session.completed_at or now_ict()),
-                    is_completed=is_completed,
-                    answered_count=answered_count,
-                    total_questions=total_questions,
-                    correct_count=state.correct_count,
-                    is_game_over=is_lost,
-                    remaining_lives=remaining_lives,
-                    final_score=float(state.final_score),
-                ),
+                build_game_submission_webhook_payload(session, user_id),
                 user_source=user_source,
             )
-
-        await self._ps_repo.save(session)
 
         # Resolve next question snapshot if available
         next_q_out = None

@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.assessment.application.use_cases.attempts.submit_attempt_use_case import (
     SubmitAttemptUseCase,
 )
@@ -25,7 +25,7 @@ async def test_submit_within_grace_period():
     user_id = 100
     attempt_id = uuid4()
     exam_id = uuid4()
-    now = now_ict()
+    now = now_utc()
 
     # Expired 30s ago (within 60s grace period)
     att = AttemptEntity(
@@ -90,7 +90,7 @@ async def test_submit_after_grace_period_is_timed_out():
     user_id = 100
     attempt_id = uuid4()
     exam_id = uuid4()
-    now = now_ict()
+    now = now_utc()
 
     # Expired 90s ago (> 60s grace period)
     att = AttemptEntity(

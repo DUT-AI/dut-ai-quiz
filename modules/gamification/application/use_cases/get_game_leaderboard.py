@@ -1,9 +1,9 @@
 import asyncio
 
 from modules.gamification.application.dtos.game import GameLeaderboardRowDTO
-from modules.gamification.domain.interfaces import IGameSessionRepository
-from modules.gamification.infrastructure.adapters.game_leaderboard_cache import (
-    GameLeaderboardCache,
+from modules.gamification.domain.interfaces import (
+    IGameLeaderboardCache,
+    IGameSessionRepository,
 )
 from modules.identity.application.services.user_service import UserService
 
@@ -12,7 +12,7 @@ class GetGameLeaderboardUseCase:
     def __init__(
         self,
         ps_repo: IGameSessionRepository,
-        cache: GameLeaderboardCache,
+        cache: IGameLeaderboardCache,
         user_service: UserService,
     ):
         self._ps_repo = ps_repo

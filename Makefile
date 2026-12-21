@@ -36,17 +36,17 @@ help:
 	@echo "  docker-up        - build tuần tự từng service rồi docker compose up -d"
 
 test:
-	uv run pytest tests/
+	uv run --all-extras pytest tests/
 
 api-sync:
 	uv sync --all-extras --group dev
 
 api-dev backend-dev: api-sync
-	uv run uvicorn apps.api.main:app --reload --host 0.0.0.0 --port 8000
+	uv run --all-extras uvicorn apps.api.main:app --reload --host 0.0.0.0 --port 8000
 
 api-lint:
-	uv run ruff check core modules apps tests --fix
-	uv run ruff format core modules apps tests
+	uv run --all-extras ruff check core modules apps tests --fix
+	uv run --all-extras ruff format core modules apps tests
 
 migrate:
 	uv run alembic upgrade head
@@ -69,24 +69,24 @@ dev-web web-dev:
 	cd $(WEB_DIR) && npm run dev
 
 worker-hackathon:
-	uv run arq apps.worker.hackathon.arq_tasks.WorkerSettings
+	uv run --all-extras arq apps.worker.hackathon.arq_tasks.WorkerSettings
 
 worker-lesson-index:
-	uv run arq apps.worker.lesson_index.arq_tasks.WorkerSettings
+	uv run --all-extras arq apps.worker.lesson_index.arq_tasks.WorkerSettings
 
 worker-evaluate-homework:
-	uv run arq apps.worker.evaluate_homework.arq_tasks.WorkerSettings
+	uv run --all-extras arq apps.worker.evaluate_homework.arq_tasks.WorkerSettings
 
 worker-pdf-import:
-	uv run arq apps.worker.pdf_import.arq_tasks.WorkerSettings
+	uv run --all-extras arq apps.worker.pdf_import.arq_tasks.WorkerSettings
 
 lint:
-	uv run ruff check core modules apps tests
+	uv run --all-extras ruff check core modules apps tests
 	cd $(WEB_DIR) && npm run lint
 
 lint-fix:
-	uv run ruff check core modules apps tests --fix
-	uv run ruff format core modules apps tests
+	uv run --all-extras ruff check core modules apps tests --fix
+	uv run --all-extras ruff format core modules apps tests
 	cd $(WEB_DIR) && npm run lint:fix
 
 type-check:

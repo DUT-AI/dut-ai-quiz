@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import UUID as pgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database import Base
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.gamification.domain.entities import GameSessionAnswerEntity
 
 
@@ -42,7 +42,7 @@ class GameSessionAnswer(Base):
     points_gained: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     gold_gained: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     answered_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=now_ict, nullable=False
+        DateTime(timezone=True), default=now_utc, nullable=False
     )
 
     __table_args__ = (

@@ -15,12 +15,12 @@ from sqlalchemy import or_, select
 from apps.worker.evaluate_homework.arq_tasks import _redis_settings_from_config
 from core.config import homework_settings, queue_settings
 from core.database import AsyncSessionLocal
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.homework.infrastructure.models.homework import Homework, HomeworkSubmission
 
 
 async def replay(args):
-    now = now_ict()
+    now = now_utc()
     expired = now - timedelta(
         seconds=homework_settings.homework_grading_timeout_seconds + 60
     )

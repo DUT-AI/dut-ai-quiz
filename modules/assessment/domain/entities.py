@@ -3,7 +3,7 @@ import random
 from datetime import datetime
 from uuid import UUID
 
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.assessment.domain.exceptions import (
     ExamEndedException,
     ExamNotFoundException,
@@ -109,7 +109,7 @@ class ExamEntity:
         if not self.is_published:
             raise ExamNotFoundException()
 
-        now = now_ict()
+        now = now_utc()
         if self.start_time and self.start_time > now:
             raise ExamNotStartedException()
 

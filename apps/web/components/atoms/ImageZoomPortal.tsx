@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import { createPortal } from "react-dom";
+import { isUnoptimizableImageSrc } from "@/lib/utils";
 import { X, ZoomIn, ZoomOut, Maximize, Minimize } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -58,11 +60,14 @@ export function ImageZoomPortal() {
             className="relative max-w-full max-h-full flex items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={selectedImg}
               alt="Zoomed"
-              className="max-w-full max-h-[90vh] object-contain rounded-2xl shadow-[0_0_100px_rgba(0,0,0,0.5)] border border-white/10"
+              width={0}
+              height={0}
+              sizes="90vw"
+              unoptimized={isUnoptimizableImageSrc(selectedImg)}
+              className="w-auto h-auto max-w-full max-h-[90vh] object-contain rounded-2xl shadow-[0_0_100px_rgba(0,0,0,0.5)] border border-white/10"
             />
           </motion.div>
         </motion.div>

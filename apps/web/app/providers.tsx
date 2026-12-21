@@ -1,35 +1,43 @@
 "use client";
 
-import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryCache,
+  MutationCache,
+} from "@tanstack/react-query";
 import { useState } from "react";
-import { AuthProvider } from "@/context/auth-context";
 import { toast } from "sonner";
+import { AuthProvider } from "@/context/auth-context";
+import { getErrorMessage, getErrorStatus } from "@/lib/api";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
         queryCache: new QueryCache({
-          onError: (error: any, query) => {
-            if (error?.status === 401) return;
-            // Ignore 404 No Active Session check error toast
+          onError: (error: unknown, query) => {
+            const status = getErrorStatus(error);
+            if (status === 401) return;
             if (
-              error?.status === 404 &&
+              status === 404 &&
               query.queryKey?.[0] === "game" &&
               query.queryKey?.[1] === "sessions" &&
               query.queryKey?.[2] === "active"
             ) {
               return;
             }
-            const message = error?.message || "Đã có lỗi xảy ra ở hệ thống vui lòng liên hệ admin!";
+            const message = getErrorMessage(
+              error,
+              "Đã có lỗi xảy ra ở hệ thống vui lòng liên hệ admin!"
+            );
             toast.error(message);
           },
         }),
         mutationCache: new MutationCache({
-          onError: (error: any) => {
-            if (error?.status === 401) return;
-            const message = error?.message || "Yêu cầu thực hiện thất bại";
-            // Ignore inline PDF password errors
+          onError: (error: unknown) => {
+            if (getErrorStatus(error) === 401) return;
+            const message = getErrorMessage(error, "Yêu cầu thực hiện thất bại");
             if (
               message.includes("PDF_LOCKED") ||
               message.includes("INVALID_PASSWORD") ||
@@ -51,9 +59,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        {children}
-      </AuthProvider>
+      <AuthProvider>{children}</AuthProvider>
     </QueryClientProvider>
   );
 }

@@ -4,10 +4,16 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, HTTPException
 
 from apps.api.deps import CurrentUser, TeacherUser
-from apps.api.schemas.exams import ExamOut, ExamQuestionsPut
+from apps.api.schemas.common import OkResponse
+from apps.api.schemas.exams import (
+    ClearFocusEventsOut,
+    DeleteFocusEventOut,
+    ExamOut,
+    ExamQuestionsPut,
+)
 from apps.api.schemas.questions import QuestionOut
 from core.security.auth_types import SystemPermission
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.assessment.application.dtos.exam_attempts import (
     DeleteAttemptResponse,
     StudentExamAttemptsResponse,
@@ -46,7 +52,7 @@ router = APIRouter(prefix="/exams", tags=["exams"])
 async def list_exams_route(user: CurrentUser, use_case: FromDishka[ListExamsUseCase]):
     if user.has_permission(SystemPermission.MANAGE_EXAM):
         return await use_case.execute_for_teacher(user.id)
-    return await use_case.execute_for_student(user.id, now_ict())
+    return await use_case.execute_for_student(user.id, now_utc())
 
 
 @router.post("", response_model=ExamOut)
@@ -87,7 +93,7 @@ async def update_exam_route(
     return ex
 
 
-@router.delete("/{exam_id}")
+@router.delete("/{exam_id}", response_model=OkResponse)
 @inject
 async def delete_exam_route(
     user: TeacherUser, exam_id: UUID, use_case: FromDishka[DeleteExamUseCase]
@@ -109,7 +115,7 @@ async def get_exam_questions_route(
     return rows
 
 
-@router.put("/{exam_id}/questions")
+@router.put("/{exam_id}/questions", response_model=OkResponse)
 @inject
 async def put_exam_questions(
     user: TeacherUser,
@@ -168,6 +174,7 @@ async def delete_exam_attempt_route(
 
 @router.delete(
     "/{exam_id}/attempts/{attempt_id}/focus-events/{event_id}",
+    response_model=DeleteFocusEventOut,
 )
 @inject
 async def delete_focus_event_route(
@@ -186,6 +193,7 @@ async def delete_focus_event_route(
 
 @router.delete(
     "/{exam_id}/attempts/{attempt_id}/focus-events",
+    response_model=ClearFocusEventsOut,
 )
 @inject
 async def clear_attempt_focus_events_route(

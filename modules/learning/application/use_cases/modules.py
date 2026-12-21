@@ -1,7 +1,7 @@
 from uuid import UUID, uuid4
 
 from core.exceptions import BadRequestException
-from core.utils.datetime_utils import now_ict
+from core.utils.datetime_utils import now_utc
 from modules.learning.application.dtos import (
     ModuleCreateDTO,
     ModuleReorderDTO,
@@ -70,7 +70,7 @@ class CreateModuleUseCase:
             name=payload.name,
             description=payload.description,
             order=payload.order,
-            created_at=now_ict(),
+            created_at=now_utc(),
         )
         return await self._repo.add(entity)
 

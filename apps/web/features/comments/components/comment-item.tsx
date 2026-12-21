@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import { ThumbsUp, ThumbsDown, MessageSquare, Trash2, Shield, Calendar, FileText, Download } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { vi } from "date-fns/locale";
@@ -12,7 +13,9 @@ import { CommentForm } from "./comment-form";
 import { useAuth } from "@/context/auth-context";
 import { useToggleReaction, useDeleteComment, useCreateComment } from "../queries";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, isUnoptimizableImageSrc } from "@/lib/utils";
+import { getErrorMessage } from "@/lib/api";
+import { readStorageString, removeStorageKey, writeStorageString } from "@/lib/storage";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface CommentItemProps {
@@ -35,16 +38,13 @@ export function CommentItem({
   const createCommentMutation = useCreateComment();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-  // Local state to track user's reactions in this session (persisted locally)
   const reactionKey = `comment_react_${comment.id}_${user?.id || "guest"}`;
   const [localReaction, setLocalReaction] = useState<"like" | "dislike" | null>(null);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem(reactionKey);
-      if (saved === "like" || saved === "dislike") {
-        setLocalReaction(saved);
-      }
+    const saved = readStorageString(reactionKey);
+    if (saved === "like" || saved === "dislike") {
+      setLocalReaction(saved);
     }
   }, [reactionKey]);
 
@@ -54,13 +54,12 @@ export function CommentItem({
       return;
     }
 
-    // Optimistic UI updates
     let updatedReaction: "like" | "dislike" | null = type;
     if (localReaction === type) {
       updatedReaction = null;
-      localStorage.removeItem(reactionKey);
+      removeStorageKey(reactionKey);
     } else {
-      localStorage.setItem(reactionKey, type);
+      writeStorageString(reactionKey, type);
     }
     setLocalReaction(updatedReaction);
 
@@ -71,15 +70,14 @@ export function CommentItem({
         targetType,
         targetId,
       });
-    } catch (err: any) {
-      // Revert if API fails
+    } catch (err: unknown) {
       setLocalReaction(localReaction);
       if (localReaction) {
-        localStorage.setItem(reactionKey, localReaction);
+        writeStorageString(reactionKey, localReaction);
       } else {
-        localStorage.removeItem(reactionKey);
+        removeStorageKey(reactionKey);
       }
-      toast.error(err.message || "Không thể thực hiện hành động này.");
+      toast.error(getErrorMessage(err, "Không thể thực hiện hành động này."));
     }
   };
 
@@ -91,8 +89,8 @@ export function CommentItem({
         targetId,
       });
       toast.success("Đã xóa bình luận thành công.");
-    } catch (err: any) {
-      toast.error(err.message || "Không thể xóa bình luận.");
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, "Không thể xóa bình luận."));
     }
   };
 
@@ -107,8 +105,8 @@ export function CommentItem({
       });
       setIsReplying(false);
       toast.success("Gửi phản hồi thành công!");
-    } catch (err: any) {
-      toast.error(err.message || "Không thể gửi phản hồi.");
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, "Không thể gửi phản hồi."));
     }
   };
 
@@ -220,11 +218,14 @@ export function CommentItem({
                     key={idx}
                     className="relative rounded-2xl border border-gray-100 dark:border-white/10 overflow-hidden max-w-xs max-h-48 group shadow-sm bg-black/5"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <Image
                       src={url}
                       alt={`comment-img-${idx}`}
-                      className="max-w-full max-h-48 object-contain rounded-2xl hover:scale-[1.02] transition-transform duration-300 cursor-zoom-in"
+                      width={0}
+                      height={0}
+                      sizes="(max-width: 768px) 100vw, 320px"
+                      unoptimized={isUnoptimizableImageSrc(url)}
+                      className="w-auto h-auto max-w-full max-h-48 object-contain rounded-2xl hover:scale-[1.02] transition-transform duration-300 cursor-zoom-in"
                       onClick={() => {
                         if (typeof window !== "undefined") {
                           const imgClick = document.createElement("img");

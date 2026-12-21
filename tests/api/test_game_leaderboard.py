@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.gamification.application.dtos.game import GameLeaderboardRowDTO
 from modules.gamification.application.services.game_hydration import (
     GameHydrationService,
@@ -123,7 +123,7 @@ async def test_finish_session_computes_decay_and_invalidates_cache(
         id=session_id,
         user_id=user_id,
         lesson_slug=lesson_slug,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         gamification=GamificationState(points=100, gold=50),
@@ -139,7 +139,10 @@ async def test_finish_session_computes_decay_and_invalidates_cache(
     mock_repo.count_completed_by_lesson.return_value = 2
 
     use_case = FinishGameSessionUseCase(
-        ps_repo=mock_repo, hydration=mock_hydration, cache=mock_cache
+        ps_repo=mock_repo,
+        hydration=mock_hydration,
+        uow=AsyncMock(),
+        cache=mock_cache,
     )
 
     result = await use_case.execute(session_id, user_id)
@@ -172,7 +175,7 @@ async def test_finish_session_decay_minimum_limit(
         id=session_id,
         user_id=user_id,
         lesson_slug=lesson_slug,
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         gamification=GamificationState(points=100),
@@ -187,7 +190,10 @@ async def test_finish_session_decay_minimum_limit(
     mock_repo.count_completed_by_lesson.return_value = 10
 
     use_case = FinishGameSessionUseCase(
-        ps_repo=mock_repo, hydration=mock_hydration, cache=mock_cache
+        ps_repo=mock_repo,
+        hydration=mock_hydration,
+        uow=AsyncMock(),
+        cache=mock_cache,
     )
     result = await use_case.execute(session_id, user_id)
 

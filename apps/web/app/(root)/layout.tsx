@@ -6,6 +6,7 @@ import { SidebarNav } from "@/components/molecules/sidebar-nav";
 import { DutaiWaffle } from "@/components/common/DutaiWaffle";
 import { useAuth } from "@/context/auth-context";
 import SwitchTheme from "@/components/atoms/switch-theme";
+import { readStorageBoolean, writeStorageBoolean } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { Menu, Rocket } from "lucide-react";
 
@@ -19,16 +20,10 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Sync pinned state from localStorage on mount
   useEffect(() => {
-    try {
-      const savedPin = localStorage.getItem("sidebar_pinned");
-      if (savedPin === "true") {
-        setIsPinned(true);
-        setIsCollapsed(false);
-      }
-    } catch {
-      // Ignore if localStorage unavailable
+    if (readStorageBoolean("sidebar_pinned", false)) {
+      setIsPinned(true);
+      setIsCollapsed(false);
     }
 
     return () => {
@@ -90,11 +85,7 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
       const nextPinned = !isPinned;
       setIsPinned(nextPinned);
       setIsCollapsed(!nextPinned);
-      try {
-        localStorage.setItem("sidebar_pinned", String(nextPinned));
-      } catch {
-        // Ignore if localStorage unavailable
-      }
+      writeStorageBoolean("sidebar_pinned", nextPinned);
     } else {
       setIsMobileOpen(!isMobileOpen);
     }

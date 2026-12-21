@@ -2,23 +2,26 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { useActiveGameSession, useStartGameSession } from "../queries";
-import GameContainer from "./game-container";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/api";
+import { useActiveGameSession, useStartGameSession } from "../queries";
+import type { GameSession } from "../types";
+import GameContainer from "./game-container";
 
 interface GameActiveSessionLoaderProps {
   lessonSlug: string;
 }
 
-export default function GameActiveSessionLoader({ lessonSlug }: GameActiveSessionLoaderProps) {
+export default function GameActiveSessionLoader({
+  lessonSlug,
+}: GameActiveSessionLoaderProps) {
   const router = useRouter();
   const hasCalledStartRef = useRef(false);
 
   const startSessionMutation = useStartGameSession();
-
   const { data: activeSession, isLoading } = useActiveGameSession(lessonSlug);
 
-  const [resolvedSession, setResolvedSession] = useState<any>(null);
+  const [resolvedSession, setResolvedSession] = useState<GameSession | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
@@ -27,19 +30,17 @@ export default function GameActiveSessionLoader({ lessonSlug }: GameActiveSessio
     const startNewSession = () => {
       if (hasCalledStartRef.current) return;
       hasCalledStartRef.current = true;
-      
-      console.log("[LoaderDebug] Starting new session...");
+
       startSessionMutation.mutate(
         { lesson_slug: lessonSlug },
         {
           onSuccess: (data) => {
-            console.log("[LoaderDebug] New session created successfully:", data);
             setResolvedSession(data);
             setIsLoaded(true);
           },
-          onError: (err: any) => {
-            console.error("[LoaderDebug] Error starting session:", err);
-            toast.error(err.message || "Không thể khởi tạo đấu trường!");
+          onError: (err: unknown) => {
+            console.error("[GameActiveSessionLoader] Error starting session:", err);
+            toast.error(getErrorMessage(err, "Không thể khởi tạo đấu trường!"));
             router.push(`/lessons/${lessonSlug}`);
           },
         }
@@ -48,11 +49,9 @@ export default function GameActiveSessionLoader({ lessonSlug }: GameActiveSessio
 
     if (!isLoading) {
       if (activeSession) {
-        console.log("[LoaderDebug] Found active session:", activeSession);
         setResolvedSession(activeSession);
         setIsLoaded(true);
       } else {
-        console.log("[LoaderDebug] No active session found. Creating a new one...");
         startNewSession();
       }
     }

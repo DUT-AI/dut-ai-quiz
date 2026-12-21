@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import { Volume2, VolumeX } from "lucide-react";
 import { useThemeStore } from "@/store/theme-store";
+import { readStorageBoolean, writeStorageBoolean } from "@/lib/storage";
 
 import { useGameSession, useGameTimer, useGameItems, useGameTurn } from "../hooks";
 import { usePhaserBridge } from "../hooks/use-phaser-bridge";
@@ -104,22 +105,15 @@ export default function GameContainer({
     },
   });
 
-  // Load mute preference from LocalStorage
+  // Load mute preference from storage
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("game_audio_muted");
-      if (saved !== null) {
-        setIsMuted(saved === "true");
-      }
-    }
+    setIsMuted(readStorageBoolean("game_audio_muted", false));
   }, []);
 
   const handleToggleMute = useCallback(() => {
     setIsMuted((prev) => {
       const next = !prev;
-      if (typeof window !== "undefined") {
-        localStorage.setItem("game_audio_muted", String(next));
-      }
+      writeStorageBoolean("game_audio_muted", next);
       return next;
     });
   }, []);

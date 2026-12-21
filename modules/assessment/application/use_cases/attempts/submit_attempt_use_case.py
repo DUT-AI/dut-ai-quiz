@@ -1,7 +1,7 @@
 from datetime import timedelta
 from uuid import UUID
 
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.assessment.domain.interfaces import (
     IAttemptRepository,
     IExamQuestionRepository,
@@ -29,7 +29,7 @@ class SubmitAttemptUseCase:
         if att.status != AttemptStatus.IN_PROGRESS:
             return None, "bad_state"
 
-        now = now_ict()
+        now = now_utc()
         is_timed_out = now > att.expires_at + timedelta(seconds=60)
 
         questions = await self._eq_repo.load_questions_ordered(att.exam_id)

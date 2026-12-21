@@ -2,7 +2,7 @@ from loguru import logger
 
 from core.config import homework_settings
 from core.storage import IS3Client
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.homework.application.dtos.homework import (
     HomeworkSubmissionOutDTO,
     SubmitHomeworkDTO,
@@ -73,7 +73,7 @@ class SubmitHomeworkUseCase:
         else:
             raise ValueError("Submission file or object key is required")
 
-        submitted_at = now_ict()
+        submitted_at = now_utc()
         submission = await self._repository.create_submission(
             HomeworkSubmissionEntity(
                 homework_id=payload.homework_id,

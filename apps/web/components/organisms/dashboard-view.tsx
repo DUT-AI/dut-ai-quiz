@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import type { AuthUser } from "@/context/auth-context";
 import { ExamOut, Lesson } from "@/lib/types";
-import { cn, parseICT } from "@/lib/utils";
+import { cn, parseServerDate } from "@/lib/utils";
 import { MotionDiv } from "@/components/animated/motion-div";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -266,8 +266,8 @@ const EmptyState = ({ text, className }: { text: string, className?: string }) =
 );
 
 const ExamCard = ({ exam, delay }: { exam: ExamOut, delay: number }) => {
-  const isExpired = exam.end_time && parseICT(exam.end_time) < new Date();
-  const isStarted = !exam.start_time || parseICT(exam.start_time) <= new Date();
+  const isExpired = exam.end_time && parseServerDate(exam.end_time) < new Date();
+  const isStarted = !exam.start_time || parseServerDate(exam.start_time) <= new Date();
 
   return (
     <MotionDiv
@@ -332,7 +332,7 @@ const ExamCard = ({ exam, delay }: { exam: ExamOut, delay: number }) => {
               <span className="font-bold text-gray-navy/50 dark:text-light-blue/30 uppercase">Thời hạn</span>
               <span className="font-black text-dark-blue dark:text-white">
                 {exam.end_time
-                  ? format(parseICT(exam.end_time), "dd/MM/yyyy", { locale: vi })
+                  ? format(parseServerDate(exam.end_time), "dd/MM/yyyy", { locale: vi })
                   : "Vô thời hạn"
                 }
               </span>

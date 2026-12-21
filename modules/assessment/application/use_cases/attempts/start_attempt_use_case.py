@@ -2,7 +2,7 @@ import secrets
 from datetime import timedelta
 from uuid import UUID, uuid4
 
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.assessment.domain.entities import AttemptEntity
 from modules.assessment.domain.exceptions import (
     ExamNoQuestionsException,
@@ -35,7 +35,7 @@ class StartAttemptUseCase:
 
         exam.check_can_start(user_id)
 
-        now = now_ict()
+        now = now_utc()
         completed_count = await self._att_repo.count_completed_for_user_exam(
             user_id, exam_id
         )

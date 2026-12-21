@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useExamsFull } from "@/lib/queries";
-import { parseICT } from "@/lib/utils";
+import { parseServerDate } from "@/lib/utils";
 import { Calendar, Clock, ArrowRight, BookOpen, Trophy } from "lucide-react";
 import { motion } from "framer-motion";
 import Link from "next/link";
@@ -50,8 +50,8 @@ export default function ExamsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {exams.map((exam, idx) => {
-            const startTime = exam.start_time ? parseICT(exam.start_time) : null;
-            const endTime = exam.end_time ? parseICT(exam.end_time) : null;
+            const startTime = exam.start_time ? parseServerDate(exam.start_time) : null;
+            const endTime = exam.end_time ? parseServerDate(exam.end_time) : null;
             const isUpcoming = startTime && startTime > new Date();
             const isEnded = endTime && endTime < new Date();
             const isOpen = !isUpcoming && !isEnded;

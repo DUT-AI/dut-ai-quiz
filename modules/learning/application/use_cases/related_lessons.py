@@ -7,6 +7,7 @@ from core.ai.interface import (
     IEmbeddingService,
     IRerankService,
 )
+from core.exceptions import BadRequestException
 from modules.learning.domain.entities import lesson_source_hash
 from modules.learning.domain.interfaces import ILessonChunkRepository
 from modules.learning.domain.value_objects import LessonChunkMatch
@@ -35,7 +36,7 @@ class GetRelatedLessonsUseCase:
         if question is None:
             return None
         if question.pool_type != PoolType.PRACTICE:
-            raise ValueError(
+            raise BadRequestException(
                 "Related lessons are only available for practice questions"
             )
         if not self._embedding_service.enabled:

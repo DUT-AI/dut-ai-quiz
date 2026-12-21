@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
-from core.utils import now_ict
+from core.utils import now_utc
 
 
 class SubmissionGradingStatus(StrEnum):
@@ -172,7 +172,7 @@ class SubmissionGradingRecord:
     object_key: str
     status: str
     score: float | None
-    submitted_at: datetime = field(default_factory=now_ict)
+    submitted_at: datetime = field(default_factory=now_utc)
     attempt_number: int = 1
     original_filename: str = ""
     user_source: str = "MANAGE"

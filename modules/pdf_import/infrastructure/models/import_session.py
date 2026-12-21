@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import UUID as pgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database.base import Base
-from core.utils.datetime_utils import now_ict
+from core.utils.datetime_utils import now_utc
 from modules.pdf_import.domain.entities import (
     ImportSessionEntity,
     ImportSessionStatus,
@@ -30,8 +30,8 @@ class ImportSession(Base):
     error_message: Mapped[str | None] = mapped_column(nullable=True)
     lesson_id: Mapped[UUID | None] = mapped_column(pgUUID(as_uuid=True), nullable=True)
     target_scope: Mapped[str] = mapped_column(default="LESSON")
-    created_at: Mapped[datetime] = mapped_column(default=now_ict)
-    updated_at: Mapped[datetime | None] = mapped_column(nullable=True, onupdate=now_ict)
+    created_at: Mapped[datetime] = mapped_column(default=now_utc)
+    updated_at: Mapped[datetime | None] = mapped_column(nullable=True, onupdate=now_utc)
 
     def to_entity(self) -> ImportSessionEntity:
         return ImportSessionEntity(

@@ -3,7 +3,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from core.exceptions import BadRequestException
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.learning.application.dtos import (
     ModuleCreateDTO,
     ModuleReorderDTO,
@@ -130,7 +130,7 @@ async def test_modules_flow():
         description="ML basic concepts",
         order=1,
         slug="what-is-ml",
-        created_at=now_ict(),
+        created_at=now_utc(),
         module_id=new_module.id,
     )
     lesson_repo.lessons.append(lesson)

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.database.base import Base
 from core.security.auth_types import UserSource
-from core.utils.datetime_utils import now_ict
+from core.utils.datetime_utils import now_utc
 from modules.identity.domain.entities import UserEntity
 from modules.identity.infrastructure.models.auth_rbac import user_roles
 
@@ -29,7 +29,7 @@ class User(Base):
         server_default=UserSource.INTERNAL.value,
         index=True,
     )
-    created_at: Mapped[datetime] = mapped_column(default=now_ict)
+    created_at: Mapped[datetime] = mapped_column(default=now_utc)
 
     roles: Mapped[list["Role"]] = relationship(
         secondary=user_roles,
@@ -75,5 +75,5 @@ class User(Base):
             role=entity.role,
             google_id=entity.google_id,
             user_source=source_val,
-            created_at=entity.created_at or now_ict(),
+            created_at=entity.created_at or now_utc(),
         )

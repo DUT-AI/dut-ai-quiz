@@ -1,15 +1,59 @@
 import asyncio
+from datetime import datetime
+from typing import Annotated, Literal
 
 import httpx
 from loguru import logger
+from pydantic import BaseModel, Field, field_validator
 
 from core.config import manage_settings
 from core.security import UserSource
-from modules.homework.application.dtos.homework import (
-    CodingSubmissionWebhookPayload,
-    GameSubmissionWebhookPayload,
-    ManageSubmissionWebhookPayload,
-)
+from core.utils import ict_to_utc
+
+
+class CodingSubmissionWebhookPayload(BaseModel):
+    type: Literal["CODING"] = "CODING"
+    lesson_slug: str
+    submission_id: str
+    user_id: int
+    exercise_id: str
+    exercise_title: str | None = None
+    submitted_at: datetime
+    grading_status: str
+    score: float | None = None
+    attempt_number: int
+    original_filename: str | None = None
+
+    @field_validator("submitted_at")
+    @classmethod
+    def ensure_submitted_at_utc(cls, value: datetime) -> datetime:
+        return ict_to_utc(value)
+
+
+class GameSubmissionWebhookPayload(BaseModel):
+    type: Literal["GAME"] = "GAME"
+    lesson_slug: str
+    session_id: str
+    user_id: int
+    completed_at: datetime
+    is_completed: bool
+    answered_count: int
+    total_questions: int
+    correct_count: int
+    is_game_over: bool
+    remaining_lives: int
+    final_score: float
+
+    @field_validator("completed_at")
+    @classmethod
+    def ensure_completed_at_utc(cls, value: datetime) -> datetime:
+        return ict_to_utc(value)
+
+
+ManageSubmissionWebhookPayload = Annotated[
+    CodingSubmissionWebhookPayload | GameSubmissionWebhookPayload,
+    Field(discriminator="type"),
+]
 
 
 def _normalize_user_source(user_source: UserSource | str) -> UserSource:
@@ -96,12 +140,3 @@ def dispatch_manage_submission_webhook(
         )
     except RuntimeError:
         pass
-
-
-__all__ = [
-    "CodingSubmissionWebhookPayload",
-    "GameSubmissionWebhookPayload",
-    "ManageSubmissionWebhookPayload",
-    "dispatch_manage_submission_webhook",
-    "send_manage_submission_webhook",
-]

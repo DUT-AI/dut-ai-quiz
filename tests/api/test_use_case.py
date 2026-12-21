@@ -2,7 +2,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.learning.application.use_cases import ListLessonsUseCase
 from modules.learning.domain.entities import LessonEntity
 from modules.learning.domain.interfaces import ILessonRepository
@@ -18,7 +18,7 @@ class MockRepository(ILessonRepository):
                 content_md="# Topic 1\n\nTopic 1 content.",
                 order=1,
                 slug=None,
-                created_at=now_ict(),
+                created_at=now_utc(),
             )
         ]
 

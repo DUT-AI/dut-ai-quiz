@@ -1,7 +1,7 @@
-from datetime import datetime
 from uuid import UUID
 
 from core.exceptions import AppException
+from core.utils import now_utc
 from modules.hackathon.application.dtos import HackathonTeamOutDTO
 from modules.hackathon.domain.interfaces import (
     IHackathonRegistrationRepository,
@@ -38,7 +38,7 @@ class JoinTeamUseCase:
         if not hackathon:
             raise AppException("Hackathon không tồn tại", 404)
 
-        if hackathon.start_time and datetime.now() > hackathon.start_time:
+        if hackathon.start_time and now_utc() > hackathon.start_time:
             raise AppException("Thời hạn đăng ký đã kết thúc", 400)
 
         # Kiểm tra xem user đã ở đội khác chưa

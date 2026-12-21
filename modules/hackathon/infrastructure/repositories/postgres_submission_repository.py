@@ -4,6 +4,7 @@ from uuid import UUID
 from sqlalchemy import and_, func, or_, select
 
 from core.database import AsyncSessionLocal
+from core.utils import now_utc
 from modules.hackathon.domain.entities import (
     HackathonSubmissionEntity,
     HackathonTaskEntity,
@@ -58,7 +59,7 @@ class PostgresSubmissionRepository(ISubmissionRepository):
             model.inference_time = submission.inference_time
             model.error_message = submission.error_message
             model.logs = submission.logs
-            model.updated_at = submission.updated_at or datetime.now()
+            model.updated_at = submission.updated_at or now_utc()
 
             await session.commit()
             await session.refresh(model)

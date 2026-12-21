@@ -5,6 +5,7 @@ from google import genai
 from redis.asyncio import Redis
 
 from core.config import ai_settings
+from core.exceptions import ResourceConflictException, ServiceUnavailableException
 from modules.question_bank.domain.entities import QuestionEntity, QuestionStatus
 from modules.question_bank.domain.interfaces import IQuestionRepository
 
@@ -22,7 +23,9 @@ class PublishQuestionUseCase:
         lock_key = f"lock:question:{question_id}"
         current_lock = await self.redis.get(lock_key)
         if current_lock and current_lock != str(admin_id):
-            raise ValueError("Question is currently locked by another admin")
+            raise ResourceConflictException(
+                "Question is currently locked by another admin"
+            )
 
         q.status = QuestionStatus.PUBLIC
         await self.question_repo.update(q)
@@ -62,7 +65,7 @@ class AiRegenerateSolutionUseCase:
 
         api_key = ai_settings.gemini_api_key or os.environ.get("GEMINI_API_KEY")
         if not api_key:
-            raise ValueError("GEMINI_API_KEY is missing")
+            raise ServiceUnavailableException("GEMINI_API_KEY is missing")
 
         client = genai.Client(api_key=api_key)
         prompt = f"Solve the following multiple-choice question step-by-step.\nQuestion:\n{q.content}\n"

@@ -1,7 +1,7 @@
-from datetime import datetime
 from uuid import UUID
 
 from core.exceptions import AppException
+from core.utils import now_utc
 from modules.hackathon.domain.entities import (
     HackathonSubmissionEntity,
     RegistrationStatus,
@@ -43,7 +43,7 @@ class SubmitTaskUseCase:
         task_id: UUID,
         user_id: int,
     ) -> HackathonSubmissionEntity:
-        now = datetime.now()
+        now = now_utc()
 
         submission = await self._sub_repo.get(submission_id)
         if not submission or submission.task_id != task_id:
@@ -121,7 +121,7 @@ class SubmitTaskUseCase:
         except Exception as queue_err:
             submission.status = SubmissionStatus.FAILED
             submission.error_message = f"Queue Error: {queue_err}"
-            submission.updated_at = datetime.now()
+            submission.updated_at = now_utc()
             submission = await self._sub_repo.update(submission)
             await self._sub_repo.commit()
             raise AppException(

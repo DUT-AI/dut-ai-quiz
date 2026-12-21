@@ -4,7 +4,7 @@ from uuid import UUID
 
 from loguru import logger
 
-from core.utils.datetime_utils import now_ict
+from core.utils.datetime_utils import now_utc
 from modules.pdf_import.domain.entities import ImportSessionStatus
 from modules.pdf_import.domain.interfaces import (
     IImportSessionRepository,
@@ -77,7 +77,7 @@ class ProcessPdfImportUseCase:
                     lesson_id=lid,
                     tags=[],
                     created_by=user_id,
-                    created_at=now_ict(),
+                    created_at=now_utc(),
                     status=QuestionStatus.DRAFT,
                     is_difficulty_ai_suggested=True,
                     is_answer_ai_generated=False,

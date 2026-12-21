@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.utils.datetime_utils import now_ict
+from core.utils.datetime_utils import now_utc
 from modules.learning.domain.entities import LessonEssayQuestionEntity
 from modules.learning.domain.interfaces import ILessonEssayQuestionRepository
 from modules.learning.infrastructure.models.lesson_essay_question import (
@@ -41,7 +41,7 @@ class LessonEssayQuestionRepository(ILessonEssayQuestionRepository):
         existing_by_id = {m.id: m for m in result.scalars().all()}
 
         incoming_ids: set[UUID] = set()
-        now = now_ict()
+        now = now_utc()
 
         for item in items:
             if item.id in existing_by_id:

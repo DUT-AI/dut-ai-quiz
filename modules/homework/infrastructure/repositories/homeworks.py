@@ -4,7 +4,7 @@ import sqlalchemy as sa
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.utils import ict_to_utc, now_ict
+from core.utils import ict_to_utc, now_utc
 from modules.homework.application.dtos.homework import (
     CompletedHomeworkMemberOutDTO,
     HomeworkSubmissionSyncOutDTO,
@@ -93,7 +93,7 @@ class HomeworkRepository(IHomeworkRepository):
             model.grading_attempts = 0
             model.grading_started_at = None
             model.grading_retryable = True
-        model.updated_at = now_ict()
+        model.updated_at = now_utc()
         await self._session.flush()
         return model.to_entity()
 
@@ -101,7 +101,7 @@ class HomeworkRepository(IHomeworkRepository):
         model = await self._session.get(Homework, homework_id)
         if model is None or model.archived_at is not None:
             return False
-        model.archived_at = now_ict()
+        model.archived_at = now_utc()
         await self._session.flush()
         return True
 
@@ -115,7 +115,7 @@ class HomeworkRepository(IHomeworkRepository):
         model.grading_attempts = 0
         model.grading_started_at = None
         model.grading_retryable = True
-        model.updated_at = now_ict()
+        model.updated_at = now_utc()
         await self._session.flush()
         return model.to_entity()
 
@@ -132,7 +132,7 @@ class HomeworkRepository(IHomeworkRepository):
         model.grading_attempts = 0
         model.grading_started_at = None
         model.grading_retryable = False
-        model.updated_at = now_ict()
+        model.updated_at = now_utc()
         await self._session.flush()
         return model.to_entity()
 
@@ -323,6 +323,20 @@ class HomeworkRepository(IHomeworkRepository):
             Homework.archived_at.is_(None),
         )
         return int(await self._session.scalar(stmt) or 0)
+
+    async def count_active_by_lessons(self, lesson_ids: list[UUID]) -> dict[UUID, int]:
+        if not lesson_ids:
+            return {}
+        stmt = (
+            select(Homework.lesson_id, func.count(Homework.id))
+            .where(
+                Homework.lesson_id.in_(lesson_ids),
+                Homework.archived_at.is_(None),
+            )
+            .group_by(Homework.lesson_id)
+        )
+        rows = (await self._session.execute(stmt)).all()
+        return {row[0]: int(row[1] or 0) for row in rows if row[0] is not None}
 
     async def list_submissions_for_sync_by_lesson(
         self, lesson_id: UUID

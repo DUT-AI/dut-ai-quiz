@@ -8,7 +8,7 @@ from sqlalchemy.dialects.postgresql import UUID as pgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database import Base
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.assessment.domain.entities import (
     AttemptAnswerEntity,
     AttemptEntity,
@@ -25,7 +25,7 @@ class Attempt(Base):
     )
     exam_id: Mapped[UUID] = mapped_column(ForeignKey("exams.id"), index=True)
     user_id: Mapped[int] = mapped_column(index=True)
-    started_at: Mapped[datetime] = mapped_column(default=now_ict)
+    started_at: Mapped[datetime] = mapped_column(default=now_utc)
     completed_at: Mapped[datetime | None] = mapped_column(nullable=True)
     expires_at: Mapped[datetime] = mapped_column()
     score: Mapped[float | None] = mapped_column(nullable=True)
@@ -117,7 +117,7 @@ class FocusEvent(Base):
     attempt_id: Mapped[UUID] = mapped_column(ForeignKey("attempts.id"), index=True)
     client_event_id: Mapped[str] = mapped_column()
     event: Mapped[str] = mapped_column(default="", server_default="")
-    received_at: Mapped[datetime] = mapped_column(default=now_ict)
+    received_at: Mapped[datetime] = mapped_column(default=now_utc)
 
     def to_entity(self) -> FocusEventEntity:
 

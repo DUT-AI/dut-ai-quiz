@@ -333,6 +333,23 @@ class QuestionRepository(IQuestionRepository):
             stmt = stmt.where(Question.pool_type == pool_type)
         return int(await self._s.scalar(stmt) or 0)
 
+    async def count_by_lessons_and_pool(
+        self,
+        lesson_ids: list[UUID],
+        pool_type: PoolType | None = None,
+    ) -> dict[UUID, int]:
+        if not lesson_ids:
+            return {}
+        stmt = (
+            select(Question.lesson_id, func.count(Question.id))
+            .where(Question.lesson_id.in_(lesson_ids))
+            .group_by(Question.lesson_id)
+        )
+        if pool_type is not None:
+            stmt = stmt.where(Question.pool_type == pool_type)
+        rows = (await self._s.execute(stmt)).all()
+        return {row[0]: int(row[1] or 0) for row in rows if row[0] is not None}
+
     async def reassign_lesson(
         self,
         source_lesson_id: UUID,

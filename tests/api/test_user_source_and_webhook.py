@@ -6,14 +6,12 @@ from fastapi import Request
 
 from apps.api.deps import UserContext, extract_auth_context_from_request
 from core.config import auth_settings, manage_settings
-from core.security import create_access_token
-from modules.homework.application.dtos.homework import (
+from core.integrations.manage_webhook import (
     CodingSubmissionWebhookPayload,
     GameSubmissionWebhookPayload,
-)
-from modules.homework.infrastructure.adapters.manage_webhook import (
     _send_webhook_request,
 )
+from core.security import create_access_token
 from modules.identity.domain.entities import UserEntity, UserSource
 
 

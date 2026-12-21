@@ -5,7 +5,9 @@ from fastapi import APIRouter
 
 from apps.api.deps import CurrentUser
 from apps.api.schemas.submissions import (
+    HackathonLeaderboardOut,
     PresignSubmitIn,
+    SubmissionLogsOut,
     SubmissionOut,
     SubmitTaskIn,
 )
@@ -64,7 +66,7 @@ async def cancel_submission_route(
     return await use_case(submission_id=submission_id, user_id=user.id)
 
 
-@router.get("/submissions/{submission_id}/logs")
+@router.get("/submissions/{submission_id}/logs", response_model=SubmissionLogsOut)
 @inject
 async def get_submission_logs_route(
     submission_id: UUID,
@@ -91,7 +93,7 @@ async def list_submissions_route(
     )
 
 
-@router.get("/{hackathon_id}/leaderboard")
+@router.get("/{hackathon_id}/leaderboard", response_model=HackathonLeaderboardOut)
 @inject
 async def view_hackathon_leaderboard_route(
     hackathon_id: UUID,

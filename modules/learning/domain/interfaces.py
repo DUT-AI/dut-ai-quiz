@@ -53,6 +53,10 @@ class ILessonRepository(Protocol):
 
     async def update(self, entity: LessonEntity) -> LessonEntity: ...
 
+    async def bulk_update_order(
+        self, items: list[tuple[UUID, int, UUID | None]]
+    ) -> None: ...
+
     async def delete(self, entity: LessonEntity) -> None: ...
 
 
@@ -101,5 +105,9 @@ class ILessonIndexQueue(Protocol):
 
 class ILessonHomeworkGateway(Protocol):
     async def count_active_by_lesson(self, lesson_id: UUID) -> int: ...
+
+    async def count_active_by_lessons(
+        self, lesson_ids: list[UUID]
+    ) -> dict[UUID, int]: ...
 
     async def list_homeworks(self, *, lesson_id: UUID | None = None) -> list: ...

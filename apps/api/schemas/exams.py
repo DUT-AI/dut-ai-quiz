@@ -30,3 +30,16 @@ class ExamQuestionsPut(BaseModel):
 class PracticeStartIn(BaseModel):
     tags: list[str] = Field(default_factory=list)
     limit: int = 10
+
+
+class DeleteFocusEventOut(BaseModel):
+    success: bool = True
+    attempt_id: str
+    tab_out_count: int
+
+
+class ClearFocusEventsOut(BaseModel):
+    success: bool = True
+    attempt_id: str
+    deleted_count: int
+    tab_out_count: int

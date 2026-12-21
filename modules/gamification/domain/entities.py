@@ -2,7 +2,7 @@ import dataclasses
 from datetime import datetime
 from uuid import UUID
 
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.gamification.domain.value_objects import (
     GameSessionStatus,
     GamificationState,
@@ -43,7 +43,7 @@ class GameSessionEntity:
     ) -> None:
         self.id = id
         self.user_id = user_id
-        self.started_at = started_at or now_ict()
+        self.started_at = started_at or now_utc()
         self.completed_at = completed_at
         self.status = status
         self.lesson_slug = str(lesson_slug)

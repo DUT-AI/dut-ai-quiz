@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.schema import CreateSchema, DropSchema
 
 from core.config import db_settings, queue_settings
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.homework.domain import GradeResult
 from modules.homework.infrastructure.models.homework import (
     Homework,
@@ -132,14 +132,14 @@ async def test_recent_lease_is_not_stale_even_for_old_submission(
     repo, sessions, _, _, submission_id = repository
     async with sessions() as session:
         submission = await session.get(HomeworkSubmission, submission_id)
-        submission.submitted_at = now_ict() - timedelta(days=1)
+        submission.submitted_at = now_utc() - timedelta(days=1)
         await session.commit()
     assert await repo.claim_submission(submission_id) is not None
     assert await repo.list_stale_submission_ids() == []
     async with sessions() as session:
         submission = await session.get(HomeworkSubmission, submission_id)
         submission.grading_started_at = (
-            now_ict() - retry_policy.lease_duration - timedelta(minutes=1)
+            now_utc() - retry_policy.lease_duration - timedelta(minutes=1)
         )
         await session.commit()
     assert await repo.list_stale_submission_ids() == [submission_id]
@@ -244,7 +244,7 @@ async def test_recovery_selects_context_only_and_preserves_status_score(
             for user_id, status, score, error, started in (
                 (2, "GRADED", 8.5, "LLM exceed_context_size_error", None),
                 (3, "FAILED", 0, "Invalid archive", None),
-                (4, "GRADING", None, "LLM exceed_context_size_error", now_ict()),
+                (4, "GRADING", None, "LLM exceed_context_size_error", now_utc()),
             )
         ]
         session.add_all(others)
@@ -287,8 +287,8 @@ async def test_expired_worker_cannot_overwrite_new_submission_or_fingerprints(
     repository, monkeypatch
 ):
     repo, sessions, _, _, submission_id = repository
-    started_at = now_ict()
-    monkeypatch.setattr(postgres_repository, "now_ict", lambda: started_at)
+    started_at = now_utc()
+    monkeypatch.setattr(postgres_repository, "now_utc", lambda: started_at)
     old_attempt = await repo.claim_submission(submission_id)
     assert old_attempt is not None
     started_at += timedelta(minutes=17)
@@ -334,8 +334,8 @@ async def test_expired_rubric_worker_cannot_overwrite_new_claim(
         homework = await session.get(Homework, homework_id)
         homework.grading_status = "PENDING"
         await session.commit()
-    started_at = now_ict()
-    monkeypatch.setattr(postgres_repository, "now_ict", lambda: started_at)
+    started_at = now_utc()
+    monkeypatch.setattr(postgres_repository, "now_utc", lambda: started_at)
     old_attempt = await repo.claim_homework(homework_id)
     started_at += timedelta(minutes=17)
     new_attempt = await repo.claim_homework(homework_id)
@@ -360,8 +360,8 @@ async def test_manual_reset_cannot_reuse_an_old_claim_with_same_attempt_number(
     repository, monkeypatch
 ):
     repo, sessions, _, _, submission_id = repository
-    started_at = now_ict()
-    monkeypatch.setattr(postgres_repository, "now_ict", lambda: started_at)
+    started_at = now_utc()
+    monkeypatch.setattr(postgres_repository, "now_utc", lambda: started_at)
     old_attempt = await repo.claim_submission(submission_id)
     assert old_attempt is not None
     # Recovery resets the metadata even if the public status is still GRADING.

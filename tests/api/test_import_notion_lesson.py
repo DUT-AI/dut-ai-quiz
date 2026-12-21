@@ -4,8 +4,9 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from core.exceptions import BadRequestException
 from core.storage import IS3Client
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.learning.application.use_cases.import_notion_lesson import (
     ImportNotionLessonUseCase,
 )
@@ -161,7 +162,7 @@ async def test_import_notion_lesson_no_md():
     scheduler = MockLessonIndexScheduler()
     use_case = ImportNotionLessonUseCase(repo, storage, scheduler)
 
-    with pytest.raises(ValueError, match="No markdown file"):
+    with pytest.raises(BadRequestException, match="No markdown file"):
         await use_case.execute(zip_bytes=zip_bytes)
 
 
@@ -184,7 +185,7 @@ async def test_import_notion_lesson_update():
         order=5,
         slug="mask-rcnn",
         module_id=None,
-        created_at=now_ict(),
+        created_at=now_utc(),
     )
     repo = MockLessonRepository()
     repo.lessons.append(existing_lesson)

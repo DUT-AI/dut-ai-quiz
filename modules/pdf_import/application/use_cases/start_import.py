@@ -7,7 +7,7 @@ from uuid import UUID
 
 from loguru import logger
 
-from core.utils.datetime_utils import now_ict
+from core.utils.datetime_utils import now_utc
 from modules.pdf_import.application.services import PDFAIParserService
 from modules.pdf_import.domain.entities import ImportSessionEntity, ImportSessionStatus
 from modules.pdf_import.domain.interfaces import IImportSessionRepository
@@ -145,7 +145,7 @@ class StartImportUseCase:
                     lesson_id=lesson_id,
                     tags=[],
                     created_by=user_id,
-                    created_at=now_ict(),
+                    created_at=now_utc(),
                     status=QuestionStatus.DRAFT,
                     import_session_id=job_id,
                     is_answer_ai_generated=pq.is_answer_ai_generated,

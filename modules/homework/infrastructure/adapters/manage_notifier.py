@@ -1,14 +1,14 @@
 from loguru import logger
 
+from core.integrations.manage_webhook import (
+    CodingSubmissionWebhookPayload,
+    send_manage_submission_webhook,
+)
 from core.utils import ict_to_utc
-from modules.homework.application.dtos.homework import CodingSubmissionWebhookPayload
 from modules.homework.domain import (
     GradeResult,
     HomeworkGradingRecord,
     SubmissionGradingRecord,
-)
-from modules.homework.infrastructure.adapters.manage_webhook import (
-    send_manage_submission_webhook,
 )
 
 

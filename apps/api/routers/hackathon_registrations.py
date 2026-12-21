@@ -4,6 +4,7 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter
 
 from apps.api.deps import CurrentUser, ProjectDevUser
+from apps.api.schemas.common import OkResponse
 from apps.api.schemas.hackathons import (
     HackathonRegistrationOut,
     HackathonTeamCreate,
@@ -12,6 +13,7 @@ from apps.api.schemas.hackathons import (
     LeaveTeamInput,
     ReviewRegistrationInput,
 )
+from modules.hackathon.application.dtos import HackathonRegistrationStatusOutDTO
 from modules.hackathon.application.use_cases import (
     CancelRegistrationUseCase,
     CreateTeamUseCase,
@@ -60,7 +62,7 @@ async def join_team_route(
     return await use_case(hackathon_id, user.id, body.code)
 
 
-@router.post("/{hackathon_id}/register/team/leave")
+@router.post("/{hackathon_id}/register/team/leave", response_model=OkResponse)
 @inject
 async def leave_team_route(
     user: CurrentUser,
@@ -72,7 +74,7 @@ async def leave_team_route(
     return {"ok": True}
 
 
-@router.delete("/{hackathon_id}/register/cancel")
+@router.delete("/{hackathon_id}/register/cancel", response_model=OkResponse)
 @inject
 async def cancel_registration_route(
     user: CurrentUser,
@@ -83,7 +85,10 @@ async def cancel_registration_route(
     return {"ok": True}
 
 
-@router.get("/{hackathon_id}/registration/status")
+@router.get(
+    "/{hackathon_id}/registration/status",
+    response_model=HackathonRegistrationStatusOutDTO,
+)
 @inject
 async def get_registration_status_route(
     user: CurrentUser,

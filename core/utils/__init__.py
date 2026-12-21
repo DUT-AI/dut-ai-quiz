@@ -1,6 +1,12 @@
 """Shared utility functions for datetime, strings, and media parsing."""
 
-from core.utils.datetime_utils import VIETNAM_TZ, ict_to_utc, now_ict, utc_to_ict
+from core.utils.datetime_utils import (
+    VIETNAM_TZ,
+    ict_to_utc,
+    now_ict,
+    now_utc,
+    utc_to_ict,
+)
 from core.utils.string_utils import slugify_vietnamese
 from core.utils.youtube import (
     YouTubeParsedMeta,
@@ -13,6 +19,7 @@ __all__ = [
     "YouTubeParsedMeta",
     "ict_to_utc",
     "now_ict",
+    "now_utc",
     "parse_timestamp_to_seconds",
     "parse_youtube_url",
     "slugify_vietnamese",

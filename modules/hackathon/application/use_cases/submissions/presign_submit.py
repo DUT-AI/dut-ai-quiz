@@ -1,11 +1,11 @@
 import re
 import unicodedata
-from datetime import datetime
 from uuid import UUID, uuid4
 
 from core.config import s3_settings
 from core.exceptions import AppException
 from core.storage import IS3Client
+from core.utils import now_utc
 from modules.hackathon.application.dtos import PresignSubmitOut, PresignURLInfo
 from modules.hackathon.domain.entities import (
     HackathonSubmissionEntity,
@@ -57,7 +57,7 @@ class PresignSubmitUseCase:
         script_filename: str,
         model_filename: str | None = None,
     ) -> PresignSubmitOut:
-        now = datetime.now()
+        now = now_utc()
 
         # 1. Kiểm tra sự tồn tại của Task
         task = await self._task_repo.get(task_id)

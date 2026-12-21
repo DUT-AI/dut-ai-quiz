@@ -4,6 +4,7 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 
 from apps.api.deps import CurrentUser, EducatorUser, ManageService
+from apps.api.schemas.common import OkResponse
 from apps.api.schemas.lessons import (
     LessonBulkIndexOut,
     LessonDetailOut,
@@ -19,7 +20,7 @@ from apps.api.schemas.questions import (
     QuestionOut,
     QuestionToStudent,
 )
-from core.ai.interface import EmbeddingServiceError
+from core.exceptions import BadRequestException
 from core.security.auth_types import SystemPermission
 from modules.learning.application.dtos import (
     LessonCreateDTO,
@@ -51,6 +52,18 @@ from modules.question_bank.application.use_cases import ListQuestionsUseCase
 from modules.question_bank.domain.entities import Difficulty, PoolType
 
 router = APIRouter(prefix="/lessons", tags=["lessons"])
+
+
+def _parse_optional_uuid(raw: str | None, field_name: str) -> UUID | None:
+    if not raw:
+        return None
+    cleaned = raw.strip()
+    if not cleaned or cleaned.lower() in ("null", "undefined", "none", "string"):
+        return None
+    try:
+        return UUID(cleaned)
+    except ValueError as exc:
+        raise BadRequestException(f"Invalid {field_name} UUID format: {raw}") from exc
 
 
 @router.get("", response_model=list[LessonOut])
@@ -163,53 +176,20 @@ async def import_notion_lesson(
             status_code=400, detail="Only ZIP files (.zip) are supported"
         )
 
-    mid = None
-    if (
-        module_id
-        and module_id.strip()
-        and module_id.strip().lower() not in ("null", "undefined", "none", "string")
-    ):
-        try:
-            mid = UUID(module_id.strip())
-        except ValueError as e:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid module_id UUID format: {module_id}",
-            ) from e
+    mid = _parse_optional_uuid(module_id, "module_id")
+    lid = _parse_optional_uuid(lesson_id, "lesson_id")
 
-    lid = None
-    if (
-        lesson_id
-        and lesson_id.strip()
-        and lesson_id.strip().lower() not in ("null", "undefined", "none", "string")
-    ):
-        try:
-            lid = UUID(lesson_id.strip())
-        except ValueError as e:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid lesson_id UUID format: {lesson_id}",
-            ) from e
-
-    try:
-        zip_bytes = await file.read()
-        res = await use_case.execute(
-            zip_bytes=zip_bytes,
-            module_id=mid,
-            custom_name=name,
-            custom_description=description,
-            lesson_id=lid,
-        )
-        return res
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
-    except Exception as e:
-        raise HTTPException(
-            status_code=500, detail=f"Failed to import lesson: {str(e)}"
-        ) from e
+    zip_bytes = await file.read()
+    return await use_case.execute(
+        zip_bytes=zip_bytes,
+        module_id=mid,
+        custom_name=name,
+        custom_description=description,
+        lesson_id=lid,
+    )
 
 
-@router.post("/reorder")
+@router.post("/reorder", response_model=OkResponse)
 @inject
 async def reorder_lessons(
     user: EducatorUser,
@@ -228,10 +208,7 @@ async def reindex_all_lessons(
     use_case: FromDishka[IndexAllLessonsUseCase],
 ):
     """Reindex embeddings for all lessons. Educator or Admin only."""
-    try:
-        return await use_case.execute()
-    except EmbeddingServiceError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return await use_case.execute()
 
 
 @router.patch("/{lesson_id}", response_model=LessonOut)
@@ -255,16 +232,13 @@ async def reindex_lesson(
     lesson_id: UUID,
     use_case: FromDishka[IndexLessonUseCase],
 ):
-    try:
-        result = await use_case.execute(lesson_id)
-    except EmbeddingServiceError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    result = await use_case.execute(lesson_id)
     if result is None:
         raise HTTPException(status_code=404, detail="Lesson not found")
     return result
 
 
-@router.delete("/{lesson_id}")
+@router.delete("/{lesson_id}", response_model=OkResponse)
 @inject
 async def delete_lesson(
     user: EducatorUser,
@@ -273,17 +247,14 @@ async def delete_lesson(
     action: LessonDeleteAction = Query(default=LessonDeleteAction.UNASSIGN),
     reassign_to_lesson_id: str | None = Query(default=None),
 ):
-    try:
-        ok = await use_case.execute(
-            lesson_id=lesson_id,
-            action=action,
-            reassign_to_lesson_id=reassign_to_lesson_id,
-        )
-        if not ok:
-            raise HTTPException(status_code=404, detail="Lesson not found")
-        return {"ok": True}
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
+    ok = await use_case.execute(
+        lesson_id=lesson_id,
+        action=action,
+        reassign_to_lesson_id=reassign_to_lesson_id,
+    )
+    if not ok:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+    return {"ok": True}
 
 
 @router.get("/{lesson_slug}/metadata", response_model=LessonMetadataOut)

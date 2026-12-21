@@ -1,7 +1,8 @@
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from modules.hackathon.domain.entities import SubmissionStatus
 
@@ -20,8 +21,7 @@ class SubmissionOut(BaseModel):
     created_at: datetime
     updated_at: datetime | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class PresignSubmitIn(BaseModel):
@@ -31,3 +31,11 @@ class PresignSubmitIn(BaseModel):
 
 class SubmitTaskIn(BaseModel):
     submission_id: UUID
+
+
+class SubmissionLogsOut(BaseModel):
+    logs: str | None = None
+
+
+class HackathonLeaderboardOut(BaseModel):
+    leaderboard: list[dict[str, Any]]

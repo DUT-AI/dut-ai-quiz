@@ -4,6 +4,7 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, HTTPException
 
 from apps.api.deps import CurrentUser, ProjectDevUser
+from apps.api.schemas.common import OkResponse
 from apps.api.schemas.hackathons import HackathonTaskOut
 from modules.hackathon.application.dtos.hackathon import (
     HackathonTaskCreate,
@@ -47,15 +48,12 @@ async def create_hackathon_task_route(
     body: HackathonTaskCreate,
     use_case: FromDishka[CreateHackathonTaskUseCase],
 ):
-    try:
-        res = await use_case.execute(
-            hackathon_id,
-            body,
-            user.id,
-            is_admin=user.is_admin(),
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    res = await use_case.execute(
+        hackathon_id,
+        body,
+        user.id,
+        is_admin=user.is_admin(),
+    )
     if not res:
         raise HTTPException(status_code=404, detail="Not found")
     return res
@@ -90,22 +88,19 @@ async def update_hackathon_task_route(
     body: HackathonTaskUpdate,
     use_case: FromDishka[UpdateHackathonTaskUseCase],
 ):
-    try:
-        res = await use_case.execute(
-            hackathon_id,
-            task_id,
-            body,
-            user.id,
-            is_admin=user.is_admin(),
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    res = await use_case.execute(
+        hackathon_id,
+        task_id,
+        body,
+        user.id,
+        is_admin=user.is_admin(),
+    )
     if not res:
         raise HTTPException(status_code=404, detail="Not found")
     return res
 
 
-@router.delete("/{hackathon_id}/tasks/{task_id}")
+@router.delete("/{hackathon_id}/tasks/{task_id}", response_model=OkResponse)
 @inject
 async def delete_hackathon_task_route(
     user: ProjectDevUser,

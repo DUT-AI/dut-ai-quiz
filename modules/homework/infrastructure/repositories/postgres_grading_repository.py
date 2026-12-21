@@ -7,7 +7,7 @@ from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from core.database import AsyncSessionLocal
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.homework.domain import (
     GradeResult,
     HomeworkGradingRecord,
@@ -61,7 +61,7 @@ class PostgresHomeworkGradingRepository:
             )
 
     async def claim_homework(self, homework_id: UUID) -> GradingAttempt | None:
-        now = now_ict()
+        now = now_utc()
         expired = now - self._retry_policy.lease_duration
         async with self._sessions() as session:
             claimed = (
@@ -161,7 +161,7 @@ class PostgresHomeworkGradingRepository:
             )
 
     async def claim_submission(self, submission_id: UUID) -> GradingAttempt | None:
-        now = now_ict()
+        now = now_utc()
         expired = now - self._retry_policy.lease_duration
         async with self._sessions() as session:
             claimed = (
@@ -336,7 +336,7 @@ class PostgresHomeworkGradingRepository:
         days_limit: int = 7,
         limit: int = 10,
     ) -> list[UUID]:
-        now = now_ict()
+        now = now_utc()
         cutoff_created = now - timedelta(days=days_limit)
         cutoff_stale = now - max(
             timedelta(minutes=stale_minutes), self._retry_policy.lease_duration
@@ -377,7 +377,7 @@ class PostgresHomeworkGradingRepository:
         days_limit: int = 7,
         limit: int = 20,
     ) -> list[UUID]:
-        now = now_ict()
+        now = now_utc()
         cutoff_submitted = now - timedelta(days=days_limit)
         cutoff_stale = now - max(
             timedelta(minutes=stale_minutes), self._retry_policy.lease_duration

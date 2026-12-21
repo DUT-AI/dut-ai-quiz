@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -12,6 +13,7 @@ import { X } from "lucide-react";
 import { rehypeHeadingIds } from "@/features/lessons/utils/theory-parser";
 import { CodeBlock } from "@/features/lessons/components/code-block";
 import { MermaidBlock } from "@/features/lessons/components/mermaid-block";
+import { isUnoptimizableImageSrc } from "@/lib/utils";
 
 interface MarkdownProps {
   content: string;
@@ -110,6 +112,30 @@ const MarkdownCode = ({ node, inline, className, children, ...props }: any) => {
     </code>
   );
 };
+
+function MarkdownImage({
+  src,
+  alt,
+  onClick,
+}: {
+  src?: string;
+  alt?: string;
+  onClick?: () => void;
+}) {
+  if (!src) return null;
+  return (
+    <Image
+      src={src}
+      alt={alt || ""}
+      width={0}
+      height={0}
+      sizes="(max-width: 768px) 100vw, 800px"
+      unoptimized={isUnoptimizableImageSrc(src)}
+      onClick={onClick}
+      className="mx-auto rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer my-4 w-auto max-w-full h-auto"
+    />
+  );
+}
 
 export const markdownComponents = {
   h1: ({ children, id }: any) => (
@@ -257,11 +283,7 @@ export const markdownComponents = {
     </td>
   ),
   img: ({ src, alt }: any) => (
-    <img
-      src={src}
-      alt={alt}
-      className="mx-auto rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer my-4 max-w-full h-auto"
-    />
+    <MarkdownImage src={src} alt={alt} />
   ),
   pre: ({ children }: any) => (
     <PreContext.Provider value={true}>
@@ -314,11 +336,10 @@ export const Markdown = React.memo(function Markdown({ content, className = "", 
     const components: Record<string, any> = {
       ...markdownComponents,
       img: ({ src, alt }: any) => (
-        <img
+        <MarkdownImage
           src={src}
           alt={alt}
-          onClick={() => setActiveImg(src)}
-          className="mx-auto rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer my-4 max-w-full h-auto"
+          onClick={() => src && setActiveImg(src)}
         />
       ),
     };
@@ -414,10 +435,13 @@ export const Markdown = React.memo(function Markdown({ content, className = "", 
               className="relative w-[80vw] h-[80vh] flex items-center justify-center"
               onClick={(e) => e.stopPropagation()}
             >
-              <img
+              <Image
                 src={activeImg}
                 alt="Enlarged view"
-                className="w-full h-full object-contain rounded-2xl shadow-2xl border border-white/10"
+                fill
+                sizes="80vw"
+                unoptimized={isUnoptimizableImageSrc(activeImg)}
+                className="object-contain rounded-2xl shadow-2xl border border-white/10"
               />
               <button
                 onClick={() => setActiveImg(null)}

@@ -14,11 +14,15 @@ from modules.pdf_import.application.use_cases import (
     StartPdfImportUseCase,
 )
 from modules.pdf_import.domain.interfaces import (
+    IDraftQuestionReviewRepository,
     IImportSessionRepository,
     IPdfImportQueue,
 )
 from modules.pdf_import.infrastructure.adapters import ArqPdfImportQueue
-from modules.pdf_import.infrastructure.repositories import ImportSessionRepository
+from modules.pdf_import.infrastructure.repositories import (
+    DraftQuestionReviewRepository,
+    ImportSessionRepository,
+)
 
 
 class PdfImportProvider(Provider):
@@ -28,6 +32,9 @@ class PdfImportProvider(Provider):
 
     import_session_repo = provide(
         ImportSessionRepository, provides=IImportSessionRepository
+    )
+    draft_question_review_repo = provide(
+        DraftQuestionReviewRepository, provides=IDraftQuestionReviewRepository
     )
 
     @provide(scope=Scope.APP)

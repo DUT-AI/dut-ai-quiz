@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.gamification.application.dtos.game import GamificationAnswerPatchIn
 from modules.gamification.application.services.game_hydration import (
     GameHydrationService,
@@ -47,7 +47,7 @@ async def test_patch_game_answer_client_duration_success():
         lesson_id=None,
         tags=["numpy"],
         created_by=1,
-        created_at=now_ict(),
+        created_at=now_utc(),
     )
     q_repo.get.return_value = q_entity
 
@@ -57,7 +57,7 @@ async def test_patch_game_answer_client_duration_success():
         id=uuid4(),
         user_id=1,
         lesson_slug="numpy",
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[
@@ -76,6 +76,7 @@ async def test_patch_game_answer_client_duration_success():
         question_repo=q_repo,
         answer_repo=ans_repo,
         hydration=GameHydrationService(q_repo),
+        uow=AsyncMock(),
         cache=None,
     )
     payload = GamificationAnswerPatchIn(
@@ -113,7 +114,7 @@ async def test_patch_game_answer_client_duration_exceeded_fails():
         lesson_id=None,
         tags=["numpy"],
         created_by=1,
-        created_at=now_ict(),
+        created_at=now_utc(),
     )
     q_repo.get.return_value = q_entity
 
@@ -123,7 +124,7 @@ async def test_patch_game_answer_client_duration_exceeded_fails():
         id=uuid4(),
         user_id=1,
         lesson_slug="numpy",
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[
@@ -143,6 +144,7 @@ async def test_patch_game_answer_client_duration_exceeded_fails():
         question_repo=q_repo,
         answer_repo=ans_repo,
         hydration=GameHydrationService(q_repo),
+        uow=AsyncMock(),
         cache=None,
     )
     # Client sends time_response exceeding time_limit
@@ -179,7 +181,7 @@ async def test_patch_game_answer_idempotent_when_already_answered():
         lesson_id=None,
         tags=["numpy"],
         created_by=1,
-        created_at=now_ict(),
+        created_at=now_utc(),
     )
     q_repo.get.return_value = q_entity
 
@@ -190,7 +192,7 @@ async def test_patch_game_answer_idempotent_when_already_answered():
         id=session_id,
         user_id=1,
         lesson_slug="numpy",
-        started_at=now_ict(),
+        started_at=now_utc(),
         completed_at=None,
         status=GameSessionStatus.IN_PROGRESS,
         question_sequence=[
@@ -212,7 +214,7 @@ async def test_patch_game_answer_idempotent_when_already_answered():
         time_response=5.0,
         points_gained=100,
         gold_gained=10,
-        answered_at=now_ict(),
+        answered_at=now_utc(),
     )
     answer_repo.get_by_turn.return_value = existing_answer
 
@@ -221,6 +223,7 @@ async def test_patch_game_answer_idempotent_when_already_answered():
         question_repo=q_repo,
         answer_repo=answer_repo,
         hydration=GameHydrationService(q_repo),
+        uow=AsyncMock(),
         cache=None,
     )
     payload = GamificationAnswerPatchIn(

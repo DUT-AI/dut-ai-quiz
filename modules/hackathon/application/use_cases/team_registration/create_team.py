@@ -1,9 +1,9 @@
 import random
 import string
-from datetime import datetime
 from uuid import UUID, uuid4
 
 from core.exceptions import AppException
+from core.utils import now_utc
 from modules.hackathon.application.dtos import HackathonTeamOutDTO
 from modules.hackathon.domain.entities import (
     HackathonRegistrationEntity,
@@ -42,7 +42,7 @@ class CreateTeamUseCase:
         if hackathon.participation_mode == ParticipationMode.INDIVIDUAL:
             raise AppException("Hackathon này chỉ chấp nhận đăng ký Cá nhân", 400)
 
-        if hackathon.start_time and datetime.now() > hackathon.start_time:
+        if hackathon.start_time and now_utc() > hackathon.start_time:
             raise AppException("Thời hạn đăng ký đã kết thúc", 400)
 
         if not team_name.strip():
@@ -86,7 +86,7 @@ class CreateTeamUseCase:
             code=code,
             leader_id=user_id,
             member_ids=[user_id],
-            created_at=datetime.now(),
+            created_at=now_utc(),
         )
         saved_team = await self._team_repo.add(team)
 
@@ -97,7 +97,7 @@ class CreateTeamUseCase:
             user_id=None,
             team_id=saved_team.id,
             status=RegistrationStatus.PENDING,
-            registered_at=datetime.now(),
+            registered_at=now_utc(),
         )
         await self._reg_repo.add(reg)
 

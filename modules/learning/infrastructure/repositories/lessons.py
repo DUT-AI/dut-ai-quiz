@@ -107,6 +107,21 @@ class LessonRepository(ILessonRepository):
             return m.to_entity()
         return entity
 
+    async def bulk_update_order(
+        self, items: list[tuple[UUID, int, UUID | None]]
+    ) -> None:
+        if not items:
+            return
+        ids = [lesson_id for lesson_id, _, _ in items]
+        result = await self._session.execute(select(Lesson).where(Lesson.id.in_(ids)))
+        by_id = {m.id: m for m in result.scalars().all()}
+        for lesson_id, order, module_id in items:
+            model = by_id.get(lesson_id)
+            if model is not None:
+                model.order = order
+                model.module_id = module_id
+        await self._session.flush()
+
     async def delete(self, entity: LessonEntity) -> None:
         await self._session.execute(
             delete(_comments_table).where(_comments_table.c.target_id == entity.id)

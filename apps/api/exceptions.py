@@ -6,10 +6,28 @@ from fastapi.responses import JSONResponse
 from loguru import logger
 from starlette.status import HTTP_500_INTERNAL_SERVER_ERROR
 
+from core.ai.interface import EmbeddingServiceError
 from core.exceptions import AppException
 
 
 def setup_exception_handlers(app: FastAPI):
+
+    @app.exception_handler(EmbeddingServiceError)
+    async def embedding_service_error_handler(
+        request: Request, exc: EmbeddingServiceError
+    ):
+        logger.warning(
+            f"EmbeddingServiceError: {exc} | "
+            f"Path: {request.url.path} | Method: {request.method}"
+        )
+        return JSONResponse(
+            status_code=503,
+            content={
+                "is_success": False,
+                "status_code": 503,
+                "detail": str(exc),
+            },
+        )
 
     @app.exception_handler(AppException)
     async def app_exception_handler(request: Request, exc: AppException):

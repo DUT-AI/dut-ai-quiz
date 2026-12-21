@@ -4,6 +4,7 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter
 
 from apps.api.deps import CurrentUser, EducatorUser
+from apps.api.schemas.common import StatusOkResponse
 from apps.api.schemas.tags import TagOut
 from modules.question_bank.application.dtos import TagCreateDTO
 from modules.question_bank.application.use_cases import (
@@ -36,7 +37,7 @@ async def create_tag_route(
     return await use_case.execute(body)
 
 
-@router.delete("/{tag_id}")
+@router.delete("/{tag_id}", response_model=StatusOkResponse)
 @inject
 async def delete_tag_route(
     tag_id: UUID,

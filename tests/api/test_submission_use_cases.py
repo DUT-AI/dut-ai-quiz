@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from core.storage import IS3Client
+from core.utils import now_utc
 from modules.hackathon.application.use_cases.submissions.cancel_submission import (
     CancelSubmissionUseCase,
 )
@@ -147,11 +148,11 @@ async def test_presign_submit_success():
         name="Hackathon 1",
         description="",
         rules="",
-        start_time=datetime.now() - timedelta(days=1),
-        end_time=datetime.now() + timedelta(days=1),
+        start_time=now_utc() - timedelta(days=1),
+        end_time=now_utc() + timedelta(days=1),
         participation_mode=ParticipationMode.INDIVIDUAL,
         created_by=1,
-        created_at=datetime.now(),
+        created_at=now_utc(),
     )
 
     task = HackathonTaskEntity(
@@ -163,7 +164,7 @@ async def test_presign_submit_success():
         public_test_url="public.csv",
         metric_type=MetricType.ACCURACY,
         max_submissions=5,
-        created_at=datetime.now(),
+        created_at=now_utc(),
     )
 
     reg = HackathonRegistrationEntity(
@@ -172,7 +173,7 @@ async def test_presign_submit_success():
         user_id=1,
         team_id=None,
         status=RegistrationStatus.APPROVED,
-        registered_at=datetime.now(),
+        registered_at=now_utc(),
     )
 
     hackathon_repo = MockHackathonRepo(hackathon)
@@ -215,11 +216,11 @@ async def test_submit_task_success():
         name="Hackathon 1",
         description="",
         rules="",
-        start_time=datetime.now() - timedelta(days=1),
-        end_time=datetime.now() + timedelta(days=1),
+        start_time=now_utc() - timedelta(days=1),
+        end_time=now_utc() + timedelta(days=1),
         participation_mode=ParticipationMode.INDIVIDUAL,
         created_by=1,
-        created_at=datetime.now(),
+        created_at=now_utc(),
     )
 
     task = HackathonTaskEntity(
@@ -231,7 +232,7 @@ async def test_submit_task_success():
         public_test_url="public.csv",
         metric_type=MetricType.ACCURACY,
         max_submissions=5,
-        created_at=datetime.now(),
+        created_at=now_utc(),
     )
 
     reg = HackathonRegistrationEntity(
@@ -240,7 +241,7 @@ async def test_submit_task_success():
         user_id=1,
         team_id=None,
         status=RegistrationStatus.APPROVED,
-        registered_at=datetime.now(),
+        registered_at=now_utc(),
     )
 
     sub_id = uuid4()
@@ -251,7 +252,7 @@ async def test_submit_task_success():
         script_url="https://minio/lms-dev/hackathons/hackathon-1/test-user/predict.py",
         model_url="https://minio/lms-dev/hackathons/hackathon-1/test-user/model.bin",
         status=SubmissionStatus.UPLOADING,
-        created_at=datetime.now(),
+        created_at=now_utc(),
     )
 
     hackathon_repo = MockHackathonRepo(hackathon)
@@ -295,7 +296,7 @@ async def test_cancel_submission_success():
         user_id=1,
         script_url="http://s3/predict.py",
         status=SubmissionStatus.RUNNING,
-        created_at=datetime.now(),
+        created_at=now_utc(),
     )
 
     sub_repo = MockSubRepo(last_sub=submission)

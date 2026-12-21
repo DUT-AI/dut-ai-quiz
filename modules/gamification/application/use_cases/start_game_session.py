@@ -2,7 +2,7 @@ import random
 from uuid import uuid4
 
 from core.exceptions import DomainValidationException
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.gamification.application.dtos.game import (
     GameSessionOut,
     GamificationStartIn,
@@ -11,14 +11,14 @@ from modules.gamification.application.services.game_hydration import (
     GameHydrationService,
 )
 from modules.gamification.domain.entities import GameSessionEntity
-from modules.gamification.domain.interfaces import IGameSessionRepository
+from modules.gamification.domain.interfaces import (
+    IGameLeaderboardCache,
+    IGameSessionRepository,
+)
 from modules.gamification.domain.value_objects import (
     GameSessionStatus,
     GamificationState,
     QuestionMeta,
-)
-from modules.gamification.infrastructure.adapters.game_leaderboard_cache import (
-    GameLeaderboardCache,
 )
 from modules.learning.domain.interfaces import ILessonRepository
 from modules.question_bank.domain.entities import Difficulty, PoolType
@@ -32,7 +32,7 @@ class StartGameSessionUseCase:
         question_repo: IQuestionRepository,
         lesson_repo: ILessonRepository,
         hydration: GameHydrationService,
-        cache: GameLeaderboardCache | None = None,
+        cache: IGameLeaderboardCache | None = None,
     ):
         self._ps_repo = ps_repo
         self._question_repo = question_repo
@@ -50,7 +50,7 @@ class StartGameSessionUseCase:
         )
         if existing and existing.status == GameSessionStatus.IN_PROGRESS:
             existing.status = GameSessionStatus.COMPLETED
-            existing.completed_at = now_ict()
+            existing.completed_at = now_utc()
             lesson_slug_for_decay = existing.lesson_slug or payload.lesson_slug
             count_completed = await self._ps_repo.count_completed_by_lesson(
                 user_id, lesson_slug_for_decay
@@ -225,7 +225,7 @@ class StartGameSessionUseCase:
             id=uuid4(),
             user_id=user_id,
             lesson_slug=payload.lesson_slug,
-            started_at=now_ict(),
+            started_at=now_utc(),
             completed_at=None,
             status=GameSessionStatus.IN_PROGRESS,
             question_sequence=question_sequence,

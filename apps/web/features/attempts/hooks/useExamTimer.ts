@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { parseICT } from "@/lib/utils";
+import { parseServerDate } from "@/lib/utils";
 
 interface UseExamTimerOptions {
   expiresAt?: string;
@@ -26,8 +26,8 @@ export function useExamTimer({
   useEffect(() => {
     if (!expiresAt) return;
 
-    const expireTime = parseICT(expiresAt).getTime();
-    const serverTimestamp = serverTime ? parseICT(serverTime).getTime() : Date.now();
+    const expireTime = parseServerDate(expiresAt).getTime();
+    const serverTimestamp = serverTime ? parseServerDate(serverTime).getTime() : Date.now();
     const clientTimestamp = Date.now();
     const clockSkew = clientTimestamp - serverTimestamp;
 

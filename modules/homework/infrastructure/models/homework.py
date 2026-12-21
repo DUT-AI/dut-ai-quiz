@@ -8,7 +8,7 @@ from sqlalchemy.dialects.postgresql import UUID as pgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database import Base
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.homework.domain.entities import (
     HomeworkEntity,
     HomeworkSubmissionEntity,
@@ -32,8 +32,8 @@ class Homework(Base):
     description: Mapped[str] = mapped_column(Text, default="", server_default="")
     attachment_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by: Mapped[int] = mapped_column(index=True)
-    created_at: Mapped[datetime] = mapped_column(default=now_ict)
-    updated_at: Mapped[datetime] = mapped_column(default=now_ict, onupdate=now_ict)
+    created_at: Mapped[datetime] = mapped_column(default=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(default=now_utc, onupdate=now_utc)
     archived_at: Mapped[datetime | None] = mapped_column(nullable=True, index=True)
     grading_rubric: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     grading_status: Mapped[str] = mapped_column(
@@ -89,7 +89,7 @@ class HomeworkSubmission(Base):
     user_id: Mapped[int] = mapped_column(index=True)
     object_key: Mapped[str] = mapped_column(Text)
     original_filename: Mapped[str] = mapped_column(String(255))
-    submitted_at: Mapped[datetime] = mapped_column(default=now_ict, index=True)
+    submitted_at: Mapped[datetime] = mapped_column(default=now_utc, index=True)
     is_late: Mapped[bool] = mapped_column(default=False, server_default="false")
     attempt_number: Mapped[int] = mapped_column(default=1)
     status: Mapped[str] = mapped_column(
@@ -169,4 +169,4 @@ class HomeworkSubmissionFingerprint(Base):
     file_name: Mapped[str] = mapped_column(String(255))
     code_hash: Mapped[str] = mapped_column(String(64))
     fingerprints: Mapped[list[str]] = mapped_column(JSONB)
-    created_at: Mapped[datetime] = mapped_column(default=now_ict)
+    created_at: Mapped[datetime] = mapped_column(default=now_utc)

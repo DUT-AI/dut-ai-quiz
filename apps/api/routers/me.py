@@ -4,7 +4,7 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, Request
 
 from apps.api.deps import CurrentUser
-from apps.api.schemas.attempts import AttemptOut
+from apps.api.schemas.attempts import AttemptOut, UserAttemptItemOut
 from core.security import decode_access_token
 from modules.assessment.application.use_cases.attempts import ListUserAttemptsUseCase
 from modules.identity.application.dtos import MeResponseDTO
@@ -35,7 +35,7 @@ async def me(request: Request, use_case: FromDishka[GetProfileUseCase]):
     return {"data": data, "is_success": True, "expires_in": expires_in}
 
 
-@router.get("/attempts")
+@router.get("/attempts", response_model=list[UserAttemptItemOut])
 @inject
 async def list_my_attempts(
     user: CurrentUser,

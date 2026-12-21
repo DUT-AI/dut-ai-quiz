@@ -1010,7 +1010,7 @@ async def test_manage_notifier_dispatches_raw_coding_webhook() -> None:
     from datetime import UTC
     from unittest.mock import AsyncMock, patch
 
-    from modules.homework.application.dtos.homework import (
+    from core.integrations.manage_webhook import (
         CodingSubmissionWebhookPayload,
     )
     from modules.homework.infrastructure.adapters.manage_notifier import (

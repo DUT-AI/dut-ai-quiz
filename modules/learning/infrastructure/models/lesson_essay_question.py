@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import UUID as pgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database.base import Base
-from core.utils.datetime_utils import now_ict
+from core.utils.datetime_utils import now_utc
 from modules.learning.domain.entities import LessonEssayQuestionEntity
 
 
@@ -29,9 +29,9 @@ class LessonEssayQuestion(Base):
     order: Mapped[int] = mapped_column(
         Integer, default=0, server_default="0", nullable=False
     )
-    created_at: Mapped[datetime] = mapped_column(default=now_ict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=now_utc, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
-        default=now_ict, onupdate=now_ict, nullable=False
+        default=now_utc, onupdate=now_utc, nullable=False
     )
 
     def to_entity(self) -> LessonEssayQuestionEntity:
@@ -47,7 +47,7 @@ class LessonEssayQuestion(Base):
 
     @classmethod
     def from_entity(cls, entity: LessonEssayQuestionEntity) -> "LessonEssayQuestion":
-        now = now_ict()
+        now = now_utc()
         return cls(
             id=entity.id,
             lesson_id=entity.lesson_id,

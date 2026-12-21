@@ -8,7 +8,7 @@ import pytest
 from core.config import HomeworkSettings, homework_settings, s3_settings
 from core.exceptions import AppException
 from core.security import UserSource
-from core.utils import now_ict
+from core.utils import now_utc
 from modules.homework.application.dtos.homework import (
     HomeworkFileDTO,
     HomeworkSubmissionOutDTO,
@@ -131,7 +131,7 @@ class HomeworkRepositoryStub:
 
 @pytest.fixture
 def homework() -> HomeworkEntity:
-    current_time = now_ict()
+    current_time = now_utc()
     return HomeworkEntity(
         id=uuid4(),
         lesson_id=uuid4(),
@@ -214,7 +214,7 @@ async def test_list_homework_submissions_for_sync_returns_all_statuses(
             user_id=1,
             attempt_number=1,
             original_filename="code1.zip",
-            submitted_at=ict_to_utc(now_ict()),
+            submitted_at=ict_to_utc(now_utc()),
             grading_status=HomeworkSubmissionStatus.UPLOADED.value,
             score=None,
         ),
@@ -225,7 +225,7 @@ async def test_list_homework_submissions_for_sync_returns_all_statuses(
             user_id=2,
             attempt_number=1,
             original_filename="code2.zip",
-            submitted_at=ict_to_utc(now_ict()),
+            submitted_at=ict_to_utc(now_utc()),
             grading_status=HomeworkSubmissionStatus.GRADING.value,
             score=None,
         ),
@@ -236,7 +236,7 @@ async def test_list_homework_submissions_for_sync_returns_all_statuses(
             user_id=3,
             attempt_number=1,
             original_filename="code3.zip",
-            submitted_at=ict_to_utc(now_ict()),
+            submitted_at=ict_to_utc(now_utc()),
             grading_status=HomeworkSubmissionStatus.GRADED.value,
             score=8.5,
         ),
@@ -247,7 +247,7 @@ async def test_list_homework_submissions_for_sync_returns_all_statuses(
             user_id=4,
             attempt_number=1,
             original_filename="code4.zip",
-            submitted_at=ict_to_utc(now_ict()),
+            submitted_at=ict_to_utc(now_utc()),
             grading_status=HomeworkSubmissionStatus.FAILED.value,
             score=None,
         ),
@@ -260,7 +260,7 @@ async def test_list_homework_submissions_for_sync_returns_all_statuses(
         slug="lesson-1",
         description="",
         order=1,
-        created_at=now_ict(),
+        created_at=now_utc(),
         module_id=uuid4(),
     )
 
@@ -321,7 +321,7 @@ async def test_failed_submission_can_be_retried_without_new_attempt(
         user_id=99,
         object_key="homeworks/submission.zip",
         original_filename="submission.zip",
-        submitted_at=now_ict(),
+        submitted_at=now_utc(),
         is_late=False,
         attempt_number=2,
         status=HomeworkSubmissionStatus.FAILED,
@@ -352,7 +352,7 @@ async def test_submission_retry_is_limited_to_owner_and_failed_status(
         user_id=99,
         object_key="homeworks/submission.zip",
         original_filename="submission.zip",
-        submitted_at=now_ict(),
+        submitted_at=now_utc(),
         is_late=False,
         attempt_number=1,
         status=HomeworkSubmissionStatus.GRADING,
@@ -405,7 +405,7 @@ async def test_completed_members_returns_manage_user_ids(
         slug="lesson-1",
         description="",
         order=1,
-        created_at=now_ict(),
+        created_at=now_utc(),
     )
     lesson_repo.get_by_slug.return_value = lesson
     use_case = ListCompletedHomeworkMembersUseCase(repository, lesson_repo)
@@ -427,7 +427,7 @@ async def test_external_legacy_download_url_does_not_use_current_s3_bucket() -> 
 
 
 def test_student_submission_response_hides_plagiarism_identity() -> None:
-    current_time = now_ict()
+    current_time = now_utc()
     submission = HomeworkSubmissionEntity(
         id=uuid4(),
         homework_id=uuid4(),

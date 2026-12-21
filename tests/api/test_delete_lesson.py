@@ -2,7 +2,8 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from core.utils import now_ict
+from core.exceptions import BadRequestException
+from core.utils import now_utc
 from modules.learning.application.dtos import LessonDeleteAction
 from modules.learning.application.use_cases import DeleteLessonUseCase
 from modules.learning.domain.entities import LessonEntity
@@ -126,7 +127,7 @@ def make_dummy_question(lesson_id: UUID) -> QuestionEntity:
         tags=[],
         lesson_id=lesson_id,
         created_by=1,
-        created_at=now_ict(),
+        created_at=now_utc(),
         status=QuestionStatus.PUBLIC,
         duplicate_status=DuplicateStatus.NONE,
     )
@@ -144,7 +145,7 @@ async def test_delete_existing_lesson_unassign_questions():
         content_md="",
         order=1,
         slug="lesson-1",
-        created_at=now_ict(),
+        created_at=now_utc(),
     )
     await lesson_repo.add(lesson)
 
@@ -173,7 +174,7 @@ async def test_delete_lesson_reassign_questions():
         content_md="",
         order=1,
         slug="lesson-1",
-        created_at=now_ict(),
+        created_at=now_utc(),
     )
     lesson_2 = LessonEntity(
         id=uuid4(),
@@ -182,7 +183,7 @@ async def test_delete_lesson_reassign_questions():
         content_md="",
         order=2,
         slug="lesson-2",
-        created_at=now_ict(),
+        created_at=now_utc(),
     )
     await lesson_repo.add(lesson_1)
     await lesson_repo.add(lesson_2)
@@ -217,7 +218,7 @@ async def test_delete_lesson_delete_questions_blocked_by_exams():
         content_md="",
         order=1,
         slug="lesson-1",
-        created_at=now_ict(),
+        created_at=now_utc(),
     )
     await lesson_repo.add(lesson)
 
@@ -227,7 +228,7 @@ async def test_delete_lesson_delete_questions_blocked_by_exams():
     question_repo.exam_question_ids.add(q.id)
 
     use_case = DeleteLessonUseCase(lesson_repo, question_repo)
-    with pytest.raises(ValueError, match="đã được sử dụng trong đề thi"):
+    with pytest.raises(BadRequestException, match="đã được sử dụng trong đề thi"):
         await use_case.execute(str(lesson_id), action=LessonDeleteAction.DELETE)
 
     # Lesson should not have been deleted

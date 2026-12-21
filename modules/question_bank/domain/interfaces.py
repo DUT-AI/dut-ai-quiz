@@ -77,6 +77,12 @@ class IQuestionRepository(Protocol):
         pool_type: PoolType | None = None,
     ) -> int: ...
 
+    async def count_by_lessons_and_pool(
+        self,
+        lesson_ids: list[UUID],
+        pool_type: PoolType | None = None,
+    ) -> dict[UUID, int]: ...
+
     async def reassign_lesson(
         self,
         source_lesson_id: UUID,

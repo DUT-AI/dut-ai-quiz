@@ -54,9 +54,9 @@ if [ -n "$STAGED_PYTHON" ]; then
     
     # Check Ruff, Pyright, Pytest tools
     if command -v uv >/dev/null 2>&1; then
-        RUFF_CMD="uv run ruff"
-        PYRIGHT_CMD="uv run pyright"
-        PYTEST_CMD="uv run pytest"
+        RUFF_CMD="uv run --all-extras ruff"
+        PYRIGHT_CMD="uv run --all-extras pyright"
+        PYTEST_CMD="uv run --all-extras pytest"
     elif [ -x ".venv/bin/ruff" ]; then
         RUFF_CMD=".venv/bin/ruff"
         PYRIGHT_CMD=".venv/bin/pyright"

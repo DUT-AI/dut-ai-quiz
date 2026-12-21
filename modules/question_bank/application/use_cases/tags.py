@@ -1,6 +1,6 @@
 from uuid import UUID, uuid4
 
-from core.utils.datetime_utils import now_ict
+from core.utils.datetime_utils import now_utc
 from modules.question_bank.application.dtos import TagCreateDTO
 from modules.question_bank.domain.entities import TagEntity
 from modules.question_bank.domain.interfaces import ITagRepository
@@ -22,7 +22,7 @@ class CreateTagUseCase:
         entity = TagEntity(
             id=uuid4(),
             name=payload.name,
-            created_at=now_ict(),
+            created_at=now_utc(),
         )
         return await self._tag_repo.add(entity)
 

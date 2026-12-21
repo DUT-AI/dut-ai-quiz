@@ -1,5 +1,6 @@
 from uuid import UUID
 
+import sqlalchemy as sa
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,7 +9,13 @@ from modules.gamification.domain.entities import GameSessionEntity
 from modules.gamification.domain.interfaces import IGameSessionRepository
 from modules.gamification.domain.value_objects import GameSessionStatus
 from modules.gamification.infrastructure.models import GameSession
-from modules.identity.infrastructure.models.user import User
+
+_users_table = sa.table(
+    "users",
+    sa.column("id"),
+    sa.column("name"),
+    sa.column("avatar_url"),
+)
 
 
 class GameSessionRepository(IGameSessionRepository):
@@ -116,8 +123,14 @@ class GameSessionRepository(IGameSessionRepository):
         ).subquery()
 
         stmt = (
-            select(GameSession, User, count_subq.c.total_attempts)
-            .outerjoin(User, User.id == GameSession.user_id)
+            select(
+                GameSession,
+                _users_table.c.id.label("u_id"),
+                _users_table.c.name.label("u_name"),
+                _users_table.c.avatar_url.label("u_avatar_url"),
+                count_subq.c.total_attempts,
+            )
+            .outerjoin(_users_table, _users_table.c.id == GameSession.user_id)
             .join(subq, GameSession.id == subq.c.id)
             .outerjoin(count_subq, GameSession.user_id == count_subq.c.user_id)
             .order_by(
@@ -146,9 +159,11 @@ class GameSessionRepository(IGameSessionRepository):
 
             result.append(
                 {
-                    "user_id": row.User.id if row.User else row.GameSession.user_id,
-                    "username": row.User.name if row.User else None,
-                    "avatar_url": row.User.avatar_url if row.User else None,
+                    "user_id": row.u_id
+                    if row.u_id is not None
+                    else row.GameSession.user_id,
+                    "username": row.u_name,
+                    "avatar_url": row.u_avatar_url,
                     "final_score": float(row.GameSession.final_score),
                     "gold": int(row.GameSession.gold_earned),
                     "total_time_response": float(row.GameSession.total_time_response),
