@@ -4,7 +4,7 @@
 .PHONY: help db-up db-down db-logs api-sync api-dev api-lint \
 	migrate migrate-down alembic-revision alembic-history alembic-current \
 	dev-web web-dev worker-hackathon worker-lesson-index worker-evaluate-homework \
-	lint lint-fix type-check check hooks-install test docker-up
+	lint lint-fix type-check check check-guards hooks-install test docker-up
 
 API_DIR := apps/api
 WEB_DIR := apps/web
@@ -95,8 +95,11 @@ type-check:
 generate-api:
 	cd $(WEB_DIR) && npm run generate:api
 
+check-guards:
+	@python3 scripts/precommit_guards.py --scope all
+
 check:
-	@bash .githooks/pre-commit
+	@PRECOMMIT_ALL=1 bash .githooks/pre-commit
 
 hooks-install:
 	@bash scripts/setup-hooks.sh

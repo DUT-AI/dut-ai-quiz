@@ -20,6 +20,12 @@ repos:
 
   - repo: local
     hooks:
+      - id: project-guards
+        name: Project Guardrails (Backend & Frontend Rules)
+        entry: python3 scripts/precommit_guards.py --scope all
+        language: system
+        pass_filenames: false
+
       - id: next-lint
         name: Next.js ESLint (apps/web)
         entry: bash -c "cd apps/web && npm run lint"
@@ -30,6 +36,13 @@ repos:
       - id: next-type-check
         name: TypeScript Type Check (apps/web)
         entry: bash -c "cd apps/web && npm run type-check"
+        language: system
+        files: ^apps/web/
+        pass_filenames: false
+
+      - id: next-unit-tests
+        name: Frontend Unit Tests (datetime, storage, markdown/KaTeX, mermaid)
+        entry: bash -c "cd apps/web && npm run test:unit"
         language: system
         files: ^apps/web/
         pass_filenames: false
