@@ -1,4 +1,5 @@
 import re
+from unittest.mock import Mock
 
 import pymupdf
 import pytest
@@ -62,7 +63,7 @@ def test_math_reuses_assets_and_limits_width(tmp_path):
 
 @pytest.mark.asyncio
 async def test_pdf_math_does_not_print_latex_source():
-    pdf = await LessonPdfRenderer().render(
+    pdf = await LessonPdfRenderer(Mock()).render(
         "Fourier transform",
         r"""# Continuous Fourier Transform
 

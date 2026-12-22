@@ -179,6 +179,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lessons/by-slug/{slug}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Lesson Pdf */
+        get: operations["export_lesson_pdf_api_v1_lessons_by_slug__slug__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lessons/{lesson_id}/questions": {
         parameters: {
             query?: never;
@@ -1568,6 +1585,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/uploads/images/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Upload Image */
+        get: operations["get_upload_image_api_v1_uploads_images__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pdf-import/import-pdf": {
         parameters: {
             query?: never;
@@ -1938,6 +1972,23 @@ export interface paths {
         put?: never;
         /** Retry Homework Rubric */
         post: operations["retry_homework_rubric_api_v1_homeworks__homework_id__retry_rubric_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homeworks/{homework_id}/pause-rubric": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause Homework Rubric */
+        post: operations["pause_homework_rubric_api_v1_homeworks__homework_id__pause_rubric_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3989,6 +4040,15 @@ export interface components {
             /** Download Url */
             download_url: string;
         };
+        /** PresignUploadOutDTO */
+        PresignUploadOutDTO: {
+            /** Presigned Url */
+            presigned_url: string;
+            /** Key */
+            key: string;
+            /** Public Url */
+            public_url: string;
+        };
         /** QuestionAnswerIn */
         QuestionAnswerIn: {
             /** Option Id */
@@ -4919,6 +4979,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LessonDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_lesson_pdf_api_v1_lessons_by_slug__slug__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -8075,8 +8166,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PresignUploadOutDTO"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_upload_image_api_v1_uploads_images__key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -8815,6 +8935,37 @@ export interface operations {
         };
     };
     retry_homework_rubric_api_v1_homeworks__homework_id__retry_rubric_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_homework_rubric_api_v1_homeworks__homework_id__pause_rubric_post: {
         parameters: {
             query?: never;
             header?: never;

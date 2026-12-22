@@ -3,6 +3,7 @@ from redis.asyncio import Redis
 
 from core.ai.interface import IEmbeddingService
 from core.config import ai_settings
+from core.storage import IS3Client
 from modules.learning.application.ports import ILessonPdfRenderer
 from modules.learning.application.services import (
     LessonChunker,
@@ -67,8 +68,8 @@ class LearningProvider(Provider):
     lesson_chunk_repo = provide(LessonChunkRepository, provides=ILessonChunkRepository)
 
     @provide(scope=Scope.APP)
-    def get_lesson_pdf_renderer(self) -> ILessonPdfRenderer:
-        return LessonPdfRenderer()
+    def get_lesson_pdf_renderer(self, storage: IS3Client) -> ILessonPdfRenderer:
+        return LessonPdfRenderer(storage)
 
     # Queues & Services
     @provide(scope=Scope.APP)
