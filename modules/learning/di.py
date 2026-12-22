@@ -3,6 +3,7 @@ from redis.asyncio import Redis
 
 from core.ai.interface import IEmbeddingService
 from core.config import ai_settings
+from modules.learning.application.ports import ILessonPdfRenderer
 from modules.learning.application.services import (
     LessonChunker,
     LessonEmbeddingIndexer,
@@ -13,6 +14,7 @@ from modules.learning.application.use_cases import (
     CreateModuleUseCase,
     DeleteLessonUseCase,
     DeleteModuleUseCase,
+    ExportLessonPdfUseCase,
     GetLessonBySlugUseCase,
     GetLessonDetailUseCase,
     GetLessonExercisesUseCase,
@@ -41,6 +43,7 @@ from modules.learning.domain.interfaces import (
     IModuleRepository,
 )
 from modules.learning.infrastructure.adapters import ArqLessonIndexQueue
+from modules.learning.infrastructure.pdf.lesson_pdf_renderer import LessonPdfRenderer
 from modules.learning.infrastructure.repositories import (
     LessonChunkRepository,
     LessonEssayQuestionRepository,
@@ -63,6 +66,10 @@ class LearningProvider(Provider):
         LessonEssayQuestionRepository, provides=ILessonEssayQuestionRepository
     )
     lesson_chunk_repo = provide(LessonChunkRepository, provides=ILessonChunkRepository)
+
+    @provide(scope=Scope.APP)
+    def get_lesson_pdf_renderer(self) -> ILessonPdfRenderer:
+        return LessonPdfRenderer()
 
     # Queues & Services
     @provide(scope=Scope.APP)
@@ -101,6 +108,7 @@ class LearningProvider(Provider):
     reorder_lessons_uc = provide(ReorderLessonsUseCase)
     get_lesson_detail_uc = provide(GetLessonDetailUseCase)
     get_lesson_by_slug_uc = provide(GetLessonBySlugUseCase)
+    export_lesson_pdf_uc = provide(ExportLessonPdfUseCase)
     get_lesson_metadata_uc = provide(GetLessonMetadataUseCase)
     get_lesson_exercises_uc = provide(GetLessonExercisesUseCase)
     search_external_lessons_uc = provide(SearchExternalLessonsUseCase)

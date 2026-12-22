@@ -32,3 +32,8 @@ api-restart.out.log
 .vscode/
 submission/
 submission.zip
+
+# Local generated artifacts and temporary files
+/output/
+/tmp/
+/a

@@ -4,6 +4,7 @@ from modules.learning.application.use_cases.import_notion_lesson import (
 from modules.learning.application.use_cases.lessons import (
     CreateLessonUseCase,
     DeleteLessonUseCase,
+    ExportLessonPdfUseCase,
     GetLessonBySlugUseCase,
     GetLessonDetailUseCase,
     GetLessonExercisesUseCase,
@@ -34,6 +35,7 @@ __all__ = [
     "CreateModuleUseCase",
     "DeleteLessonUseCase",
     "DeleteModuleUseCase",
+    "ExportLessonPdfUseCase",
     "GetLessonBySlugUseCase",
     "GetLessonDetailUseCase",
     "GetLessonExercisesUseCase",

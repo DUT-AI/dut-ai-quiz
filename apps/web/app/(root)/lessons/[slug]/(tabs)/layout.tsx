@@ -98,6 +98,7 @@ export default function LessonTabsLayout({
         <LessonHeader
           lesson={currentLesson}
           backUrl={isPreview ? "/teacher/lessons" : "/lessons"}
+          showPdfDownload={!isPreview}
         />
 
         {!isPreview && (
