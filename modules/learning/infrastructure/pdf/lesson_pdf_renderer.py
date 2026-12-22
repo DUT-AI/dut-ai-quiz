@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import asyncio
 import base64
@@ -9,15 +9,18 @@ import math
 import re
 import tempfile
 from pathlib import Path
-from typing import Any
-from urllib.parse import urljoin, urlsplit
+from typing import Any, cast
+from urllib.parse import unquote, urljoin, urlsplit
 
 import httpx
 import pymupdf
 from markdown_it import MarkdownIt
+from markdown_it.renderer import RendererHTML
 from mdit_py_plugins.dollarmath import dollarmath_plugin
 
 from core.config import s3_settings
+from core.storage import IS3Client
+from core.storage.keys import image_content_type, is_upload_image, storage_key
 from modules.learning.application.ports import LessonPdfAssetError
 from modules.learning.infrastructure.pdf.math_renderer import LessonMathRenderer
 
@@ -31,9 +34,14 @@ class LessonPdfRenderer:
     _MAX_IMAGES = 40
     _MAX_IMAGE_BYTES = 12 * 1024 * 1024
 
+    def __init__(self, storage: IS3Client) -> None:
+        self._storage = storage
+
     async def render(self, title: str, content_md: str) -> bytes:
-        markdown = MarkdownIt("commonmark").enable("table").use(
-            dollarmath_plugin, double_inline=True, allow_labels=False
+        markdown = (
+            MarkdownIt("commonmark")
+            .enable("table")
+            .use(dollarmath_plugin, double_inline=True, allow_labels=False)
         )
         source = self._convert_html_images(content_md or "")
         tokens = markdown.parse(source)
@@ -56,7 +64,7 @@ class LessonPdfRenderer:
             elif token.type == "inline":
                 for child in token.children or []:
                     if child.type == "image":
-                        source_url = child.attrGet("src") or ""
+                        source_url = str(child.attrGet("src") or "")
                         if source_url not in image_sources:
                             image_sources.append(source_url)
 
@@ -65,12 +73,12 @@ class LessonPdfRenderer:
                 f"Lesson có quá nhiều ảnh để xuất PDF (tối đa {self._MAX_IMAGES})."
             )
         missing_fonts = [
-            name
-            for name in self._font_names()
-            if not (self._FONT_DIR / name).is_file()
+            name for name in self._font_names() if not (self._FONT_DIR / name).is_file()
         ]
         if missing_fonts:
-            raise RuntimeError(f"IBM Plex font files are missing: {', '.join(missing_fonts)}")
+            raise RuntimeError(
+                f"IBM Plex font files are missing: {', '.join(missing_fonts)}"
+            )
 
         with tempfile.TemporaryDirectory(prefix="lesson-pdf-") as temp_name:
             temp_dir = Path(temp_name)
@@ -80,7 +88,9 @@ class LessonPdfRenderer:
             font_archive_dir.mkdir(parents=True)
             image_archive_dir.mkdir()
             for name in self._font_names():
-                (font_archive_dir / name).write_bytes((self._FONT_DIR / name).read_bytes())
+                (font_archive_dir / name).write_bytes(
+                    (self._FONT_DIR / name).read_bytes()
+                )
 
             image_paths = await self._fetch_images(image_sources, image_archive_dir)
             for token in tokens:
@@ -88,22 +98,25 @@ class LessonPdfRenderer:
                     continue
                 for child in token.children or []:
                     if child.type == "image":
-                        source_url = child.attrGet("src") or ""
+                        source_url = str(child.attrGet("src") or "")
                         child.attrSet("src", image_paths[source_url])
 
-            markdown.renderer.rules["image"] = self._render_image
+            html_renderer = cast(RendererHTML, markdown.renderer)
+            html_renderer.rules["image"] = self._render_image
             math_renderer = LessonMathRenderer(
                 archive_dir,
                 max_width=self._CONTENT.width - 22,
                 max_height=self._CONTENT.height - 24,
             )
             for rule in ("math_inline", "math_inline_double", "math_block"):
-                markdown.renderer.rules[rule] = math_renderer.render
+                html_renderer.rules[rule] = math_renderer.render
             styles = self._styles()
             archive = pymupdf.Archive(str(archive_dir))
             sections = self._split_at_h1(tokens)
             content_document = pymupdf.open()
             heading_pages: dict[str, tuple[int, float]] = {}
+            # PyMuPDF accepts fractional point sizes; its generated hints use int defaults.
+            story_writer: Any = pymupdf.Story.write_stabilized_with_links
 
             for section in sections:
                 rendered_section = markdown.renderer.render(
@@ -112,7 +125,7 @@ class LessonPdfRenderer:
                 if not rendered_section.strip():
                     continue
                 positions = []
-                section_document = pymupdf.Story.write_stabilized_with_links(
+                section_document = story_writer(
                     lambda _positions, content=rendered_section: content,
                     self._rect_fn,
                     user_css=styles,
@@ -167,6 +180,7 @@ class LessonPdfRenderer:
             "IBMPlexSans-Bold.ttf",
             "IBMPlexSans-Italic.ttf",
             "IBMPlexMono-Regular.ttf",
+            "IBMPlexMono-Bold.ttf",
         )
 
     @staticmethod
@@ -182,6 +196,7 @@ class LessonPdfRenderer:
             @font-face { font-family: 'IBM Plex Sans Bold'; src: url('fonts/IBMPlexSans-Bold.ttf'); }
             @font-face { font-family: 'IBM Plex Sans Italic'; src: url('fonts/IBMPlexSans-Italic.ttf'); }
             @font-face { font-family: 'IBM Plex Mono'; src: url('fonts/IBMPlexMono-Regular.ttf'); font-weight: 400; }
+            @font-face { font-family: 'IBM Plex Mono Bold'; src: url('fonts/IBMPlexMono-Bold.ttf'); }
 
             body { font-family: 'IBM Plex Serif'; font-size: 10.5pt; line-height: 1.45; color: #202020; text-align: left; }
             p, li, td { font-family: 'IBM Plex Serif'; font-size: 10.5pt; line-height: 1.45; }
@@ -197,9 +212,10 @@ class LessonPdfRenderer:
             em, i { font-family: 'IBM Plex Serif Italic'; }
             strong em, em strong, b i, i b { font-family: 'IBM Plex Serif Bold Italic'; }
             a { color: #244d32; }
-            pre { white-space: pre-wrap; background: #F6F8FA; padding: 8pt; margin: 8pt 0; font-family: 'IBM Plex Mono'; font-size: 9pt; line-height: 1.35; font-variant-ligatures: none; }
-            pre code { font-family: 'IBM Plex Mono'; font-size: 9pt; line-height: 1.35; font-variant-ligatures: none; background: transparent; }
-            code { font-family: 'IBM Plex Mono'; font-size: 9.5pt; font-variant-ligatures: none; background: #F6F8FA; }
+            /* Avoid vertical padding on shaded boxes: MuPDF replays it after page breaks. */
+            pre { white-space: pre-wrap; background: #F6F8FA; padding: 0 8pt; margin: 8pt 0; font-family: 'IBM Plex Mono'; font-size: 9pt; line-height: 1.35; font-variant-ligatures: none; }
+            pre code { font-family: 'IBM Plex Mono'; font-size: 9pt; line-height: 1.35; font-variant-ligatures: none; color: #202020; background: transparent; }
+            code { font-family: 'IBM Plex Mono Bold'; font-size: 9.5pt; font-variant-ligatures: none; color: #142a20; background: #dfe8e2; }
             blockquote { margin: 10pt 0; padding: 4pt 10pt; border-left: 2pt solid #b6c8bc; color: #444; }
             figure.image-figure { text-align: center; margin: 12pt 0 8pt; }
             figure.image-figure img { max-width: 100%; max-height: 390pt; height: auto; }
@@ -209,8 +225,9 @@ class LessonPdfRenderer:
             img.math-formula { max-width: 100%; }
             p.table-caption { margin: 0 0 5pt; }
             table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; }
-            th, td { border: 0.5pt solid #777; padding: 4pt 5pt; vertical-align: top; }
-            th { font-family: 'IBM Plex Sans SemiBold'; font-size: 9.5pt; background: #F6F8FA; }
+            /* Baseline cell alignment also keeps mixed inline fonts aligned in MuPDF. */
+            th, td { border: 0.5pt solid #777; padding: 4pt 5pt; vertical-align: baseline; }
+            th { font-family: 'IBM Plex Sans SemiBold'; font-size: 9.5pt; line-height: 2.25; padding: 0 5pt; background: #F6F8FA; }
             tr { break-inside: avoid; }
         """
 
@@ -231,8 +248,7 @@ class LessonPdfRenderer:
             sections.append(current)
         return sections
 
-    @staticmethod
-    def _render_image(tokens, index, _options, _env) -> str:
+    def _render_image(self, tokens, index, _options, _env) -> str:
         token = tokens[index]
         src = html.escape(token.attrGet("src") or "", quote=True)
         alt_text = (token.content or token.attrGet("alt") or "").strip()
@@ -242,7 +258,9 @@ class LessonPdfRenderer:
             alt_text,
             re.IGNORECASE,
         )
-        caption = f"<figcaption>{alt}</figcaption>" if alt_text and not is_filename else ""
+        caption = (
+            f"<figcaption>{alt}</figcaption>" if alt_text and not is_filename else ""
+        )
         return (
             '<figure class="image-figure">'
             f'<img src="{src}" alt="{alt}" />{caption}'
@@ -252,9 +270,7 @@ class LessonPdfRenderer:
     @staticmethod
     def _convert_html_images(content: str) -> str:
         image_tag = re.compile(r"<img\b[^>]*>", re.IGNORECASE | re.DOTALL)
-        attribute = re.compile(
-            r"([\w:-]+)\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))"
-        )
+        attribute = re.compile(r"([\w:-]+)\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))")
 
         def replace(match: re.Match) -> str:
             attrs = {
@@ -319,8 +335,11 @@ class LessonPdfRenderer:
         total_bytes = 0
         total_bytes_lock = asyncio.Lock()
         async with httpx.AsyncClient(
-            timeout=timeout, follow_redirects=False, headers={"User-Agent": "DUT-AI-Lesson-PDF/1.0"}
+            timeout=timeout,
+            follow_redirects=False,
+            headers={"User-Agent": "DUT-AI-Lesson-PDF/1.0"},
         ) as client:
+
             async def fetch_to_archive(index: int, source: str) -> str:
                 nonlocal total_bytes
                 async with semaphore:
@@ -333,12 +352,17 @@ class LessonPdfRenderer:
                                 "Tổng dung lượng ảnh trong lesson vượt quá 48 MB."
                             )
                         total_bytes += len(data)
-                    filename = f"image-{index + 1}{self._image_suffix(media_type, source)}"
+                    filename = (
+                        f"image-{index + 1}{self._image_suffix(media_type, source)}"
+                    )
                     (image_dir / filename).write_bytes(data)
                     return f"images/{filename}"
 
             results = await asyncio.gather(
-                *(fetch_to_archive(index, source) for index, source in enumerate(sources)),
+                *(
+                    fetch_to_archive(index, source)
+                    for index, source in enumerate(sources)
+                ),
                 return_exceptions=True,
             )
         output: dict[str, str] = {}
@@ -358,6 +382,21 @@ class LessonPdfRenderer:
     ) -> tuple[bytes, str]:
         if not source.strip():
             raise LessonPdfAssetError("Ảnh trong lesson chưa có URL nguồn.")
+        proxy_base = s3_settings.s3_image_proxy_base_url.rstrip("/")
+        if proxy_base and source.startswith(f"{proxy_base}/"):
+            key = storage_key(
+                unquote(urlsplit(source).path[len(urlsplit(proxy_base).path) + 1 :]),
+                tiered=s3_settings.s3_tiered_keys,
+            )
+            if not is_upload_image(key):
+                raise LessonPdfAssetError("Đường dẫn ảnh không hợp lệ.")
+            data = await asyncio.to_thread(
+                self._storage.read_object,
+                s3_settings.s3_bucket_name,
+                key,
+                max_bytes=self._MAX_IMAGE_BYTES,
+            )
+            return self._normalize_image(data, image_content_type(key) or "image/png")
         if source.startswith("data:image/"):
             header, encoded = source.split(",", 1)
             if ";base64" not in header:
@@ -373,8 +412,13 @@ class LessonPdfRenderer:
         url = urljoin("https://lms.dutai.io.vn/", source)
         parsed = urlsplit(url)
         origin = (parsed.scheme.lower(), parsed.netloc.lower())
-        if origin not in allowed_origins or parsed.scheme.lower() not in {"http", "https"}:
-            raise LessonPdfAssetError("URL ảnh không thuộc nguồn lưu trữ được cho phép.")
+        if origin not in allowed_origins or parsed.scheme.lower() not in {
+            "http",
+            "https",
+        }:
+            raise LessonPdfAssetError(
+                "URL ảnh không thuộc nguồn lưu trữ được cho phép."
+            )
 
         async with client.stream("GET", url) as response:
             response.raise_for_status()
@@ -409,7 +453,9 @@ class LessonPdfRenderer:
                 )
                 return output.getvalue(), "image/png"
         except Exception as exc:
-            raise LessonPdfAssetError("Định dạng ảnh lesson không được hỗ trợ.") from exc
+            raise LessonPdfAssetError(
+                "Định dạng ảnh lesson không được hỗ trợ."
+            ) from exc
 
     @staticmethod
     def _image_suffix(media_type: str, source: str = "") -> str:
@@ -484,8 +530,10 @@ class LessonPdfRenderer:
         font_size = 9.5 if columns == 1 else max(8.0, 10.0 - 0.45 * (columns - 1))
         content_left, content_right = 58.0, 537.0
         column_gap = 8.0
-        column_width = (content_right - content_left - column_gap * (columns - 1)) / columns
-        font_metrics = pymupdf.Font(fontfile=sans_regular)
+        column_width = (
+            content_right - content_left - column_gap * (columns - 1)
+        ) / columns
+        font_metrics: Any = pymupdf.Font(fontfile=sans_regular)
         links = []
 
         for index, (heading_id, label, _level) in enumerate(toc_headings):
@@ -493,13 +541,18 @@ class LessonPdfRenderer:
             row = index % rows_per_column
             left = content_left + column * (column_width + column_gap)
             baseline = 145 + row * line_height
-            row_rect = pymupdf.Rect(left, baseline - 9, left + column_width, baseline + 3)
+            row_rect = pymupdf.Rect(
+                left, baseline - 9, left + column_width, baseline + 3
+            )
             target = heading_pages.get(heading_id)
             page_number = target[0] + 2 if target else ""
             page_space = 23.0
             title_width = max(20.0, row_rect.width - page_space - 3)
             text = label
-            while text and font_metrics.text_length(text, fontsize=font_size) > title_width:
+            while (
+                text
+                and font_metrics.text_length(text, fontsize=font_size) > title_width
+            ):
                 text = text[:-2] + "…" if len(text) > 1 else ""
             page.insert_text(
                 (row_rect.x0, baseline),

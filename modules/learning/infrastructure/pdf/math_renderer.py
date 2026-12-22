@@ -5,12 +5,13 @@ import math
 from pathlib import Path
 from xml.etree import ElementTree
 
-import ziamath
+from ziamath.config import config
+from ziamath.zmath import Latex
 
 from modules.learning.application.ports import LessonPdfAssetError
 
 # MuPDF consumes SVG 1.x; expand glyph paths instead of SVG 2 symbol references.
-ziamath.config.svg2 = False
+config.svg2 = False
 
 
 class LessonMathRenderer:
@@ -34,7 +35,7 @@ class LessonMathRenderer:
             return self._cache[key]
 
         try:
-            equation = ziamath.Latex(latex, size=10.5 if inline else 12, inline=inline)
+            equation = Latex(latex, size=10.5 if inline else 12, inline=inline)
             svg = equation.svgxml()
             width = float(svg.attrib["width"])
             height = float(svg.attrib["height"])
