@@ -30,8 +30,9 @@ dependencies = [
 api = [
   "fastapi>=0.115",
   "mdit-py-plugins>=0.6,<1",
+  "tex2typst>=0.1.7",
+  "typst>=0.15.2",
   "uvicorn[standard]>=0.30",
-  "ziamath>=0.13,<0.14",
 ]
 worker-evaluate-homework = [
   "py7zr>=1.1.0,<2",

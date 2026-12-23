@@ -72,6 +72,7 @@ services:
             - POSTGRES_PORT=5432
             - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-dut_ai_quiz}
             - REDIS_URL=redis://redis:6379/${REDIS_DB:-0}
+            - KROKI_API_URL=http://kroki:8000
         ports:
             - "8076:8076"
         networks:
@@ -95,6 +96,31 @@ services:
                 condition: service_healthy
             redis:
                 condition: service_healthy
+            kroki:
+                condition: service_started
+
+    kroki:
+        image: yuzutech/kroki:latest
+        container_name: dut-ai-quiz-kroki
+        restart: unless-stopped
+        environment:
+            - KROKI_MERMAID_HOST=kroki-mermaid
+            - KROKI_MERMAID_PORT=8002
+        ports:
+            - "${KROKI_PORT:-8090}:8000"
+        networks:
+            - default
+        depends_on:
+            - kroki-mermaid
+
+    kroki-mermaid:
+        image: yuzutech/kroki-mermaid:latest
+        container_name: dut-ai-quiz-kroki-mermaid
+        restart: unless-stopped
+        expose:
+            - "8002"
+        networks:
+            - default
 
     worker-hackathon:
         build:

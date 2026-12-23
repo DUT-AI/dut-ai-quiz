@@ -1,71 +1,41 @@
-import re
 from unittest.mock import Mock
 
 import pymupdf
 import pytest
-from markdown_it import MarkdownIt
-from mdit_py_plugins.dollarmath import dollarmath_plugin
 
 from modules.learning.infrastructure.pdf.lesson_pdf_renderer import LessonPdfRenderer
-from modules.learning.infrastructure.pdf.math_renderer import LessonMathRenderer
-
-
-def _markdown(tmp_path, width=465):
-    renderer = LessonMathRenderer(tmp_path, max_width=width, max_height=698)
-    markdown = MarkdownIt().use(
-        dollarmath_plugin, double_inline=True, allow_labels=False
-    )
-    for rule in ("math_inline", "math_inline_double", "math_block"):
-        markdown.renderer.rules[rule] = renderer.render
-    return markdown
+from modules.learning.infrastructure.pdf.markdown_to_typst import convert_latex_to_typst
 
 
 @pytest.mark.parametrize(
     "source,display",
     [
-        (r"Signal $x(t)$ at time $t$.", False),
-        (r"$$ X(f)=\int_{-\infty}^{\infty}x(t)e^{-j2\pi ft}\,dt $$", True),
-        ("$$\n\\frac{1}{N}\\sum_{n=0}^{N-1} x[n]\n$$", True),
-        (r"- Transform: $$X(f)=\int x(t)\,dt$$", True),
-        (r"Text before $$x^2+y^2=z^2$$ and after.", True),
+        (r"x(t)", False),
+        (r"X(f)=\int_{-\infty}^{\infty}x(t)e^{-j2\pi ft}\,dt", True),
+        (r"\frac{1}{N}\sum_{n=0}^{N-1} x[n]", True),
+        (r"x^2+y^2=z^2", True),
     ],
 )
-def test_math_is_typeset_as_embedded_svg(tmp_path, source, display):
-    rendered = _markdown(tmp_path).render(source)
-    assert '<img class="math-formula"' in rendered
-    assert ('class="math-block"' in rendered) == display
-    for path in (tmp_path / "math").glob("*.svg"):
-        with pymupdf.open(path) as svg:
-            assert svg[0].rect.width > 0
-            assert svg[0].rect.height > 0
-        assert "<path" in path.read_text(encoding="utf-8")
-
-
-def test_math_preserves_code_and_escaped_dollars(tmp_path):
-    rendered = _markdown(tmp_path).render(
-        "Literal \\$5, inline `$x$`, and code:\n\n```latex\n$$x^2$$\n```"
-    )
-    assert "math-formula" not in rendered
-    assert "$5" in rendered
-    assert "<code>$x$</code>" in rendered
-    assert "$$x^2$$" in rendered
-
-
-def test_math_reuses_assets_and_limits_width(tmp_path):
-    rendered = _markdown(tmp_path, width=40).render(
-        r"$\frac{a+b+c+d+e+f+g}{1+x^2}$ and $\frac{a+b+c+d+e+f+g}{1+x^2}$"
-    )
-    assert len(list((tmp_path / "math").glob("*.svg"))) == 1
-    widths = re.findall(r"style=\"width:([\d.]+)pt", rendered)
-    assert len(widths) == 2
-    assert all(float(width) <= 40 for width in widths)
+def test_latex_converts_to_native_typst_math(source, display):
+    rendered = convert_latex_to_typst(source, display=display)
+    if display:
+        assert rendered.startswith("\n$ ")
+        assert rendered.endswith(" $\n")
+    else:
+        assert rendered.startswith("$")
+        assert rendered.endswith("$")
+        assert not rendered.startswith("$ ")
+    assert "\\int" not in rendered
+    assert "\\frac" not in rendered
 
 
 @pytest.mark.asyncio
-async def test_pdf_math_does_not_print_latex_source():
+async def test_pdf_math_renders_natively_and_preserves_code_and_escaped_dollars():
     pdf = await LessonPdfRenderer(Mock()).render(
         "Fourier transform",
         r"""# Continuous Fourier Transform
+
+Literal \$5 and inline `$x$`.
 
 Forward transform:
 
@@ -83,11 +53,55 @@ $literal_code$
 """,
     )
     with pymupdf.open(stream=pdf, filetype="pdf") as document:
+        assert len(document) >= 3
         body = "\n".join(page.get_text() for page in list(document)[2:])
         assert "Forward transform" in body and "Inverse transform" in body
+        assert "$5" in body
+        assert "$x$" in body
+        assert "$literal_code$" in body
         assert "\\int" not in body
         assert "\\theta" not in body
         assert "$$" not in body
-        assert "$literal_code$" in body
-        assert sum(len(page.get_image_info()) for page in list(document)[2:]) >= 4
-        assert len(document[1].get_links()) == 1
+        # Table of contents on page 2 should have clickable internal link(s).
+        assert len(document[1].get_links()) >= 1
+
+
+@pytest.mark.asyncio
+async def test_pdf_math_handles_typst_015_modifiers_and_unknown_macros():
+    pdf = await LessonPdfRenderer(Mock()).render(
+        "Đạo hàm",
+        r"""# Đạo hàm
+
+Toán tử: $A \otimes B$, $u \odot v$, $x \ominus y$, $\bm{w}$, và $\left.\frac{dy}{dx}\Big|_{x=0}\right.$.
+
+Macro lạ không crash PDF: $\unknownCustomMacro{x}$.
+""",
+    )
+    with pymupdf.open(stream=pdf, filetype="pdf") as document:
+        assert len(document) >= 3
+        body = document[2].get_text()
+        assert "Toán tử:" in body
+        assert "Macro lạ không crash PDF:" in body
+
+
+@pytest.mark.asyncio
+async def test_pdf_math_renders_extensible_arrows():
+    pdf = await LessonPdfRenderer(Mock()).render(
+        "Hàm số",
+        r"""# Mục tiêu
+
+$$
+x \xrightarrow{f_w} \hat y \xrightarrow{L} \text{sai số} \xrightarrow{\nabla_w L} \text{cập nhật tham số}
+$$
+
+Và mũi tên hai chiều: $A \xleftarrow[g]{f} B$.
+""",
+    )
+    with pymupdf.open(stream=pdf, filetype="pdf") as document:
+        assert len(document) >= 3
+        body = document[2].get_text()
+        assert "\\xrightarrow" not in body
+        assert "\\xleftarrow" not in body
+        assert "\\text" not in body
+        assert "sai số" in body
+        assert "cập nhật tham số" in body

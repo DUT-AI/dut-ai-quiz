@@ -36,6 +36,7 @@ x-backend-environment: &backend-environment
     HOMEWORK_LLM_API_URL: "${HOMEWORK_LLM_API_URL:-}"
     HOMEWORK_LLM_API_KEY: "${HOMEWORK_LLM_API_KEY:-}"
     HOMEWORK_LLM_MODEL: "${HOMEWORK_LLM_MODEL:-ggml-org/gemma-4-e4b-it-GGUF:Q4_0}"
+    KROKI_API_URL: "${KROKI_API_URL:-http://kroki:8000}"
 
 x-worker: &worker
     profiles: [production-workers]
@@ -77,6 +78,25 @@ services:
             timeout: 3s
             retries: 20
 
+    kroki-mermaid:
+        container_name: dut-ai-quiz-prod-kroki-mermaid
+        image: yuzutech/kroki-mermaid:latest
+        restart: unless-stopped
+        expose:
+            - "8002"
+
+    kroki:
+        container_name: dut-ai-quiz-prod-kroki
+        image: yuzutech/kroki:latest
+        restart: unless-stopped
+        environment:
+            KROKI_MERMAID_HOST: kroki-mermaid
+            KROKI_MERMAID_PORT: "8002"
+        expose:
+            - "8000"
+        depends_on:
+            - kroki-mermaid
+
     api:
         container_name: dut-ai-quiz-prod-api
         image: dut-ai-quiz-prod-api:local
@@ -99,6 +119,8 @@ services:
                 condition: service_healthy
             redis:
                 condition: service_healthy
+            kroki:
+                condition: service_started
         healthcheck:
             test: [CMD, curl, --fail, --silent, http://127.0.0.1:8076/api/health]
             interval: 10s
