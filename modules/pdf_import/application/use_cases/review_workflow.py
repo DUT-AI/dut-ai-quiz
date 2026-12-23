@@ -7,7 +7,7 @@ from uuid import UUID
 from loguru import logger
 from redis.asyncio import Redis
 
-from core.config import app_settings, pdf_settings
+from core.config import app_settings, s3_settings
 from core.exceptions import AppException
 from core.storage.interface import IS3Client
 from modules.pdf_import.application.services import PDFAIParserService
@@ -122,9 +122,7 @@ class RejectQuestionUseCase:
             try:
                 key = self._extract_s3_key(url)
                 if key:
-                    self._s3.delete_object(
-                        bucket=pdf_settings.pdf_upload_bucket, key=key
-                    )
+                    self._s3.delete_object(bucket=s3_settings.s3_bucket_name, key=key)
                     logger.info(f"Deleted MinIO object: {key}")
             except Exception as exc:
                 logger.warning(f"Failed to delete MinIO image {url}: {exc}")
@@ -136,7 +134,7 @@ class RejectQuestionUseCase:
 
     def _extract_s3_key(self, url: str) -> str | None:
         try:
-            bucket = pdf_settings.pdf_upload_bucket
+            bucket = s3_settings.s3_bucket_name
             marker = f"/{bucket}/"
             idx = url.find(marker)
             if idx == -1:

@@ -16,7 +16,7 @@ from google.genai import types as genai_types
 from loguru import logger
 from pydantic import BaseModel, Field
 
-from core.config import ai_settings, pdf_settings
+from core.config import ai_settings, pdf_settings, s3_settings
 from core.storage.interface import IS3Client
 
 
@@ -198,13 +198,13 @@ class PDFAIParserService:
     def _upload_image_to_minio(
         self, job_id: str, anchor_id: str, img_bytes: bytes
     ) -> str:
-        key = f"{pdf_settings.pdf_images_prefix}/{job_id}/{anchor_id}.png"
+        key = f"uploads/pdf-images/{job_id}/{anchor_id}.png"
         self._s3.upload_fileobj(
             io.BytesIO(img_bytes),
-            pdf_settings.pdf_upload_bucket,
+            s3_settings.s3_bucket_name,
             key,
         )
-        return self._s3.get_object_url(pdf_settings.pdf_upload_bucket, key)
+        return self._s3.get_object_url(s3_settings.s3_bucket_name, key)
 
     async def analyze_batch_with_gemini(
         self,

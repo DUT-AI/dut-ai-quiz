@@ -28,7 +28,7 @@ def test_core_config_exposes_only_scoped_settings_without_monolithic_shim() -> N
     assert homework_settings.homework_grading_timeout_seconds > 0
     assert sandbox_settings.sandbox_timeout_seconds > 0
     assert queue_settings.hackathon_queue_name.startswith("arq:")
-    assert pdf_settings.pdf_upload_bucket
+    assert pdf_settings.pdf_max_size_mb > 0
 
 
 def test_each_scoped_settings_rejects_unrelated_compatibility_fields() -> None:

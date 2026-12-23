@@ -35,10 +35,16 @@ TARGET_COLUMNS: list[tuple[str, str, str, str]] = [
     ("questions", "id", "solution", "text"),
     ("comments", "id", "image_urls", "jsonb"),
     ("homeworks", "id", "attachment_key", "text"),
+    ("homeworks", "id", "description", "text"),
     ("homework_submissions", "id", "object_key", "text"),
     ("homework_submissions", "id", "feedback", "text"),
+    ("hackathons", "id", "description", "text"),
+    ("hackathons", "id", "rules", "text"),
+    ("hackathon_tasks", "id", "problem_description_md", "text"),
     ("hackathon_tasks", "id", "public_test_url", "text"),
     ("hackathon_tasks", "id", "private_test_url", "text"),
+    ("hackathon_submissions", "id", "script_url", "text"),
+    ("hackathon_submissions", "id", "model_url", "text"),
 ]
 
 
