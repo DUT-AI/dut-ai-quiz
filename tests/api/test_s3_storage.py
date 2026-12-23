@@ -63,8 +63,12 @@ def test_s3_client_uses_region_path_style_and_encoded_object_url() -> None:
     assert kwargs["config"].s3["addressing_style"] == "path"
     assert (
         client.get_object_url("hackathon", "datasets/tập dữ liệu.csv")
-        == "http://s3.internal:9000/hackathon/datasets/"
+        == "http://s3.internal:9000/hackathon/hdd/datasets/"
         "t%E1%BA%ADp%20d%E1%BB%AF%20li%E1%BB%87u.csv"
+    )
+    assert (
+        client.get_object_url("hackathon", "uploads/lessons/cover.png")
+        == "http://s3.internal:9000/hackathon/ssd/uploads/lessons/cover.png"
     )
 
 
@@ -78,6 +82,7 @@ def test_s3_dual_endpoint_settings_and_client() -> None:
         MINIO_ACCESS_KEY="access",
         MINIO_SECRET_KEY="secret",
         MINIO_BUCKET_NAME="lms-prod",
+        s3_tiered_keys=False,
     )
 
     assert config.s3_endpoint_url == "http://dut-ai-minio:9000"

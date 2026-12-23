@@ -15,6 +15,9 @@ from modules.learning.application.use_cases.lesson_crud import (
     ReorderLessonsUseCase,
     UpdateLessonUseCase,
 )
+from modules.learning.application.use_cases.lesson_pdf import (
+    ExportLessonPdfUseCase,
+)
 from modules.learning.application.use_cases.lesson_queries import (
     GetLessonBySlugUseCase,
     GetLessonDetailUseCase,
@@ -38,6 +41,7 @@ __all__ = [
     "CreateModuleUseCase",
     "DeleteLessonUseCase",
     "DeleteModuleUseCase",
+    "ExportLessonPdfUseCase",
     "GetLessonBySlugUseCase",
     "GetLessonDetailUseCase",
     "GetLessonExercisesUseCase",

@@ -1,22 +1,32 @@
+import io
 from typing import Any
 from urllib.parse import quote, urlparse, urlunparse
 
 import boto3
 from botocore.client import Config
+from botocore.exceptions import ClientError
 
 from core.config import s3_settings
 from core.storage.interface import IS3Client
+from core.storage.keys import storage_key
+from core.storage.transfer import copy_object_to_stream
 
 
 class MinioClient(IS3Client):
-    """S3-compatible client supporting dual endpoints (internal I/O, public presigned URLs)."""
+    """S3-compatible client supporting tiered keys (ssd/hdd), presigned uploads, and direct public GET URLs."""
 
     def __init__(self) -> None:
         self._endpoint_url = s3_settings.s3_endpoint_url
         self._public_endpoint_url = s3_settings.s3_public_endpoint_url
+        self._bucket_name = s3_settings.s3_bucket_name
+        self._tiered_keys = s3_settings.s3_tiered_keys
+        self._force_path_style = s3_settings.s3_force_path_style
 
         client_config = Config(
             signature_version="s3v4",
+            user_agent_extra="DUT-AI-Quiz/1.0",
+            request_checksum_calculation=s3_settings.s3_request_checksum_calculation,
+            response_checksum_validation=s3_settings.s3_response_checksum_validation,
             s3={
                 "addressing_style": (
                     "path" if s3_settings.s3_force_path_style else "virtual"
@@ -57,18 +67,35 @@ class MinioClient(IS3Client):
         return self._public_endpoint_url
 
     def upload_fileobj(self, file_obj: Any, bucket: str, key: str) -> None:
+        key = storage_key(key, tiered=self._tiered_keys)
         self._client.upload_fileobj(file_obj, bucket, key)
 
     def download_fileobj(self, bucket: str, key: str, file_obj: Any) -> None:
-        self._client.download_fileobj(bucket, key, file_obj)
+        key = storage_key(key, tiered=self._tiered_keys)
+        copy_object_to_stream(self._client, bucket, key, file_obj)
+
+    def read_object(self, bucket: str, key: str, *, max_bytes: int) -> bytes:
+        key = storage_key(key, tiered=self._tiered_keys)
+        output = io.BytesIO()
+        try:
+            copy_object_to_stream(
+                self._client, bucket, key, output, max_bytes=max_bytes
+            )
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] in {"404", "NoSuchKey", "NotFound"}:
+                raise FileNotFoundError("Storage object not found") from exc
+            raise
+        return output.getvalue()
 
     def delete_object(self, bucket: str, key: str) -> None:
+        key = storage_key(key, tiered=self._tiered_keys)
         self._client.delete_object(Bucket=bucket, Key=key)
 
     def get_object_url(self, bucket: str, key: str) -> str:
+        key = storage_key(key, tiered=self._tiered_keys)
         encoded_key = quote(key.lstrip("/"), safe="/")
         base_url = self._public_endpoint_url or self._endpoint_url
-        if s3_settings.s3_force_path_style:
+        if self._force_path_style:
             return f"{base_url}/{bucket}/{encoded_key}"
 
         parsed = urlparse(base_url)
@@ -82,6 +109,7 @@ class MinioClient(IS3Client):
     def generate_presigned_upload_url(
         self, bucket: str, key: str, content_type: str, expires_in: int = 3600
     ) -> str:
+        key = storage_key(key, tiered=self._tiered_keys)
         return self._public_client.generate_presigned_url(
             "put_object",
             Params={
@@ -96,6 +124,7 @@ class MinioClient(IS3Client):
     def generate_presigned_download_url(
         self, bucket: str, key: str, expires_in: int = 3600
     ) -> str:
+        key = storage_key(key, tiered=self._tiered_keys)
         return self._public_client.generate_presigned_url(
             "get_object",
             Params={"Bucket": bucket, "Key": key},

@@ -1,4 +1,5 @@
 import os
+import tempfile
 from urllib.parse import unquote, urlparse
 from urllib.request import urlretrieve
 
@@ -7,6 +8,8 @@ from botocore.client import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
 from core.config import s3_settings
+from core.storage.keys import storage_key
+from core.storage.transfer import copy_object_to_stream
 from modules.hackathon.domain.interfaces import IArtifactStore
 
 
@@ -14,6 +17,7 @@ class MinioArtifactStore(IArtifactStore):
     def __init__(self) -> None:
         self._endpoint_url = s3_settings.s3_endpoint_url
         self._bucket_name = s3_settings.s3_bucket_name
+        self._tiered_keys = s3_settings.s3_tiered_keys
         self._client = boto3.client(
             "s3",
             endpoint_url=self._endpoint_url,
@@ -21,6 +25,9 @@ class MinioArtifactStore(IArtifactStore):
             aws_secret_access_key=s3_settings.s3_secret_key,
             config=Config(
                 signature_version="s3v4",
+                user_agent_extra="DUT-AI-Quiz/1.0",
+                request_checksum_calculation=s3_settings.s3_request_checksum_calculation,
+                response_checksum_validation=s3_settings.s3_response_checksum_validation,
                 s3={
                     "addressing_style": (
                         "path" if s3_settings.s3_force_path_style else "virtual"
@@ -47,16 +54,25 @@ class MinioArtifactStore(IArtifactStore):
                 raise ValueError(f"Cannot resolve object key from URL: {value}")
             if path_parts[0] == self._bucket_name:
                 path_parts = path_parts[1:]
-            return "/".join(path_parts)
+            return storage_key("/".join(path_parts), tiered=self._tiered_keys)
 
-        return value.lstrip("/")
+        return storage_key(value.lstrip("/"), tiered=self._tiered_keys)
 
     def download_file(self, key_or_url: str, destination_path: str) -> None:
-        os.makedirs(os.path.dirname(destination_path), exist_ok=True)
+        destination_dir = os.path.dirname(destination_path) or "."
+        os.makedirs(destination_dir, exist_ok=True)
         key = self.object_key_from_reference(key_or_url)
 
         try:
-            self._client.download_file(self._bucket_name, key, destination_path)
+            fd, temp_path = tempfile.mkstemp(dir=destination_dir)
+            try:
+                with os.fdopen(fd, "wb") as handle:
+                    copy_object_to_stream(self._client, self._bucket_name, key, handle)
+                os.replace(temp_path, destination_path)
+            except Exception:
+                if os.path.exists(temp_path):
+                    os.unlink(temp_path)
+                raise
             return
         except (BotoCoreError, ClientError):
             parsed = urlparse(key_or_url)
@@ -73,6 +89,7 @@ class MinioArtifactStore(IArtifactStore):
     def upload_file(
         self, source_path: str, key: str, content_type: str | None = None
     ) -> str:
+        key = storage_key(key, tiered=self._tiered_keys)
         extra_args = {"ContentType": content_type} if content_type else None
         upload_kwargs: dict[str, object] = {
             "Filename": source_path,

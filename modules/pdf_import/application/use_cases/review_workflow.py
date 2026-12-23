@@ -16,7 +16,9 @@ from modules.pdf_import.domain.interfaces import (
     IImportSessionRepository,
 )
 
-MINIO_URL_PATTERN = re.compile(r"https?://[^\s\"']+/uploads/pdf-images/[^\s\"']+")
+MINIO_URL_PATTERN = re.compile(
+    r"https?://[^\s\"']+/(?:ssd/)?uploads/pdf-images/[^\s\"']+"
+)
 
 
 class GetImportStatusUseCase:

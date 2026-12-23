@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import AliasChoices, Field, field_validator
 
 from core.config._base import CoreBaseSettings
@@ -24,6 +26,13 @@ class S3Settings(CoreBaseSettings):
         validation_alias=AliasChoices("S3_BUCKET_NAME", "MINIO_BUCKET_NAME"),
     )
     s3_force_path_style: bool = True
+    s3_tiered_keys: bool = True
+    s3_request_checksum_calculation: Literal["when_supported", "when_required"] = (
+        "when_required"
+    )
+    s3_response_checksum_validation: Literal["when_supported", "when_required"] = (
+        "when_required"
+    )
     s3_secure: bool = Field(
         default=True,
         validation_alias=AliasChoices("S3_SECURE", "MINIO_SECURE"),
