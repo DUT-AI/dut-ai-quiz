@@ -9,7 +9,9 @@ import json
 import mimetypes
 import re
 import tempfile
+import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -48,6 +50,47 @@ TARGET_COLUMNS: list[tuple[str, str, str, str]] = [
 ]
 
 
+SINGLE_URL_COLUMNS: set[tuple[str, str]] = {
+    ("homeworks", "attachment_key"),
+    ("homework_submissions", "object_key"),
+    ("hackathon_tasks", "public_test_url"),
+    ("hackathon_tasks", "private_test_url"),
+    ("hackathon_submissions", "script_url"),
+    ("hackathon_submissions", "model_url"),
+}
+
+
+def _strip_trailing_delimiters(url: str) -> str:
+    """Strip trailing punctuation/unmatched closing brackets from a free-text URL."""
+    url = url.rstrip(".,;")
+    while url:
+        if url.endswith(")") and url.count(")") > url.count("("):
+            url = url[:-1]
+        elif url.endswith("]") and url.count("]") > url.count("["):
+            url = url[:-1]
+        else:
+            break
+    return url.rstrip(".,;")
+
+
+def _extract_urls(
+    val: str,
+    url_pattern: re.Pattern[str],
+    *,
+    source_host: str,
+    single_url_column: bool,
+) -> list[str]:
+    if single_url_column:
+        stripped = val.strip()
+        parsed = urlsplit(stripped)
+        if (
+            parsed.scheme in {"http", "https"}
+            and parsed.netloc.lower() == source_host.lower()
+        ):
+            return [stripped]
+    return [_strip_trailing_delimiters(raw) for raw in url_pattern.findall(val)]
+
+
 def _extract_s3_ref(url: str, source_host: str) -> tuple[str, str] | None:
     parsed = urlsplit(url)
     if parsed.netloc.lower() != source_host.lower():
@@ -60,6 +103,21 @@ def _extract_s3_ref(url: str, source_host: str) -> tuple[str, str] | None:
     return bucket, key
 
 
+def _list_bucket_sizes(client: Any, bucket: str) -> dict[str, int] | None:
+    """Return {key: size} for a bucket using list_objects_v2, or None if denied."""
+    sizes: dict[str, int] = {}
+    try:
+        paginator = client.get_paginator("list_objects_v2")
+        for page in paginator.paginate(Bucket=bucket):
+            for item in page.get("Contents", []):
+                sizes[item["Key"]] = int(item["Size"])
+        return sizes
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] in {"AccessDenied", "403", "NoSuchBucket"}:
+            return None
+        raise
+
+
 def _copy_referenced_object(
     source_client: Any,
     target_client: Any,
@@ -69,18 +127,46 @@ def _copy_referenced_object(
     target_key: str,
     *,
     apply: bool,
+    target_sizes: dict[str, int] | None = None,
+    source_sizes: dict[str, int] | None = None,
 ) -> dict[str, Any]:
-    existing = _head_or_missing(target_client, target_bucket, target_key)
-    if existing is not None:
-        return {
-            "source_bucket": src_bucket,
-            "source_key": src_key,
-            "target_key": target_key,
-            "status": "verified_existing",
-            "size": existing.get("ContentLength", 0),
-        }
+    if target_sizes is not None:
+        if target_key in target_sizes:
+            return {
+                "source_bucket": src_bucket,
+                "source_key": src_key,
+                "target_key": target_key,
+                "status": "verified_existing",
+                "size": target_sizes[target_key],
+            }
+    else:
+        existing = _head_or_missing(target_client, target_bucket, target_key)
+        if existing is not None:
+            return {
+                "source_bucket": src_bucket,
+                "source_key": src_key,
+                "target_key": target_key,
+                "status": "verified_existing",
+                "size": existing.get("ContentLength", 0),
+            }
 
     if not apply:
+        if source_sizes is not None:
+            if src_key in source_sizes:
+                return {
+                    "source_bucket": src_bucket,
+                    "source_key": src_key,
+                    "target_key": target_key,
+                    "status": "planned",
+                    "size": source_sizes[src_key],
+                }
+            return {
+                "source_bucket": src_bucket,
+                "source_key": src_key,
+                "target_key": target_key,
+                "status": "missing_source",
+                "error": "NoSuchKey",
+            }
         try:
             head = source_client.head_object(Bucket=src_bucket, Key=src_key)
             return {
@@ -162,8 +248,11 @@ async def run_migration(
     target_env: Path,
     *,
     apply: bool,
+    workers: int = 16,
     report_path: Path | None = None,
 ) -> int:
+    if workers < 1:
+        raise ValueError("workers must be >= 1")
     source_settings = load_storage_settings(source_env)
     target_settings = load_storage_settings(target_env)
 
@@ -183,12 +272,13 @@ async def run_migration(
     tiered = target_settings.s3_tiered_keys
 
     url_pattern = re.compile(
-        rf"https?://{re.escape(source_host)}/[^\s\"'<>)\]]+",
+        rf"https?://{re.escape(source_host)}/[^\s\"'<>]+",
         re.IGNORECASE,
     )
 
-    source_client = make_client(source_settings)
-    target_client = make_client(target_settings)
+    pool_size = max(32, workers * 2)
+    source_client = make_client(source_settings, max_pool_connections=pool_size)
+    target_client = make_client(target_settings, max_pool_connections=pool_size)
     conn = await asyncpg.connect(db_url, timeout=15)
 
     try:
@@ -198,6 +288,7 @@ async def run_migration(
 
         for table, pk_col, col, dtype in TARGET_COLUMNS:
             col_expr = f'"{col}"::text' if dtype == "jsonb" else f'"{col}"'
+            is_single_url = (table, col) in SINGLE_URL_COLUMNS
             rows = await conn.fetch(
                 f'SELECT "{pk_col}" AS pk, {col_expr} AS val '
                 f'FROM "{table}" WHERE {col_expr} LIKE $1',
@@ -205,23 +296,39 @@ async def run_migration(
             )
             for row in rows:
                 val: str = row["val"] or ""
-                found = url_pattern.findall(val)
+                found = _extract_urls(
+                    val,
+                    url_pattern,
+                    source_host=source_host,
+                    single_url_column=is_single_url,
+                )
                 if not found:
                     continue
                 row_matches.append((table, pk_col, col, dtype, row["pk"], val))
-                for raw_url in found:
-                    # Strip trailing punctuation that might be outside URL in markdown/text
-                    clean_url = raw_url.rstrip(".,;")
+                for clean_url in found:
                     ref = _extract_s3_ref(clean_url, source_host)
                     if ref is not None:
                         url_to_ref[clean_url] = ref
 
-        # 2. Copy/verify each unique (src_bucket, src_key) to target S3
+        # 2. Preload bucket listings to avoid thousands of sequential HEAD calls
+        unique_refs = sorted(set(url_to_ref.values()))
+        target_sizes = _list_bucket_sizes(target_client, target_bucket)
+        source_sizes_by_bucket: dict[str, dict[str, int] | None] = {}
+        for src_bucket in sorted({b for b, _ in unique_refs}):
+            source_sizes_by_bucket[src_bucket] = _list_bucket_sizes(
+                source_client, src_bucket
+            )
+
+        # 3. Copy/verify each unique (src_bucket, src_key) to target S3
         ref_records: dict[tuple[str, str], dict[str, Any]] = {}
         url_replacements: dict[str, str] = {}
+        total_refs = len(unique_refs)
+        started = time.monotonic()
 
-        unique_refs = sorted(set(url_to_ref.values()))
-        for src_bucket, src_key in unique_refs:
+        def _handle_ref(
+            ref: tuple[str, str],
+        ) -> tuple[tuple[str, str], dict[str, Any]]:
+            src_bucket, src_key = ref
             target_key = storage_key(src_key, tiered=tiered)
             rec = _copy_referenced_object(
                 source_client,
@@ -231,8 +338,33 @@ async def run_migration(
                 target_bucket,
                 target_key,
                 apply=apply,
+                target_sizes=target_sizes,
+                source_sizes=source_sizes_by_bucket.get(src_bucket),
             )
-            ref_records[(src_bucket, src_key)] = rec
+            return ref, rec
+
+        if workers == 1 or total_refs <= 1:
+            for done, ref in enumerate(unique_refs, start=1):
+                key_ref, rec = _handle_ref(ref)
+                ref_records[key_ref] = rec
+                if apply and (done % 100 == 0 or done == total_refs):
+                    elapsed = max(time.monotonic() - started, 1e-6)
+                    print(
+                        f"Progress: {done}/{total_refs} ({done / elapsed:.1f} obj/s)",
+                        flush=True,
+                    )
+        else:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                futures = [pool.submit(_handle_ref, ref) for ref in unique_refs]
+                for done, future in enumerate(as_completed(futures), start=1):
+                    key_ref, rec = future.result()
+                    ref_records[key_ref] = rec
+                    if apply and (done % 100 == 0 or done == total_refs):
+                        elapsed = max(time.monotonic() - started, 1e-6)
+                        print(
+                            f"Progress: {done}/{total_refs} ({done / elapsed:.1f} obj/s)",
+                            flush=True,
+                        )
 
         for raw_url, (src_bucket, src_key) in url_to_ref.items():
             rec = ref_records[(src_bucket, src_key)]
@@ -320,13 +452,22 @@ def main() -> int:
     parser.add_argument(
         "--apply", action="store_true", help="Copy objects and rewrite DB URLs"
     )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=16,
+        help="Number of parallel copy/check workers (default: 16)",
+    )
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
+    if args.workers < 1:
+        parser.error("--workers must be >= 1")
     return asyncio.run(
         run_migration(
             args.source_env,
             args.target_env,
             apply=args.apply,
+            workers=args.workers,
             report_path=args.report,
         )
     )

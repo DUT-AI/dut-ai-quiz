@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
 from collections import Counter
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -53,7 +54,7 @@ def load_storage_settings(path: Path) -> S3Settings:
     return settings
 
 
-def make_client(settings: S3Settings):
+def make_client(settings: S3Settings, *, max_pool_connections: int = 32):
     return boto3.client(
         "s3",
         endpoint_url=settings.s3_endpoint_url,
@@ -70,9 +71,10 @@ def make_client(settings: S3Settings):
                 if settings.s3_force_path_style
                 else "virtual"
             },
+            max_pool_connections=max_pool_connections,
             connect_timeout=5,
             read_timeout=30,
-            retries={"max_attempts": 2, "mode": "standard"},
+            retries={"max_attempts": 3, "mode": "standard"},
         ),
     )
 
@@ -82,8 +84,16 @@ def main() -> int:
     parser.add_argument("--source-env", type=Path, default=ROOT / ".env")
     parser.add_argument("--target-env", type=Path, required=True)
     parser.add_argument("--apply", action="store_true", help="Copy and verify objects")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=16,
+        help="Number of parallel copy workers (default: 16)",
+    )
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
+    if args.workers < 1:
+        parser.error("--workers must be >= 1")
 
     source_settings = load_storage_settings(args.source_env)
     target_settings = load_storage_settings(args.target_env)
@@ -100,8 +110,32 @@ def main() -> int:
     ):
         parser.error("Source and destination must be different storage locations")
 
-    source = make_client(source_settings)
-    target = make_client(target_settings)
+    pool_size = max(32, args.workers * 2)
+    source = make_client(source_settings, max_pool_connections=pool_size)
+    target = make_client(target_settings, max_pool_connections=pool_size)
+    started = time.monotonic()
+    bytes_done = 0
+    failed_done = 0
+
+    def _progress(done: int, total: int, record: Any) -> None:
+        nonlocal bytes_done, failed_done
+        bytes_done += record.size
+        if record.status == "failed":
+            failed_done += 1
+            print(
+                f"[{done}/{total}] FAILED {record.source_key}: {record.error}",
+                flush=True,
+            )
+        if done % 100 == 0 or done == total:
+            elapsed = max(time.monotonic() - started, 1e-6)
+            rate = done / elapsed
+            mb_s = (bytes_done / (1024 * 1024)) / elapsed
+            print(
+                f"Progress: {done}/{total} ({rate:.1f} obj/s, {mb_s:.2f} MB/s, "
+                f"failed={failed_done})",
+                flush=True,
+            )
+
     try:
         report = migrate_bucket(
             source,
@@ -109,6 +143,8 @@ def main() -> int:
             source_bucket=source_settings.s3_bucket_name,
             target_bucket=target_settings.s3_bucket_name,
             apply=args.apply,
+            workers=args.workers,
+            progress=_progress if args.apply else None,
         )
     finally:
         source.close()

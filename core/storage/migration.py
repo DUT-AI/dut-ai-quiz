@@ -3,7 +3,8 @@
 import hashlib
 import tempfile
 import time
-from collections.abc import Generator
+from collections.abc import Callable, Generator
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
@@ -175,8 +176,12 @@ def migrate_bucket(
     target_bucket: str,
     apply: bool,
     tiered: bool = True,
+    workers: int = 1,
+    progress: Callable[[int, int, ObjectCopyRecord], None] | None = None,
 ) -> MigrationReport:
     """Plan or copy every source object, then verify the source inventory is stable."""
+    if workers < 1:
+        raise ValueError("workers must be >= 1")
     source.head_bucket(Bucket=source_bucket)
     target.head_bucket(Bucket=target_bucket)
     snapshot = bucket_snapshot(source, source_bucket)
@@ -185,33 +190,52 @@ def migrate_bucket(
         raise ValueError("Multiple source keys map to the same destination key")
 
     report = MigrationReport(source_bucket, target_bucket, apply)
-    for item in snapshot:
-        key = storage_key(item.key, tiered=tiered)
-        if not apply:
+    if not apply:
+        for item in snapshot:
+            key = storage_key(item.key, tiered=tiered)
             report.records.append(ObjectCopyRecord(item.key, key, item.size, "planned"))
-            continue
+        return report
+
+    def _run_item(item: SourceObject) -> ObjectCopyRecord:
+        key = storage_key(item.key, tiered=tiered)
         try:
-            report.records.append(
-                _copy_one(
-                    source,
-                    target,
-                    source_bucket,
-                    target_bucket,
-                    item,
-                    tiered=tiered,
-                )
+            return _copy_one(
+                source,
+                target,
+                source_bucket,
+                target_bucket,
+                item,
+                tiered=tiered,
             )
         except Exception as exc:
-            report.records.append(
-                ObjectCopyRecord(
-                    item.key,
-                    key,
-                    item.size,
-                    "failed",
-                    error=str(exc),
-                )
+            return ObjectCopyRecord(
+                item.key,
+                key,
+                item.size,
+                "failed",
+                error=str(exc),
             )
 
-    if apply:
-        report.source_unchanged = bucket_snapshot(source, source_bucket) == snapshot
+    total = len(snapshot)
+    if workers == 1 or total <= 1:
+        for done, item in enumerate(snapshot, start=1):
+            record = _run_item(item)
+            report.records.append(record)
+            if progress is not None:
+                progress(done, total, record)
+    else:
+        ordered: list[ObjectCopyRecord | None] = [None] * total
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = {
+                pool.submit(_run_item, item): idx for idx, item in enumerate(snapshot)
+            }
+            for done, future in enumerate(as_completed(futures), start=1):
+                idx = futures[future]
+                record = future.result()
+                ordered[idx] = record
+                if progress is not None:
+                    progress(done, total, record)
+        report.records = [record for record in ordered if record is not None]
+
+    report.source_unchanged = bucket_snapshot(source, source_bucket) == snapshot
     return report
