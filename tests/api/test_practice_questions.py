@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
@@ -37,7 +37,7 @@ async def test_list_practice_questions_use_case():
         lesson_id=lesson_id,
         tags=["ML", "DeepLearning"],
         created_by=1,
-        created_at=datetime.utcnow(),
+        created_at=datetime.now(UTC),
     )
 
     question_repo.list_all.return_value = [question]
@@ -94,7 +94,7 @@ def test_question_output_schema_serialization():
         lesson_id=lesson_id,
         tags=["Generalization"],
         created_by=1,
-        created_at=datetime.utcnow(),
+        created_at=datetime.now(UTC),
     )
 
     data = question_out.model_dump()
@@ -128,7 +128,7 @@ async def test_answer_question_use_case():
         lesson_id=lesson_id,
         tags=["ML"],
         created_by=1,
-        created_at=datetime.utcnow(),
+        created_at=datetime.now(UTC),
     )
 
     question_repo.get.return_value = question
@@ -173,7 +173,7 @@ def test_sanitize_questions_for_student():
         lesson_id=uuid4(),
         tags=["ML"],
         created_by=1,
-        created_at=datetime.utcnow(),
+        created_at=datetime.now(UTC),
     )
 
     sanitized = sanitize_questions_for_student([question])
@@ -200,7 +200,7 @@ def test_question_to_student_schema_directly():
         lesson_id=uuid4(),
         tags=["ML", "AI"],
         created_by=1,
-        created_at=datetime.utcnow(),
+        created_at=datetime.now(UTC),
     )
 
     student_q = QuestionToStudent.model_validate(question)

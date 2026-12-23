@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
@@ -257,6 +257,7 @@ async def test_game_session_answer_repository_integrity_error_mapped_to_conflict
     )
 
     mock_session = AsyncMock()
+    mock_session.add = Mock()
     mock_session.flush.side_effect = IntegrityError(
         "Unique constraint violation", params=None, orig=Exception()
     )

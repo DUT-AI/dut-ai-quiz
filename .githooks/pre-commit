@@ -83,20 +83,20 @@ fi
 if [ "$CHECK_PYTHON" = "1" ]; then
     echo -e "\n${BOLD}[2/5] Kiểm tra Python Backend & Workers (Ruff, Pyright, Pytest)...${NC}"
 
-    if command -v uv >/dev/null 2>&1; then
-        RUFF_CMD="uv run --all-extras ruff"
-        PYRIGHT_CMD="uv run --all-extras pyright"
-        PYTEST_CMD="uv run --all-extras pytest"
-    elif [ -x ".venv/bin/ruff" ]; then
+    if [ -x ".venv/bin/ruff" ]; then
         RUFF_CMD=".venv/bin/ruff"
         PYRIGHT_CMD=".venv/bin/pyright"
         PYTEST_CMD=".venv/bin/pytest"
+    elif command -v uv >/dev/null 2>&1; then
+        RUFF_CMD="uv run --no-sync ruff"
+        PYRIGHT_CMD="uv run --no-sync pyright"
+        PYTEST_CMD="uv run --no-sync pytest"
     elif command -v ruff >/dev/null 2>&1; then
         RUFF_CMD="ruff"
         PYRIGHT_CMD="$(command -v pyright || true)"
         PYTEST_CMD="$(command -v pytest || true)"
     else
-        echo -e "${YELLOW}⚠ Không tìm thấy 'uv', '.venv' hoặc 'ruff'. Bỏ qua kiểm tra Python cục bộ.${NC}"
+        echo -e "${YELLOW}⚠ Không tìm thấy '.venv', 'uv' hoặc 'ruff'. Bỏ qua kiểm tra Python cục bộ.${NC}"
         RUFF_CMD=""
         PYRIGHT_CMD=""
         PYTEST_CMD=""
@@ -141,8 +141,13 @@ if [ "$CHECK_PYTHON" = "1" ]; then
     fi
 
     if [ -n "$PYTEST_CMD" ] && { [ -x "${PYTEST_CMD%% *}" ] || command -v "${PYTEST_CMD%% *}" >/dev/null 2>&1; }; then
-        echo -e "  - Đang chạy test suite: ${CYAN}$PYTEST_CMD tests/ -q${NC}..."
-        if ! $PYTEST_CMD tests/ -q; then
+        PYTEST_ARGS=("tests/" "-q")
+        # Bỏ qua integration test đánh vào PostgreSQL thật khi commit không đụng homework/migrations
+        if [ "$RUN_ALL" != "1" ] && ! echo "$STAGED_FILES" | grep -qE 'homework|migrations/'; then
+            PYTEST_ARGS+=("--ignore=tests/workers/evaluate_homework/test_grading_repository.py")
+        fi
+        echo -e "  - Đang chạy test suite: ${CYAN}$PYTEST_CMD ${PYTEST_ARGS[*]}${NC}..."
+        if ! $PYTEST_CMD "${PYTEST_ARGS[@]}"; then
             echo -e "${RED}✗ Có test case thất bại trong pytest!${NC}"
             HAS_ERROR=1
         else
