@@ -68,7 +68,7 @@ class LessonPdfRenderer:
             .enable("strikethrough")
             .use(dollarmath_plugin, double_inline=True, allow_labels=False)
         )
-        source = self._convert_html_images(content_md or "")
+        source = self._convert_html_asides(self._convert_html_images(content_md or ""))
         tokens = markdown.parse(source)
         image_sources: list[str] = []
         mermaid_sources: list[str] = []
@@ -201,8 +201,10 @@ class LessonPdfRenderer:
     def _font_names() -> tuple[str, ...]:
         return (
             "IBMPlexSerif-Regular.ttf",
+            "IBMPlexSerif-SemiBold.ttf",
             "IBMPlexSerif-Bold.ttf",
             "IBMPlexSerif-Italic.ttf",
+            "IBMPlexSerif-SemiBoldItalic.ttf",
             "IBMPlexSerif-BoldItalic.ttf",
             "IBMPlexSans-Regular.ttf",
             "IBMPlexSans-Medium.ttf",
@@ -233,6 +235,62 @@ class LessonPdfRenderer:
             return f"\n\n![{alt}](<{src}>)\n\n"
 
         return image_tag.sub(replace, content)
+
+    @staticmethod
+    def _convert_html_asides(content: str) -> str:
+        """Convert <aside>...</aside> callout blocks into Markdown blockquotes."""
+        if "<aside" not in content.lower():
+            return content
+
+        aside_re = re.compile(r"<aside\b[^>]*>(.*?)</aside>", re.IGNORECASE | re.DOTALL)
+        fence_re = re.compile(r"^[ \t]*(`{3,}|~{3,})")
+
+        # Split around fenced code blocks so <aside> inside code samples is untouched.
+        lines = content.splitlines(keepends=True)
+        segments: list[tuple[bool, str]] = []
+        buf: list[str] = []
+        in_fence = False
+        fence_char = ""
+        fence_len = 0
+
+        for line in lines:
+            match = fence_re.match(line)
+            if not in_fence and match:
+                if buf:
+                    segments.append((False, "".join(buf)))
+                    buf = []
+                in_fence = True
+                fence_char = match.group(1)[0]
+                fence_len = len(match.group(1))
+                buf.append(line)
+            elif (
+                in_fence
+                and match
+                and match.group(1)[0] == fence_char
+                and len(match.group(1)) >= fence_len
+            ):
+                buf.append(line)
+                segments.append((True, "".join(buf)))
+                buf = []
+                in_fence = False
+            else:
+                buf.append(line)
+        if buf:
+            segments.append((in_fence, "".join(buf)))
+
+        def replace_aside(match: re.Match[str]) -> str:
+            inner = match.group(1).strip()
+            if not inner:
+                return ""
+            quoted = "\n".join(
+                f"> {ln}" if ln.strip() else ">" for ln in inner.splitlines()
+            )
+            return f"\n\n{quoted}\n\n"
+
+        return "".join(
+            seg if is_code else aside_re.sub(replace_aside, seg)
+            for is_code, seg in segments
+        )
 
     @staticmethod
     def _apply_mermaid_theme(diagram: str) -> str:

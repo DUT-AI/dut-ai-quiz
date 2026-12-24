@@ -59,6 +59,7 @@ block_code = 1
         body_text = page.get_text()
         assert "PYTHON" in body_text
         assert "Mẹo huấn luyện" in body_text
+        assert "[!TIP]" not in body_text
         assert "block_code = 1" in body_text
 
         spans = text_spans(page)
@@ -210,9 +211,20 @@ async def test_heading_strips_bold_for_uniform_toc_and_preserves_small_image_siz
     pdf = await LessonPdfRenderer(Mock()).render("Softmax", source)
     with pymupdf.open(stream=pdf, filetype="pdf") as doc:
         toc_spans = text_spans(doc[1])
+        h1_toc_span = next(s for s in toc_spans if "Softmax" in s["text"])
         normal_span = next(s for s in toc_spans if "Ý tưởng" in s["text"])
         bold_md_span = next(s for s in toc_spans if "Đặc điểm" in s["text"])
         assert normal_span["font"] == bold_md_span["font"]
+        assert "Bold" not in h1_toc_span["font"]
+        assert "Bold" not in normal_span["font"]
+
+        body_spans = text_spans(doc[2])
+        h1_body = next(
+            s for s in body_spans if "Softmax" in s["text"] and s["size"] > 15
+        )
+        h3_body = next(s for s in body_spans if "Ý tưởng" in s["text"])
+        assert "SmBld" in h1_body["font"]
+        assert "Medm" in h3_body["font"]
 
         # Verify small image is rendered significantly narrower than large image.
         image_rects = [
@@ -221,3 +233,35 @@ async def test_heading_strips_bold_for_uniform_toc_and_preserves_small_image_siz
         widths = sorted(rect.width for rect in image_rects)
         assert len(widths) == 2
         assert widths[0] < widths[1] * 0.5
+
+
+@pytest.mark.asyncio
+async def test_aside_and_gfm_callouts_render_cleanly():
+    source = """# Callouts
+
+<aside>
+**Ghi chú quan trọng:** Nội dung bên trong thẻ aside với `inline_code`.
+</aside>
+
+> [!NOTE]
+> Đây là ghi chú chuẩn GFM.
+
+> [!WARNING] Cảnh báo tràn số
+> Nên trừ giá trị cực đại trước khi tính hàm mũ.
+"""
+    pdf = await LessonPdfRenderer(Mock()).render("Callouts", source)
+    with pymupdf.open(stream=pdf, filetype="pdf") as doc:
+        body = doc[2].get_text()
+        assert "Ghi chú quan trọng:" in body
+        assert "inline_code" in body
+        assert "LƯU Ý" in body
+        assert "Đây là ghi chú chuẩn GFM." in body
+        assert "Cảnh báo tràn số" in body
+        assert "Nên trừ giá trị cực đại" in body
+        assert "[!NOTE]" not in body
+        assert "[!WARNING]" not in body
+        assert "<aside>" not in body
+
+        spans = text_spans(doc[2])
+        strong_span = next(s for s in spans if "Ghi chú quan trọng:" in s["text"])
+        assert "SemiBold" in strong_span["font"]

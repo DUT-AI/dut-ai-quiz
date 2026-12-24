@@ -8,7 +8,7 @@ from markdown_it.token import Token
 
 _TYPST_ESCAPE_RE = re.compile(r"([\\#$*_`<>@\[\]~/=+])")
 _CALLOUT_RE = re.compile(
-    r"^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION|INFO)\]\s*(.*)$",
+    r"^[ \t]*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION|INFO)\][ \t]*(.*)$",
     re.IGNORECASE,
 )
 _FILENAME_ALT_RE = re.compile(
@@ -343,25 +343,41 @@ class _MarkdownTypstEmitter:
         return parts, index
 
     def _emit_blockquote(self, start: int, end: int) -> tuple[str, int]:
-        inner_parts, next_index = self._emit_blocks(
-            start, end, stop_type="blockquote_close"
-        )
         kind = "quote"
         title = ""
-        if inner_parts:
-            first_raw = self._first_paragraph_raw(start, next_index - 1)
-            match = _CALLOUT_RE.match(first_raw) if first_raw else None
+        body_start = start
+        leading_part = ""
+
+        if (
+            start + 2 < end
+            and self._tokens[start].type == "paragraph_open"
+            and self._tokens[start + 1].type == "inline"
+            and self._tokens[start + 2].type == "paragraph_close"
+        ):
+            first_inline = self._tokens[start + 1]
+            first_line = first_inline.content.split("\n", 1)[0]
+            match = _CALLOUT_RE.match(first_line)
             if match:
                 kind = match.group(1).lower()
-                custom_title = match.group(2).strip()
-                title = custom_title
-                # Strip the [!KIND] prefix from the first rendered part.
-                first_lines = inner_parts[0].split("\n", 1)
-                remainder = first_lines[1].strip() if len(first_lines) > 1 else ""
-                if remainder:
-                    inner_parts[0] = remainder
-                else:
-                    inner_parts = inner_parts[1:]
+                title = match.group(2).strip()
+                body_start = start + 3
+                children = first_inline.children or []
+                break_idx = next(
+                    (
+                        idx
+                        for idx, child in enumerate(children)
+                        if child.type in {"softbreak", "hardbreak"}
+                    ),
+                    None,
+                )
+                if break_idx is not None:
+                    leading_part = self._emit_inline(children[break_idx + 1 :]).strip()
+
+        inner_parts, next_index = self._emit_blocks(
+            body_start, end, stop_type="blockquote_close"
+        )
+        if leading_part:
+            inner_parts = [leading_part, *inner_parts]
 
         body = "\n\n".join(part for part in inner_parts if part.strip())
         return (
@@ -369,12 +385,6 @@ class _MarkdownTypstEmitter:
             f"{body}\n"
             "]"
         ), next_index
-
-    def _first_paragraph_raw(self, start: int, end: int) -> str:
-        for idx in range(start, end):
-            if self._tokens[idx].type == "inline":
-                return self._tokens[idx].content
-        return ""
 
     def _emit_list(self, start: int, end: int, *, ordered: bool) -> tuple[str, int]:
         close_type = "ordered_list_close" if ordered else "bullet_list_close"
@@ -666,6 +676,9 @@ _TYPST_PREAMBLE = r"""
   lang: "vi",
 )
 
+// Giảm weight chữ in đậm (**...**) từ Bold (700) xuống SemiBold (600) cho cân mắt hơn
+#show strong: it => text(font: ("IBM Plex Serif SmBld", "IBM Plex Sans SmBld"), weight: "regular", it.body)
+
 #set par(
   leading: 0.75em,
   spacing: 1.0em,
@@ -716,7 +729,7 @@ _TYPST_PREAMBLE = r"""
   }
 }
 
-// Heading 1 (Chương): IBM Plex Sans Bold 20pt, line-height 1.2, luôn bắt đầu ở trang mới
+// Heading 1 (Chương): IBM Plex Sans SemiBold 20pt, line-height 1.2, luôn bắt đầu ở trang mới
 #show heading.where(level: 1): it => {
   pagebreak(weak: true)
   block(
@@ -728,12 +741,12 @@ _TYPST_PREAMBLE = r"""
     sticky: true,
     {
       set par(leading: 0.50em)
-      text(font: "IBM Plex Sans", weight: "bold", size: 20pt, fill: brand-dark, heading-content(it))
+      text(font: "IBM Plex Sans SmBld", weight: "regular", size: 20pt, fill: brand-dark, heading-content(it))
     },
   )
 }
 
-// Heading 2 (Mục lớn): IBM Plex Sans Bold 14pt, line-height 1.3, trên 20pt, dưới 14pt
+// Heading 2 (Mục lớn): IBM Plex Sans SemiBold 14pt, line-height 1.3, trên 20pt, dưới 14pt
 #show heading.where(level: 2): it => {
   block(
     above: 20pt,
@@ -741,12 +754,12 @@ _TYPST_PREAMBLE = r"""
     sticky: true,
     {
       set par(leading: 0.60em)
-      text(font: "IBM Plex Sans", weight: "bold", size: 14pt, fill: brand-dark, heading-content(it))
+      text(font: "IBM Plex Sans SmBld", weight: "regular", size: 14pt, fill: brand-dark, heading-content(it))
     },
   )
 }
 
-// Heading 3 (Mục nhỏ): IBM Plex Sans Bold 11.5pt, line-height 1.3, trên 14pt, dưới 11pt
+// Heading 3 (Mục nhỏ): IBM Plex Sans Medium 11.5pt, line-height 1.3, trên 14pt, dưới 11pt
 #show heading.where(level: 3): it => {
   block(
     above: 14pt,
@@ -754,7 +767,7 @@ _TYPST_PREAMBLE = r"""
     sticky: true,
     {
       set par(leading: 0.60em)
-      text(font: "IBM Plex Sans", weight: "bold", size: 11.5pt, fill: brand-dark, heading-content(it))
+      text(font: "IBM Plex Sans Medm", weight: "regular", size: 11.5pt, fill: brand-dark, heading-content(it))
     },
   )
 }
@@ -766,7 +779,7 @@ _TYPST_PREAMBLE = r"""
     sticky: true,
     {
       set par(leading: 0.60em)
-      text(font: "IBM Plex Sans", weight: "bold", size: 10.5pt, fill: brand-dark, heading-content(it))
+      text(font: "IBM Plex Sans Medm", weight: "regular", size: 10.5pt, fill: brand-dark, heading-content(it))
     },
   )
 }
@@ -829,13 +842,13 @@ _TYPST_PREAMBLE = r"""
 // Technical callout box (blockquotes + [!NOTE]/[!TIP]/[!WARNING]/[!IMPORTANT])
 #let lesson-callout(kind: "quote", title: "", body) = {
   let palette = (
-    quote:     (accent: brand,          bg: rgb("#f8f9fa"), default-title: ""),
-    note:      (accent: rgb("#2563eb"), bg: rgb("#eff6ff"), default-title: "LƯU Ý"),
-    info:      (accent: rgb("#2563eb"), bg: rgb("#eff6ff"), default-title: "THÔNG TIN"),
-    tip:       (accent: brand,          bg: rgb("#f4f4f5"), default-title: "MẸO"),
-    important: (accent: rgb("#7c3aed"), bg: rgb("#f5f3ff"), default-title: "QUAN TRỌNG"),
-    warning:   (accent: rgb("#d97706"), bg: rgb("#fffbeb"), default-title: "CẢNH BÁO"),
-    caution:   (accent: rgb("#dc2626"), bg: rgb("#fef2f2"), default-title: "CHÚ Ý"),
+    quote:     (accent: rgb("#18181b"), bg: rgb("#f3f4f6"), border-c: rgb("#d4d4d8"), default-title: ""),
+    note:      (accent: rgb("#1d4ed8"), bg: rgb("#eff6ff"), border-c: rgb("#bfdbfe"), default-title: "LƯU Ý"),
+    info:      (accent: rgb("#1d4ed8"), bg: rgb("#eff6ff"), border-c: rgb("#bfdbfe"), default-title: "THÔNG TIN"),
+    tip:       (accent: rgb("#18181b"), bg: rgb("#f3f4f6"), border-c: rgb("#d4d4d8"), default-title: "MẸO"),
+    important: (accent: rgb("#6d28d9"), bg: rgb("#f5f3ff"), border-c: rgb("#ddd6fe"), default-title: "QUAN TRỌNG"),
+    warning:   (accent: rgb("#b45309"), bg: rgb("#fffbeb"), border-c: rgb("#fde68a"), default-title: "CẢNH BÁO"),
+    caution:   (accent: rgb("#b91c1c"), bg: rgb("#fef2f2"), border-c: rgb("#fecaca"), default-title: "CHÚ Ý"),
   )
   let cfg = palette.at(kind, default: palette.quote)
   let heading-label = if title != "" { title } else { cfg.default-title }
@@ -844,9 +857,14 @@ _TYPST_PREAMBLE = r"""
     above: 14pt,
     below: 12pt,
     fill: cfg.bg,
-    stroke: (left: 3pt + cfg.accent),
+    stroke: (
+      left: 3.5pt + cfg.accent,
+      top: 0.5pt + cfg.border-c,
+      right: 0.5pt + cfg.border-c,
+      bottom: 0.5pt + cfg.border-c,
+    ),
     radius: (right: 4pt),
-    inset: (x: 11pt, y: 8pt),
+    inset: (x: 12pt, y: 9pt),
     breakable: true,
     [
       #if heading-label != "" [
@@ -854,11 +872,11 @@ _TYPST_PREAMBLE = r"""
           font: "IBM Plex Sans",
           weight: "bold",
           size: 8.5pt,
-          tracking: 0.04em,
+          tracking: 0.05em,
           fill: cfg.accent,
           heading-label,
         )
-        #v(3pt)
+        #v(4pt)
       ]
       #set text(size: 10pt, fill: ink)
       #body
@@ -1017,13 +1035,13 @@ _TYPST_PREAMBLE = r"""
   #v(14pt)
   #show outline.entry.where(level: 1): it => {
     v(6pt, weak: true)
-    text(weight: "bold", size: 10.5pt, fill: brand-dark, it)
+    text(font: "IBM Plex Sans", weight: "regular", size: 10.5pt, fill: brand-dark, it)
   }
   #show outline.entry.where(level: 2): it => {
-    text(weight: "medium", size: 9.5pt, fill: ink, it)
+    text(font: "IBM Plex Sans", weight: "regular", size: 9.5pt, fill: ink, it)
   }
   #show outline.entry.where(level: 3): it => {
-    text(weight: "regular", size: 9pt, fill: muted, it)
+    text(font: "IBM Plex Sans", weight: "regular", size: 9pt, fill: muted, it)
   }
   #outline(title: none, indent: 1.4em, depth: 3)
 ]
