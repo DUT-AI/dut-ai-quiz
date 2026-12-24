@@ -34,3 +34,17 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+
+  preview-web:
+    image: dut-ai-quiz-document-import:local
+    pull_policy: never
+    restart: unless-stopped
+    command: ["uvicorn", "apps.document_import.web:app", "--host", "0.0.0.0", "--port", "8087"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./tmp/document-import:/documents
+    ports:
+      - "127.0.0.1:8087:8087"
+    depends_on:
+      - document-worker

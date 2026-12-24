@@ -19,7 +19,14 @@ docker compose -f compose.document-import.yml up -d --build --wait
 Model mặc định là `gemini-3.5-flash-lite`. Có thể đặt `GEMINI_MODEL` trước khi
 khởi động để chọn model khác hỗ trợ tài liệu và JSON Schema.
 
-### 2. Gửi tài liệu cho worker
+### 2. Tải tài liệu từ trình duyệt
+
+Mở [trang xem trước](http://localhost:8087), chọn một tài liệu rồi nhấn
+**Trích xuất bằng Gemini**. Trang hiển thị các câu hỏi, lựa chọn và đáp án.
+Service web chỉ lắng nghe trên loopback, xóa bản upload tạm sau yêu cầu và dùng
+cùng hàng đợi với CLI. Luồng xem trước không ghi vào PostgreSQL.
+
+### 3. Gửi tài liệu cho worker bằng CLI
 
 Chép PDF, DOCX, PNG hoặc JPEG (tối đa 10 MiB/file) vào `tmp/document-import/`.
 Truyền tên file, kể cả phần mở rộng. Ví dụ với PDF mẫu:
@@ -34,7 +41,7 @@ Khi đề thiếu đáp án hoặc đánh dấu nhiều lựa chọn, tool yêu 
 Nếu tài liệu không có câu trắc nghiệm, kết quả là danh sách rỗng. Lỗi đọc file,
 lỗi Gemini hoặc kết quả sai schema làm job thất bại.
 
-### 3. Kiểm tra và dừng
+### 4. Kiểm tra và dừng
 
 ```powershell
 docker compose -f compose.document-import.yml ps

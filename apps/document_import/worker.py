@@ -43,14 +43,13 @@ class WorkerSettings:
     log_results = False
 
 
-async def submit(filename: str) -> None:
+async def submit(filename: str) -> dict:
     redis = await create_pool(REDIS, default_queue_name=QUEUE)
     try:
         job = await redis.enqueue_job("extract_document", filename)
         if job is None:
             raise RuntimeError("Could not enqueue the extraction job")
-        result = await job.result(timeout=240)
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return await job.result(timeout=240)
     finally:
         await redis.aclose()
 
@@ -60,4 +59,5 @@ if __name__ == "__main__":
         description="Extract a quiz document via the ARQ worker"
     )
     parser.add_argument("filename", help="Filename in the mounted input directory")
-    asyncio.run(submit(parser.parse_args().filename))
+    result = asyncio.run(submit(parser.parse_args().filename))
+    print(json.dumps(result, ensure_ascii=False, indent=2))
