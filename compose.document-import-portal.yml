@@ -1,0 +1,13 @@
+# Apply alongside the portal's normal Compose file when document import is enabled.
+services:
+  web:
+    environment:
+      DOCUMENT_PREVIEW_URL: http://document-preview:8087
+    networks:
+      default: {}
+      document-preview-link: {}
+
+networks:
+  document-preview-link:
+    external: true
+    name: dut-ai-quiz-document-preview

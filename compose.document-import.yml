@@ -46,5 +46,13 @@ services:
       - ./tmp/document-import:/documents
     ports:
       - "127.0.0.1:8087:8087"
+    networks:
+      default: {}
+      portal:
+        aliases: [document-preview]
     depends_on:
       - document-worker
+
+networks:
+  portal:
+    name: dut-ai-quiz-document-preview

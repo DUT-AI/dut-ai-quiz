@@ -70,6 +70,6 @@ async def extract(request: Request) -> JSONResponse:
 app = Starlette(
     routes=[Route("/", index), Route("/extract", extract, methods=["POST"])],
     middleware=[
-        Middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+        Middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "document-preview"])
     ],
 )

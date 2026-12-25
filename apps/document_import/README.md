@@ -19,7 +19,22 @@ docker compose -f compose.document-import.yml up -d --build --wait
 Model mặc định là `gemini-3.5-flash-lite`. Có thể đặt `GEMINI_MODEL` trước khi
 khởi động để chọn model khác hỗ trợ tài liệu và JSON Schema.
 
-### 2. Tải tài liệu từ trình duyệt
+### 2. Tải tài liệu trong trang Quiz
+
+Đăng nhập bằng tài khoản giáo viên hoặc quản trị viên. Mở **Bài học → Ngân hàng
+câu hỏi → Nhập câu hỏi → Tải tài liệu**. Chọn tệp và nhấn **Trích xuất bằng
+Gemini** để xem kết quả. Tab **Nhập JSON** dùng cho thao tác tạo câu hỏi hàng loạt.
+
+Nếu chạy Next.js trên máy, web gọi dịch vụ tại `http://127.0.0.1:8087` theo mặc
+định. Có thể đặt `DOCUMENT_PREVIEW_URL` trong môi trường của web để đổi địa chỉ.
+Nếu chạy web bằng Docker, khởi động dịch vụ trích xuất ở bước 1 trước, rồi
+thêm file cấu hình mạng vào lệnh Compose của trang Quiz.
+
+```powershell
+docker compose -f docker-compose.yml -f compose.document-import-portal.yml up -d --build web
+```
+
+### Trang xem trước độc lập
 
 Mở [trang xem trước](http://localhost:8087), chọn một tài liệu rồi nhấn
 **Trích xuất bằng Gemini**. Trang hiển thị các câu hỏi, lựa chọn và đáp án.

@@ -7,12 +7,14 @@ import {
   FileJson,
   FileText,
   Sparkles,
+  FileUp,
 } from "lucide-react";
 import QuestionEditorModal from "./question-editor-modal";
 import { JsonImport } from "@/components/json-import";
 import { PdfImport } from "@/components/pdf-import";
+import { DocumentPreview } from "./document-preview";
 
-type Tab = "manual" | "json" | "pdf";
+type Tab = "manual" | "json" | "pdf" | "document";
 
 interface Props {
   /** When provided, new questions will be linked to this lesson */
@@ -21,6 +23,12 @@ interface Props {
 }
 
 const TABS: { id: Tab; icon: React.ReactNode; label: string; sub: string }[] = [
+  {
+    id: "document",
+    icon: <FileUp className="size-5" />,
+    label: "Tải tài liệu",
+    sub: "Xem trước với Gemini",
+  },
   {
     id: "manual",
     icon: <ClipboardList className="size-5" />,
@@ -67,7 +75,7 @@ export function ImportQuestionsPanel({ lessonId, onSuccess }: Props) {
       </div>
 
       {/* Tab Switcher */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -115,6 +123,7 @@ export function ImportQuestionsPanel({ lessonId, onSuccess }: Props) {
           </div>
         )}
 
+        {activeTab === "document" && <DocumentPreview />}
         {activeTab === "json" && (
           <JsonImport onSuccess={handleSuccess} />
         )}
