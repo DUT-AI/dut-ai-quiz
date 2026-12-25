@@ -9,13 +9,23 @@ import { ReviewQuestionContentEditor } from "./review/review-question-content-ed
 
 interface ReviewQuestionCardProps {
   question: ReviewQuestion;
+  edits: Partial<ReviewQuestion>;
+  onEdit: (changes: Partial<ReviewQuestion>) => void;
+  selected: boolean;
+  onSelect: () => void;
+  error?: string;
   index: number;
   lessons: Lesson[];
-  onSuccess: () => void;
+  onSuccess: (stillDraft: boolean) => void;
 }
 
 export function ReviewQuestionCard({
   question,
+  edits,
+  onEdit,
+  selected,
+  onSelect,
+  error,
   index,
   lessons,
   onSuccess,
@@ -33,7 +43,7 @@ export function ReviewQuestionCard({
     handleSaveDraft,
     handleReject,
     handleRegenerateSolution,
-  } = useReviewQuestionCard(question, onSuccess);
+  } = useReviewQuestionCard({ ...question, ...edits }, edits, onEdit, onSuccess);
 
   const getDifficultyColor = (diff: string) => {
     switch (diff) {
@@ -49,7 +59,7 @@ export function ReviewQuestionCard({
   };
 
   return (
-    <div className="bg-white dark:bg-zinc-900 border border-slate-200/60 dark:border-white/5 rounded-3xl shadow-md overflow-hidden transition-colors duration-300">
+    <div className={`scroll-mt-36 bg-white dark:bg-zinc-900 border rounded-3xl shadow-md overflow-hidden transition-colors ${selected ? "border-primary ring-1 ring-primary/30" : "border-slate-200/60 dark:border-white/5"}`}>
       {/* Top Banner Accent */}
       <div className="h-1 bg-gradient-to-r from-primary/50 via-violet-500/50 to-primary/50" />
 
@@ -57,9 +67,17 @@ export function ReviewQuestionCard({
         {/* Card Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-white/5 pb-4">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm font-black text-primary uppercase tracking-wider bg-primary/5 px-3 py-1 rounded-xl">
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-black text-primary uppercase tracking-wider bg-primary/5 px-3 py-1 rounded-xl">
+              <input
+                type="checkbox"
+                aria-label={`Chọn câu hỏi ${index}`}
+                checked={selected}
+                disabled={submitting || regenerating}
+                onChange={onSelect}
+                className="size-5 cursor-pointer accent-primary"
+              />
               CÂU HỎI NHÁP #{index}
-            </span>
+            </label>
             <span className="text-[11px] font-bold text-amber-600 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-xl uppercase tracking-wider">
               DRAFT
             </span>
@@ -80,13 +98,14 @@ export function ReviewQuestionCard({
           </div>
         </div>
 
+        {error && <p role="alert" className="text-sm font-semibold text-rose-600 dark:text-rose-400">{error}</p>}
         {/* Two-Column Responsive Layout */}
         <div className="flex flex-col lg:flex-row gap-8">
           
           <ReviewQuestionContentEditor
             question={editedQuestion}
             onContentChange={value => handleUpdateField("content", value)}
-            onOptionTextChange={(index, text) => handleUpdateOption(index, "text", text)}
+            onOptionTextChange={handleUpdateOption}
             onToggleCorrectness={toggleOptionCorrectness}
           />
 
@@ -211,7 +230,7 @@ export function ReviewQuestionCard({
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-slate-100 dark:border-white/5">
           <Button
             onClick={handleReject}
-            disabled={submitting}
+            disabled={submitting || regenerating}
             variant="ghost"
             className="w-full sm:w-auto rounded-xl px-5 h-11 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 text-xs font-black transition-colors"
           >
@@ -221,7 +240,7 @@ export function ReviewQuestionCard({
           <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
             <Button
               onClick={handleSaveDraft}
-              disabled={submitting}
+              disabled={submitting || regenerating}
               variant="outline"
               className="w-full sm:w-auto rounded-xl px-5 h-11 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 text-xs font-black hover:bg-slate-50 dark:hover:bg-white/5 transition-colors duration-200"
             >
@@ -234,7 +253,7 @@ export function ReviewQuestionCard({
             </Button>
             <Button
               onClick={handleApprove}
-              disabled={submitting}
+              disabled={submitting || regenerating}
               className="w-full sm:w-auto rounded-xl px-6 h-11 !bg-emerald-600 hover:!bg-emerald-700 !text-white dark:!bg-emerald-700 dark:hover:!bg-emerald-600 dark:!text-emerald-50 shadow-md text-xs font-black flex items-center justify-center gap-2 transition-colors duration-200 hover:scale-[1.01]"
             >
               {submitting ? (

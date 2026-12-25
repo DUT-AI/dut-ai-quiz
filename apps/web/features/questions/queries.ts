@@ -61,7 +61,7 @@ export function usePaginatedQuestions(params?: {
   search?: string;
   page?: number;
   page_size?: number;
-}) {
+}, enabled = true) {
   const search = new URLSearchParams();
   search.set("paginated", "true");
   if (params?.pool_type) search.set("pool_type", params.pool_type);
@@ -79,6 +79,7 @@ export function usePaginatedQuestions(params?: {
 
   return useQuery({
     queryKey: ["questions", "paginated", params],
+    enabled,
     queryFn: () => apiGet<PaginatedQuestionsOut>(`/api/v1/questions${qs}`, PaginatedQuestionsOutSchema),
     staleTime: 30_000,
   });
@@ -296,6 +297,34 @@ export function useDraftQuestions(jobId: string) {
   });
 }
 
+type ApprovalPayload = {
+  content?: string;
+  solution?: string;
+  difficulty?: string;
+  lesson_id?: string | null;
+  pool_type?: string;
+  options?: { id: string; text: string; is_correct: boolean; fixed: boolean }[];
+};
+
+type ApprovalResult = {
+  ok: boolean;
+  question_id: string;
+  status: string | null;
+  error: string | null;
+};
+
+export function useApproveQuestions() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (questions: (ApprovalPayload & { question_id: string })[]) =>
+      apiPost<ApprovalResult[]>("/api/v1/pdf-import/questions/approve-bulk", { questions }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["questions"] });
+      void qc.invalidateQueries({ queryKey: ["pdf-import", "questions"] });
+    },
+  });
+}
+
 export function useApproveQuestion() {
   const qc = useQueryClient();
   return useMutation({
@@ -304,16 +333,9 @@ export function useApproveQuestion() {
       payload,
     }: {
       id: string;
-      payload: {
-        content?: string;
-        solution?: string;
-        difficulty?: string;
-        lesson_id?: string | null;
-        pool_type?: string;
-        options?: { id: string; text: string; is_correct: boolean; fixed: boolean }[];
-      };
+      payload: ApprovalPayload;
     }) => {
-      return apiPatch<{ ok: boolean; question_id: string; status: string }>(
+      return apiPatch<ApprovalResult>(
         `/api/v1/pdf-import/questions/${id}/approve`,
         payload
       );

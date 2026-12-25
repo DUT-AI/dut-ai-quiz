@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.config import app_settings, pdf_settings
 from core.exceptions import AppException
 from core.storage.interface import IS3Client
+from modules.learning.domain.interfaces import ILessonRepository
 from modules.pdf_import.application.services import PDFAIParserService
 from modules.pdf_import.domain.interfaces import IImportSessionRepository
 from modules.question_bank.domain.entities import Difficulty, PoolType, QuestionOptionEntity, QuestionStatus
@@ -91,9 +92,15 @@ class ReviewDraftQuestionsUseCase:
 
 
 class ApproveQuestionUseCase:
-    def __init__(self, session: AsyncSession, redis: Redis) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        redis: Redis,
+        lessons: ILessonRepository,
+    ) -> None:
         self._s = session
         self._redis = redis
+        self._lessons = lessons
 
     async def execute(
         self,
@@ -111,7 +118,7 @@ class ApproveQuestionUseCase:
             select(Question).where(
                 Question.id == question_id,
                 Question.status == QuestionStatus.DRAFT,
-            )
+            ).with_for_update()
         )
         model = r.scalar_one_or_none()
         if not model:
@@ -146,6 +153,12 @@ class ApproveQuestionUseCase:
             return {"ok": False, "error": "Các lựa chọn phải có mã riêng."}
         if not any(opt.is_correct for opt in options):
             return {"ok": False, "error": "Hãy chọn đáp án đúng trước khi duyệt."}
+        if (
+            updated_lesson_id is not None
+            and updated_lesson_id != draft["lesson_id"]
+            and not await self._lessons.get(updated_lesson_id)
+        ):
+            return {"ok": False, "error": "Bài học đã chọn không còn tồn tại."}
 
         if updated_content is not None or updated_options is not None:
             model.embedding = None

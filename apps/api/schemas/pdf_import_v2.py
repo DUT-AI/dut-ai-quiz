@@ -73,6 +73,14 @@ class ApproveQuestionRequest(BaseModel):
     lesson_id: UUID | None = None
 
 
+class BulkApprovalItem(ApproveQuestionRequest):
+    question_id: UUID
+
+
+class BulkApprovalRequest(BaseModel):
+    questions: list[BulkApprovalItem] = Field(min_length=1, max_length=100)
+
+
 class ApproveQuestionResponse(BaseModel):
     ok: bool
     question_id: str | None = None

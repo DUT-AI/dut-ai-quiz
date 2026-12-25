@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -19,11 +19,32 @@ export type ReviewQuestion = QuestionOut & {
   duplicate_status?: string | null;
 };
 
+function approvalOptions(options: QuestionOptionOut[]) {
+  return options.map((o) => ({
+    id: o.id,
+    text: o.text,
+    is_correct: !!o.is_correct,
+    fixed: !!o.fixed,
+  }));
+}
+
+export function approvalPayload(edits: Partial<ReviewQuestion>) {
+  return {
+    content: edits.content,
+    options: edits.options && approvalOptions(edits.options),
+    pool_type: edits.pool_type ?? undefined,
+    solution: edits.solution ?? undefined,
+    difficulty: edits.difficulty,
+    lesson_id: edits.lesson_id,
+  };
+}
+
 export function useReviewQuestionCard(
-  question: ReviewQuestion,
-  onSuccess: () => void
+  editedQuestion: ReviewQuestion,
+  edits: Partial<ReviewQuestion>,
+  onEdit: (changes: Partial<ReviewQuestion>) => void,
+  onSuccess: (stillDraft: boolean) => void
 ) {
-  const [editedQuestion, setEditedQuestion] = useState<ReviewQuestion>(question);
   const [submitting, setSubmitting] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
   const [aiHint, setAiHint] = useState("");
@@ -33,62 +54,32 @@ export function useReviewQuestionCard(
   const updateMutation = useUpdateQuestion();
   const regenerateMutation = useRegenerateSolution();
 
-  useEffect(() => {
-    setEditedQuestion(question);
-  }, [question]);
+  const handleUpdateField = <K extends keyof ReviewQuestion>(field: K, value: ReviewQuestion[K]) => {
+    onEdit({ [field]: value });
+  };
 
-  const handleUpdateField = useCallback(
-    <K extends keyof ReviewQuestion>(field: K, value: ReviewQuestion[K]) => {
-      setEditedQuestion((prev) => ({
-        ...prev,
-        [field]: value,
-      }));
-    },
-    []
-  );
+  const handleUpdateOption = (oIdx: number, text: string) => {
+    const options = [...editedQuestion.options];
+    options[oIdx] = { ...options[oIdx], text };
+    onEdit({ options });
+  };
 
-  const handleUpdateOption = useCallback(
-    <K extends keyof QuestionOptionOut>(
-      oIdx: number,
-      field: K,
-      value: QuestionOptionOut[K]
-    ) => {
-      setEditedQuestion((prev) => {
-        const options = [...prev.options];
-        options[oIdx] = { ...options[oIdx], [field]: value };
-        return { ...prev, options };
-      });
-    },
-    []
-  );
-
-  const toggleOptionCorrectness = useCallback((oIdx: number) => {
-    setEditedQuestion((prev) => {
-      const options = prev.options.map((opt, idx) => ({
-        ...opt,
-        is_correct: idx === oIdx,
-      }));
-      return { ...prev, options };
+  const toggleOptionCorrectness = (oIdx: number) => {
+    onEdit({
+      options: editedQuestion.options.map((opt, idx) => ({ ...opt, is_correct: idx === oIdx })),
     });
-  }, []);
-
-  const options = editedQuestion.options.map((o) => ({
-    id: o.id,
-    text: o.text,
-    is_correct: !!o.is_correct,
-    fixed: !!o.fixed,
-  }));
+  };
 
   const handleApprove = async () => {
     if (!editedQuestion.content.trim()) {
       toast.error("Nội dung câu hỏi không được để trống.");
       return;
     }
-    if (options.some((o) => !o.text.trim())) {
+    if (editedQuestion.options.some((o) => !o.text.trim())) {
       toast.error("Vui lòng điền đủ nội dung các lựa chọn.");
       return;
     }
-    if (!options.some((o) => o.is_correct)) {
+    if (!editedQuestion.options.some((o) => o.is_correct)) {
       toast.error("Cần có ít nhất một phương án đúng trước khi duyệt.");
       return;
     }
@@ -97,17 +88,10 @@ export function useReviewQuestionCard(
     try {
       await approveMutation.mutateAsync({
         id: editedQuestion.id,
-        payload: {
-          content: editedQuestion.content === question.content ? undefined : editedQuestion.content,
-          options: editedQuestion.options === question.options ? undefined : options,
-          pool_type: editedQuestion.pool_type || "PRACTICE",
-          solution: editedQuestion.solution ?? "",
-          difficulty: editedQuestion.difficulty,
-          lesson_id: editedQuestion.lesson_id,
-        },
+        payload: approvalPayload(edits),
       });
       toast.success("Đã duyệt và đưa câu hỏi vào ngân hàng.");
-      onSuccess();
+      onSuccess(false);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, "Lỗi khi phê duyệt câu hỏi"));
     } finally {
@@ -122,7 +106,7 @@ export function useReviewQuestionCard(
         id: editedQuestion.id,
         payload: {
           content: editedQuestion.content,
-          options,
+          options: approvalOptions(editedQuestion.options),
           solution: editedQuestion.solution ?? "",
           difficulty: (editedQuestion.difficulty as ReviewDifficulty) || "EASY",
           pool_type: editedQuestion.pool_type || "PRACTICE",
@@ -130,7 +114,7 @@ export function useReviewQuestionCard(
         },
       });
       toast.success("Đã lưu chỉnh sửa nháp!");
-      onSuccess();
+      onSuccess(true);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, "Lỗi khi lưu câu hỏi nháp"));
     } finally {
@@ -145,7 +129,7 @@ export function useReviewQuestionCard(
     try {
       await rejectMutation.mutateAsync(editedQuestion.id);
       toast.success("Đã xóa câu hỏi nháp.");
-      onSuccess();
+      onSuccess(false);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, "Lỗi khi xóa câu hỏi"));
     } finally {
