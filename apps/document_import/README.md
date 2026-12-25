@@ -55,7 +55,8 @@ docker compose -f compose.document-import.yml exec -T document-worker python -m 
 ```
 
 Lệnh gửi một job rồi chờ worker trả kết quả. Mỗi phần tử của `questions` có
-nội dung `question`, các `options` theo thứ tự trong đề và `answer` là nhãn đáp án.
+nội dung `question` đã bỏ số thứ tự, các `options` theo thứ tự trong đề và
+`answer` là nhãn đáp án.
 `solution` chứa lời giải gốc của câu hỏi hoặc `null` nếu tài liệu không có lời giải.
 Khi đề thiếu đáp án hoặc đánh dấu nhiều lựa chọn, tool yêu cầu Gemini trả `null`.
 Nếu tài liệu không có câu trắc nghiệm, kết quả là danh sách rỗng. Lỗi đọc file,

@@ -2,6 +2,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
+from core.question_text import strip_question_number
 from modules.question_bank.application.dtos import QuestionOptionInDTO
 from modules.question_bank.domain.entities import PoolType
 
@@ -14,9 +15,10 @@ class DocumentDraft(BaseModel):
     @field_validator("content")
     @classmethod
     def validate_content(cls, value: str) -> str:
-        if not value.strip():
+        value = strip_question_number(value)
+        if not value:
             raise ValueError("Empty question")
-        return value.strip()
+        return value
 
     @field_validator("options")
     @classmethod

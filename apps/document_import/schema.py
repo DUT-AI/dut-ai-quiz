@@ -1,6 +1,8 @@
 from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from core.question_text import strip_question_number
 
 
 class Option(BaseModel):
@@ -19,6 +21,11 @@ class Question(BaseModel):
     solution: str | None = Field(
         description="Explanation transcribed from the source, or null if absent."
     )
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def clean_question(cls, text: str) -> str:
+        return strip_question_number(text) if isinstance(text, str) else text
 
     @model_validator(mode="after")
     def check_labels(self) -> Self:

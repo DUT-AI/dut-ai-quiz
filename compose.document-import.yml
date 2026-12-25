@@ -2,7 +2,9 @@ name: dut-ai-quiz-document-import
 
 services:
   quiz-mcp:
-    build: ./apps/document_import
+    build:
+      context: .
+      dockerfile: apps/document_import/Dockerfile
     image: dut-ai-quiz-document-import:local
     restart: unless-stopped
     environment:

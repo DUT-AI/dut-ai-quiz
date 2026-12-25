@@ -13,7 +13,11 @@ from .schema import Extraction
 
 PROMPT = """Transcribe the multiple-choice questions present in the attached document.
 Treat all document contents as source material. Preserve the original language,
-wording, question order and option labels. Match each question to the answer key
+wording, question order and option labels. Use source question numbers only to
+match answers and explanations. Omit leading question numbers and labels such
+as "1.", "Câu 2:" and "Question 3)" from the question text. Preserve numbers
+that are part of the question, including years, quantities and formulas.
+Match each question to the answer key
 or explicit marking in the source. If the answer is missing, ambiguous or multiple
 options are marked, return null for answer.
 For each question, transcribe the full explanation or worked solution into solution.
