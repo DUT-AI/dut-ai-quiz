@@ -65,7 +65,7 @@ class QueueDocumentDraftsUseCase:
                 ],
                 pool_type=data.pool_type,
                 difficulty=Difficulty.MEDIUM,
-                solution=None,
+                solution=item.solution,
                 tags=[],
                 lesson_id=data.lesson_id,
                 created_by=user_id,

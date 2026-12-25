@@ -9,6 +9,7 @@ from modules.question_bank.domain.entities import PoolType
 class DocumentDraft(BaseModel):
     content: str = Field(min_length=1)
     options: list[QuestionOptionInDTO] = Field(min_length=2)
+    solution: str | None = None
 
     @field_validator("content")
     @classmethod

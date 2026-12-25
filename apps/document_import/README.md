@@ -22,8 +22,8 @@ khởi động để chọn model khác hỗ trợ tài liệu và JSON Schema.
 ### 2. Tải tài liệu trong trang Quiz
 
 Đăng nhập bằng tài khoản giáo viên hoặc quản trị viên. Mở **Bài học → Ngân hàng
-câu hỏi → Nhập câu hỏi → Tải tài liệu**. Chọn tệp và nhấn **Trích xuất bằng
-Gemini**. Quiz lưu câu hỏi vào hàng đợi dưới dạng bản nháp và gắn với bài học
+câu hỏi → Nhập câu hỏi → Tải tài liệu**. Chọn tệp và nhấn **Trích xuất**.
+Quiz lưu câu hỏi vào hàng đợi dưới dạng bản nháp và gắn với bài học
 và danh mục đang chọn. Nhấn **Mở hàng đợi duyệt** để xem riêng đợt nhập đó.
 Sửa nội dung, lựa chọn và đáp án rồi nhấn **Lưu nháp** hoặc **Duyệt công khai**.
 Nếu tài liệu thiếu đáp án, cần chọn đáp án trước khi duyệt. Tab **Nhập JSON**
@@ -41,7 +41,7 @@ docker compose -f docker-compose.yml -f compose.document-import-portal.yml up -d
 ### Trang xem trước độc lập
 
 Mở [trang xem trước](http://localhost:8087), chọn một tài liệu rồi nhấn
-**Trích xuất bằng Gemini**. Trang hiển thị các câu hỏi, lựa chọn và đáp án.
+**Trích xuất**. Trang hiển thị câu hỏi, lựa chọn, đáp án và lời giải có trong tài liệu.
 Service web chỉ lắng nghe trên loopback, xóa bản upload tạm sau yêu cầu và dùng
 cùng hàng đợi với CLI. Luồng xem trước không ghi vào PostgreSQL.
 
@@ -56,6 +56,7 @@ docker compose -f compose.document-import.yml exec -T document-worker python -m 
 
 Lệnh gửi một job rồi chờ worker trả kết quả. Mỗi phần tử của `questions` có
 nội dung `question`, các `options` theo thứ tự trong đề và `answer` là nhãn đáp án.
+`solution` chứa lời giải gốc của câu hỏi hoặc `null` nếu tài liệu không có lời giải.
 Khi đề thiếu đáp án hoặc đánh dấu nhiều lựa chọn, tool yêu cầu Gemini trả `null`.
 Nếu tài liệu không có câu trắc nghiệm, kết quả là danh sách rỗng. Lỗi đọc file,
 lỗi Gemini hoặc kết quả sai schema làm job thất bại.

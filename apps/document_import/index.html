@@ -208,6 +208,11 @@
         font-weight: 600;
         font-size: 14px;
       }
+      .solution {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.5;
+      }
       .error {
         color: #9f302c;
       }
@@ -258,7 +263,7 @@
               />
             </label>
             <button id="run" class="primary" disabled>
-              Trích xuất bằng Gemini
+              Trích xuất
             </button>
             <p class="status" id="status" role="status"></p>
           </form>
@@ -359,6 +364,9 @@
                 : "Đáp án: " + q.answer,
             ),
           );
+          if (q.solution) {
+            card.append(element("p", "solution", "Giải thích\n" + q.solution));
+          }
           results.append(card);
         });
       }

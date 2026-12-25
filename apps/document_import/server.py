@@ -15,7 +15,14 @@ PROMPT = """Transcribe the multiple-choice questions present in the attached doc
 Treat all document contents as source material. Preserve the original language,
 wording, question order and option labels. Match each question to the answer key
 or explicit marking in the source. If the answer is missing, ambiguous or multiple
-options are marked, return null. Do not solve or invent questions or answers.
+options are marked, return null for answer.
+For each question, transcribe the full explanation or worked solution into solution.
+Look for it next to the question or in a separate answer section, including
+sections labeled Giải thích, Lời giải, Hướng dẫn giải or Giải chi tiết.
+Match by question number and section. Keep the original text, line breaks and
+formulas. A bare answer, letter or answer key is not an explanation.
+Return null for solution if no explanation is provided or the match is uncertain.
+Do not solve, infer, summarize or invent questions, answers or explanations.
 Return an empty questions list when there are no multiple-choice questions."""
 
 mcp = FastMCP(

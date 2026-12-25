@@ -15,6 +15,7 @@ const resultSchema = z.object({
     question: z.string(),
     options: z.array(z.object({ label: z.string(), text: z.string() })),
     answer: z.string().nullable(),
+    solution: z.string().nullish(),
   })),
 });
 
@@ -68,6 +69,7 @@ export function DocumentPreview({ lessonId, poolType }: { lessonId?: string; poo
         pool_type: poolType,
         questions: extracted.questions.map(q => ({
           content: q.question,
+          solution: q.solution ?? null,
           options: q.options.map(o => ({ id: o.label, text: o.text, is_correct: o.label === q.answer })),
         })),
       });
@@ -100,7 +102,7 @@ export function DocumentPreview({ lessonId, poolType }: { lessonId?: string; poo
         ) : (
           <Button type="button" className="h-11 w-full font-semibold" disabled={!file || busy} onClick={extract}>
             {busy && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />}
-            {busy ? (result ? "Đang lưu bản nháp…" : "Đang trích xuất…") : result?.questions.length ? "Thử lưu lại" : "Trích xuất bằng Gemini"}
+            {busy ? (result ? "Đang lưu bản nháp…" : "Đang trích xuất…") : result?.questions.length ? "Thử lưu lại" : "Trích xuất"}
           </Button>
         )}
         {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
@@ -122,6 +124,11 @@ export function DocumentPreview({ lessonId, poolType }: { lessonId?: string; poo
               </li>
             ))}</ul>
             <p className="text-sm font-semibold">{q.answer ? `Đáp án: ${q.answer}` : "Chưa xác định được đáp án"}</p>
+            {q.solution && (
+              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+                <strong>Giải thích</strong>{"\n"}{q.solution}
+              </p>
+            )}
           </article>
         ))}
       </section>

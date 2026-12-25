@@ -16,6 +16,9 @@ class Question(BaseModel):
     question: str = Field(min_length=1)
     options: list[Option] = Field(min_length=2)
     answer: str | None
+    solution: str | None = Field(
+        description="Explanation transcribed from the source, or null if absent."
+    )
 
     @model_validator(mode="after")
     def check_labels(self) -> Self:
