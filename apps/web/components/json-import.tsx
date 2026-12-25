@@ -2,17 +2,37 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { getErrorMessage } from "@/lib/api";
 import { useBulkCreateQuestions } from "@/lib/queries";
+import { PoolTypeSelector } from "@/features/questions/components/pool-type-selector";
+import type { PoolType } from "@/features/questions/types";
 import { Card } from "@/components/ui/card";
 import { Trash2, Upload, FileJson, Save, Loader2, AlertCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+
+interface JsonImportOption {
+  text: string;
+  is_correct?: boolean;
+  fixed?: boolean;
+}
+
+interface JsonImportQuestion {
+  pool_type?: PoolType;
+  question?: string;
+  content?: string;
+  options?: JsonImportOption[];
+  solution?: string;
+  difficulty?: string;
+  tags?: string[];
+}
 
 interface JsonImportProps {
   onSuccess: () => void;
 }
 
 export function JsonImport({ onSuccess }: JsonImportProps) {
-  const [questions, setQuestions] = useState<any[]>([]);
+  const [poolType, setPoolType] = useState<PoolType>("PRACTICE");
+  const [questions, setQuestions] = useState<JsonImportQuestion[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const bulkCreateMutation = useBulkCreateQuestions();
 
@@ -23,9 +43,9 @@ export function JsonImport({ onSuccess }: JsonImportProps) {
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
-        const json = JSON.parse(event.target?.result as string);
+        const json: unknown = JSON.parse(event.target?.result as string);
         if (Array.isArray(json)) {
-          const initialized = json.map(q => ({
+          const initialized = (json as JsonImportQuestion[]).map((q) => ({
             ...q,
             difficulty: q.difficulty || "EASY"
           }));
@@ -50,25 +70,32 @@ export function JsonImport({ onSuccess }: JsonImportProps) {
     
     try {
       await bulkCreateMutation.mutateAsync({
-        questions: questions.map(q => ({
-          question: q.question || q.content,
-          options: q.options,
+        questions: questions.map((q) => ({
+          question: q.question || q.content || "",
+          pool_type: q.pool_type,
+          options: q.options || [],
           solution: q.solution,
           difficulty: q.difficulty || "EASY",
           tags: q.tags || []
         })),
-        pool_type: "PRACTICE"
+        pool_type: poolType
       });
       alert("Imported successfully!");
       onSuccess();
-    } catch (err: any) {
-      alert(err.message || "Failed to import");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to import"));
     }
   };
 
   if (isLoaded) {
     return (
       <div className="space-y-6">
+        <PoolTypeSelector
+          label="Danh mục mặc định cho câu không có pool_type"
+          value={poolType}
+          onChange={setPoolType}
+          disabled={bulkCreateMutation.isPending}
+        />
         <div className="flex items-center justify-between p-4 border rounded-2xl bg-slate-50 dark:bg-white/5 sticky top-0 z-10 backdrop-blur-md">
           <div>
             <h3 className="font-bold">JSON Preview</h3>
@@ -122,7 +149,7 @@ export function JsonImport({ onSuccess }: JsonImportProps) {
                     </select>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {q.options?.map((opt: any, oi: number) => (
+                    {q.options?.map((opt, oi) => (
                       <div 
                         key={oi} 
                         className={`p-3 rounded-xl border text-sm flex items-center gap-2 ${

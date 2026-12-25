@@ -22,12 +22,14 @@ khởi động để chọn model khác hỗ trợ tài liệu và JSON Schema.
 ### 2. Tải tài liệu trong trang Quiz
 
 Đăng nhập bằng tài khoản giáo viên hoặc quản trị viên. Mở **Bài học → Ngân hàng
-câu hỏi → Nhập câu hỏi → Tải tài liệu**. Chọn tệp và nhấn **Trích xuất**.
+câu hỏi → Nhập câu hỏi → Tải tài liệu**. Chọn **Luyện tập**, **Kiểm tra**
+hoặc **Trò chơi** trong mục **Nhập vào**, chọn tệp rồi nhấn **Trích xuất**.
 Quiz lưu câu hỏi vào hàng đợi dưới dạng bản nháp và gắn với bài học
 và danh mục đang chọn. Nhấn **Mở hàng đợi duyệt** để xem riêng đợt nhập đó.
 Sửa nội dung, lựa chọn và đáp án rồi nhấn **Lưu nháp** hoặc **Duyệt công khai**.
 Nếu tài liệu thiếu đáp án, cần chọn đáp án trước khi duyệt. Tab **Nhập JSON**
-dùng cho thao tác tạo câu hỏi hàng loạt.
+dùng cho thao tác tạo câu hỏi hàng loạt. Danh mục chọn ở tab này áp dụng
+cho những câu chưa có trường `pool_type` trong JSON.
 
 Nếu chạy Next.js trên máy, web gọi dịch vụ tại `http://127.0.0.1:8087` theo mặc
 định. Có thể đặt `DOCUMENT_PREVIEW_URL` trong môi trường của web để đổi địa chỉ.

@@ -9,6 +9,7 @@ import type { PoolType } from "../types";
 import { FileUp, Loader2 } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { PoolTypeSelector } from "./pool-type-selector";
 
 const resultSchema = z.object({
   questions: z.array(z.object({
@@ -19,8 +20,15 @@ const resultSchema = z.object({
   })),
 });
 
-export function DocumentPreview({ lessonId, poolType }: { lessonId?: string; poolType?: PoolType }) {
+export function DocumentPreview({
+  lessonId,
+  initialPoolType = "PRACTICE",
+}: {
+  lessonId?: string;
+  initialPoolType?: PoolType;
+}) {
   const queryClient = useQueryClient();
+  const [poolType, setPoolType] = useState<PoolType>(initialPoolType);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -85,6 +93,14 @@ export function DocumentPreview({ lessonId, poolType }: { lessonId?: string; poo
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="lg:col-span-2">
+        <PoolTypeSelector
+          label="Nhập vào"
+          value={poolType}
+          onChange={setPoolType}
+          disabled={busy || result !== null}
+        />
+      </div>
       <section className="space-y-4 rounded-3xl border border-gray-200 bg-white p-6 dark:border-white/10 dark:bg-navy-blue">
         <h2 className="text-xl font-bold">Tài liệu nguồn</h2>
         <label className="flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-primary/30 bg-primary/5 px-3 py-6 text-center focus-within:ring-2 focus-within:ring-primary"

@@ -12,16 +12,19 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { useBulkCreateQuestions } from "@/lib/queries";
 import { DocumentPreview } from "./document-preview";
+import { PoolTypeSelector } from "./pool-type-selector";
+import type { PoolType } from "../types";
 
 interface Props {
   lessonId: string;
-  poolType?: "PRACTICE" | "EXAM" | "GAME";
+  poolType?: PoolType;
   onClose: () => void;
   onSuccess: () => void;
 }
 
 export default function BulkQuestionModal({ lessonId, poolType, onClose, onSuccess }: Props) {
   const [source, setSource] = useState<"document" | "json">("document");
+  const [jsonPool, setJsonPool] = useState<PoolType>(poolType ?? "PRACTICE");
   const [jsonInput, setJsonInput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const bulkMut = useBulkCreateQuestions();
@@ -51,7 +54,7 @@ export default function BulkQuestionModal({ lessonId, poolType, onClose, onSucce
           tags: item.tags || []
         })),
         lesson_id: lessonId,
-        pool_type: "PRACTICE"
+        pool_type: jsonPool
       });
 
       onSuccess();
@@ -112,9 +115,15 @@ export default function BulkQuestionModal({ lessonId, poolType, onClose, onSucce
               </Button>
             </div>
             <div hidden={source !== "document"}>
-              <DocumentPreview lessonId={lessonId} poolType={poolType} />
+              <DocumentPreview lessonId={lessonId} initialPoolType={poolType} />
             </div>
             <div hidden={source !== "json"} className="space-y-6 text-left">
+              <PoolTypeSelector
+                label="Danh mục mặc định cho câu không có pool_type"
+                value={jsonPool}
+                onChange={setJsonPool}
+                disabled={bulkMut.isPending}
+              />
               <div className="space-y-4">
                 <label className="text-xs font-black text-gray-navy opacity-40 uppercase tracking-[0.2em] px-1 italic">
                   JSON Data
