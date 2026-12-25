@@ -15,11 +15,12 @@ import { DocumentPreview } from "./document-preview";
 
 interface Props {
   lessonId: string;
+  poolType?: "PRACTICE" | "EXAM" | "GAME";
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export default function BulkQuestionModal({ lessonId, onClose, onSuccess }: Props) {
+export default function BulkQuestionModal({ lessonId, poolType, onClose, onSuccess }: Props) {
   const [source, setSource] = useState<"document" | "json">("document");
   const [jsonInput, setJsonInput] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +112,7 @@ export default function BulkQuestionModal({ lessonId, onClose, onSuccess }: Prop
               </Button>
             </div>
             <div hidden={source !== "document"}>
-              <DocumentPreview />
+              <DocumentPreview lessonId={lessonId} poolType={poolType} />
             </div>
             <div hidden={source !== "json"} className="space-y-6 text-left">
               <div className="space-y-4">

@@ -13,6 +13,9 @@ from modules.pdf_import.application.use_cases import (
     StartImportUseCase,
     StartPdfImportUseCase,
 )
+from modules.pdf_import.application.use_cases.document_drafts import (
+    QueueDocumentDraftsUseCase,
+)
 from modules.pdf_import.domain.interfaces import (
     IImportSessionRepository,
     IPdfImportQueue,
@@ -40,6 +43,7 @@ class PdfImportProvider(Provider):
     start_import_uc = provide(StartImportUseCase)
     get_import_status_uc = provide(GetImportStatusUseCase)
     review_draft_questions_uc = provide(ReviewDraftQuestionsUseCase)
+    queue_document_drafts_uc = provide(QueueDocumentDraftsUseCase)
     approve_question_uc = provide(ApproveQuestionUseCase)
     reject_question_uc = provide(RejectQuestionUseCase)
     regenerate_solution_uc = provide(RegenerateSolutionUseCase)

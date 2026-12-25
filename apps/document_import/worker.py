@@ -38,6 +38,7 @@ class WorkerSettings:
     redis_settings = REDIS
     queue_name = QUEUE
     max_jobs = 2
+    poll_delay = 0.1
     job_timeout = 180
     keep_result = 300
     log_results = False
@@ -49,7 +50,7 @@ async def submit(filename: str) -> dict:
         job = await redis.enqueue_job("extract_document", filename)
         if job is None:
             raise RuntimeError("Could not enqueue the extraction job")
-        return await job.result(timeout=240)
+        return await job.result(timeout=240, poll_delay=0.1)
     finally:
         await redis.aclose()
 

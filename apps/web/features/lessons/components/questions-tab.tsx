@@ -430,6 +430,7 @@ export function QuestionsTab({ lessonId, isAdminView = false, lessonName }: Ques
         {showBulkModal && (
           <BulkQuestionModal
             lessonId={lessonId}
+            poolType={activePoolType}
             onClose={() => setShowBulkModal(false)}
             onSuccess={() => { }}
           />

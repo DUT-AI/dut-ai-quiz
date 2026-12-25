@@ -225,7 +225,12 @@ async def approve_question(
         updated_content=body.content,
         updated_solution=body.solution,
         updated_difficulty=body.difficulty,
+        updated_options=[opt.model_dump() for opt in body.options]
+        if body.options is not None
+        else None,
+        updated_pool_type=body.pool_type,
         updated_lesson_id=body.lesson_id,
+        clear_lesson="lesson_id" in body.model_fields_set and body.lesson_id is None,
     )
     if not result["ok"]:
         raise HTTPException(status_code=409, detail=result["error"])

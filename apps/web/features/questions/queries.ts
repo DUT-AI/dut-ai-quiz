@@ -308,7 +308,9 @@ export function useApproveQuestion() {
         content?: string;
         solution?: string;
         difficulty?: string;
-        lesson_id?: string;
+        lesson_id?: string | null;
+        pool_type?: string;
+        options?: { id: string; text: string; is_correct: boolean; fixed: boolean }[];
       };
     }) => {
       return apiPatch<{ ok: boolean; question_id: string; status: string }>(
@@ -366,6 +368,7 @@ export function useCheckRelatedQuestions(params: {
       });
     },
     enabled: !!params.enabled && params.content.trim().length >= 5,
+    retry: false,
     staleTime: 30_000,
   });
 }

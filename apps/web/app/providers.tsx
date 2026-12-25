@@ -12,6 +12,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         queryCache: new QueryCache({
           onError: (error: any, query) => {
             if (error?.status === 401) return;
+            if (query.queryKey[0] === "questions" && query.queryKey[1] === "related-live") return;
             // Ignore 404 No Active Session check error toast
             if (
               error?.status === 404 &&

@@ -1,6 +1,8 @@
+from dataclasses import asdict
 from uuid import UUID
 
 from sqlalchemy import update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from modules.pdf_import.domain.entities import ImportSessionEntity
@@ -18,6 +20,15 @@ class ImportSessionRepository(IImportSessionRepository):
         await self.session.flush()
         await self.session.refresh(model)
         return model.to_entity()
+
+    async def create_once(self, entity: ImportSessionEntity) -> bool:
+        stmt = (
+            insert(ImportSession)
+            .values(**asdict(entity))
+            .on_conflict_do_nothing(index_elements=[ImportSession.id])
+            .returning(ImportSession.id)
+        )
+        return await self.session.scalar(stmt) is not None
 
     async def get_by_id(self, session_id: UUID) -> ImportSessionEntity | None:
         model = await self.session.get(ImportSession, session_id)

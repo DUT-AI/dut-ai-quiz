@@ -51,25 +51,19 @@ def read_document(filename: str) -> tuple[bytes, str]:
     return data, mime
 
 
-@mcp.tool()
-async def extract_questions(filename: str) -> Extraction:
+async def extract_questions(
+    filename: str, client: genai.client.AsyncClient
+) -> Extraction:
     """Extract quiz questions from a file in the configured input directory."""
     data, mime = await asyncio.to_thread(read_document, filename)
-    async with genai.Client(
-        api_key=os.environ["GEMINI_API_KEY"],
-        http_options=types.HttpOptions(
-            timeout=120_000,
-            retry_options=types.HttpRetryOptions(attempts=3, http_status_codes=[503]),
+    response = await client.models.generate_content(
+        model=os.environ["GEMINI_MODEL"],
+        contents=[types.Part.from_bytes(data=data, mime_type=mime), PROMPT],
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_json_schema=Extraction.model_json_schema(),
         ),
-    ).aio as client:
-        response = await client.models.generate_content(
-            model=os.environ["GEMINI_MODEL"],
-            contents=[types.Part.from_bytes(data=data, mime_type=mime), PROMPT],
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_json_schema=Extraction.model_json_schema(),
-            ),
-        )
+    )
     if (
         not response.candidates
         or response.candidates[0].finish_reason != types.FinishReason.STOP
@@ -83,5 +77,23 @@ async def health(request: Request) -> PlainTextResponse:
     return PlainTextResponse("ok")
 
 
+async def serve() -> None:
+    # A stateless MCP request has its own lifespan. Keep the HTTP pool for the
+    # entire server process instead of reconnecting to Gemini on every upload.
+    async with genai.Client(
+        api_key=os.environ["GEMINI_API_KEY"],
+        http_options=types.HttpOptions(
+            timeout=120_000,
+            retry_options=types.HttpRetryOptions(attempts=3, http_status_codes=[503]),
+        ),
+    ).aio as client:
+
+        @mcp.tool(name="extract_questions")
+        async def extract_questions_tool(filename: str) -> Extraction:
+            return await extract_questions(filename, client)
+
+        await mcp.run_streamable_http_async()
+
+
 if __name__ == "__main__":
-    mcp.run(transport="streamable-http")
+    asyncio.run(serve())

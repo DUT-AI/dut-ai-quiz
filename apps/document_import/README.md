@@ -23,7 +23,11 @@ khởi động để chọn model khác hỗ trợ tài liệu và JSON Schema.
 
 Đăng nhập bằng tài khoản giáo viên hoặc quản trị viên. Mở **Bài học → Ngân hàng
 câu hỏi → Nhập câu hỏi → Tải tài liệu**. Chọn tệp và nhấn **Trích xuất bằng
-Gemini** để xem kết quả. Tab **Nhập JSON** dùng cho thao tác tạo câu hỏi hàng loạt.
+Gemini**. Quiz lưu câu hỏi vào hàng đợi dưới dạng bản nháp và gắn với bài học
+và danh mục đang chọn. Nhấn **Mở hàng đợi duyệt** để xem riêng đợt nhập đó.
+Sửa nội dung, lựa chọn và đáp án rồi nhấn **Lưu nháp** hoặc **Duyệt công khai**.
+Nếu tài liệu thiếu đáp án, cần chọn đáp án trước khi duyệt. Tab **Nhập JSON**
+dùng cho thao tác tạo câu hỏi hàng loạt.
 
 Nếu chạy Next.js trên máy, web gọi dịch vụ tại `http://127.0.0.1:8087` theo mặc
 định. Có thể đặt `DOCUMENT_PREVIEW_URL` trong môi trường của web để đổi địa chỉ.
@@ -31,7 +35,7 @@ Nếu chạy web bằng Docker, khởi động dịch vụ trích xuất ở bư
 thêm file cấu hình mạng vào lệnh Compose của trang Quiz.
 
 ```powershell
-docker compose -f docker-compose.yml -f compose.document-import-portal.yml up -d --build web
+docker compose -f docker-compose.yml -f compose.document-import-portal.yml up -d --build api web
 ```
 
 ### Trang xem trước độc lập

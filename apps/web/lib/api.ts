@@ -10,6 +10,10 @@ export interface ApiClientOptions extends RequestInit {
   baseURL?: string;
 }
 
+export function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
 function validateData<T>(data: unknown, schema: z.ZodType<T, any, any>, path: string, method = "GET"): T {
   const result = schema.safeParse(data);
   if (!result.success) {

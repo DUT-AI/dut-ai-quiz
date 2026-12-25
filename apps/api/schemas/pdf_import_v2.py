@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from modules.question_bank.domain.entities import Difficulty, PoolType
+
 
 class PDFUploadResponse(BaseModel):
     """Response for successful PDF upload (202 Accepted pattern)."""
@@ -65,7 +67,9 @@ class ApproveQuestionRequest(BaseModel):
 
     content: str | None = None
     solution: str | None = None
-    difficulty: str | None = None
+    difficulty: Difficulty | None = None
+    pool_type: PoolType | None = None
+    options: list[DraftQuestionOptionOut] | None = None
     lesson_id: UUID | None = None
 
 

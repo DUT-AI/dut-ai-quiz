@@ -123,7 +123,7 @@ export function ImportQuestionsPanel({ lessonId, onSuccess }: Props) {
           </div>
         )}
 
-        {activeTab === "document" && <DocumentPreview />}
+        {activeTab === "document" && <DocumentPreview lessonId={lessonId} />}
         {activeTab === "json" && (
           <JsonImport onSuccess={handleSuccess} />
         )}
