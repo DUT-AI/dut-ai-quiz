@@ -160,7 +160,7 @@ export function ReviewQuestionCard({
                     <Layers className="size-3" /> Dạng câu hỏi
                   </label>
                   <select
-                    value={editedQuestion.pool_type}
+                    value={editedQuestion.pool_type ?? "PRACTICE"}
                     onChange={(e) => handleUpdateField("pool_type", e.target.value as ReviewPoolType)}
                     className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-800 px-3 py-2 text-xs font-bold outline-none text-slate-700 dark:text-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer transition-colors duration-200"
                   >

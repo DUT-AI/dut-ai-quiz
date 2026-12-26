@@ -15,7 +15,12 @@ from core.storage.interface import IS3Client
 from modules.learning.domain.interfaces import ILessonRepository
 from modules.pdf_import.application.services import PDFAIParserService
 from modules.pdf_import.domain.interfaces import IImportSessionRepository
-from modules.question_bank.domain.entities import Difficulty, PoolType, QuestionOptionEntity, QuestionStatus
+from modules.question_bank.domain.entities import (
+    Difficulty,
+    PoolType,
+    QuestionOptionEntity,
+    QuestionStatus,
+)
 from modules.question_bank.infrastructure.models.question import Question
 
 MINIO_URL_PATTERN = re.compile(r"https?://[^\s\"']+/uploads/pdf-images/[^\s\"']+")
@@ -155,7 +160,7 @@ class ApproveQuestionUseCase:
             return {"ok": False, "error": "Hãy chọn đáp án đúng trước khi duyệt."}
         if (
             updated_lesson_id is not None
-            and updated_lesson_id != draft["lesson_id"]
+            and updated_lesson_id != model.lesson_id
             and not await self._lessons.get(updated_lesson_id)
         ):
             return {"ok": False, "error": "Bài học đã chọn không còn tồn tại."}

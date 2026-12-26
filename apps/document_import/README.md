@@ -33,11 +33,14 @@ cho những câu chưa có trường `pool_type` trong JSON.
 
 Nếu chạy Next.js trên máy, web gọi dịch vụ tại `http://127.0.0.1:8087` theo mặc
 định. Có thể đặt `DOCUMENT_PREVIEW_URL` trong môi trường của web để đổi địa chỉ.
+Trước lần nhập đầu tiên, chạy `uv run alembic upgrade head` với cấu hình cơ sở
+dữ liệu của API để bổ sung cột `import_sessions.updated_at`.
 Nếu chạy web bằng Docker, khởi động dịch vụ trích xuất ở bước 1 trước, rồi
 thêm file cấu hình mạng vào lệnh Compose của trang Quiz.
 
 ```powershell
 docker compose -f docker-compose.yml -f compose.document-import-portal.yml up -d --build api web
+docker compose -f docker-compose.yml -f compose.document-import-portal.yml exec api alembic upgrade head
 ```
 
 ### Trang xem trước độc lập
