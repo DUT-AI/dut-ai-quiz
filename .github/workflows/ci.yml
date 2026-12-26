@@ -27,9 +27,6 @@ jobs:
   backend:
     name: Backend Migrations & Unit Tests (API)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/api
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -57,30 +54,25 @@ jobs:
       DATABASE_URL: postgresql+asyncpg://ci_user:ci_password@localhost:5432/ci_test
       REDIS_URL: redis://localhost:6379/0
       JWT_SECRET_KEY: ci-test-secret-key-not-for-production
+      S3_BUCKET_NAME: ci-test
+      MANAGE_BASE_URL: http://localhost:8090
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
         with:
           python-version: '3.12'
-      - run: uv sync --package dut-ai-quiz-api --locked
+      - name: Install API and test dependencies
+        run: uv sync --locked --extra api --extra worker-evaluate-homework --extra worker-hackathon
       - name: Verify database migrations on ephemeral Postgres
         run: uv run --no-sync alembic upgrade head
-      # Ignore pre-existing failing test modules until fixed
       - name: Run unit tests
         run: >-
-          uv run --no-sync pytest -q test
-          --ignore=test/test_homework_use_cases.py
-          --ignore=test/test_lesson_metadata_and_exercises_uc.py
-          --ignore=test/test_practice_questions.py
-          --ignore=test/test_attempt_resume.py
-          --ignore=test/test_manage_focus_events.py
+          uv run --no-sync pytest -q tests/api tests/core tests/modules
+          tests/test_architecture_boundaries.py tests/test_question_text.py
 
   worker-evaluate-homework:
     name: Worker Integration & Unit Tests (Evaluate Homework)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/worker/worker-evaluate-homework
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -113,9 +105,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
         with:
           python-version: '3.12'
-      - run: uv sync --package dut-ai-quiz-api --package dut-ai-quiz-worker-evaluate-homework --locked
-      # Skip pre-existing failing test on dev until fixed
+      - name: Install homework worker and test dependencies
+        run: uv sync --locked --extra api --extra worker-evaluate-homework
       - name: Run worker tests
-        run: >-
-          uv run --no-sync pytest -q test
-          -k "not test_compact_only_repetitive_training_logs_retains_final_metrics"
+        run: uv run --no-sync pytest -q tests/workers/evaluate_homework

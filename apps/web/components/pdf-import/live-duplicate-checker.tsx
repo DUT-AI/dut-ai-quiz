@@ -13,7 +13,7 @@ interface Props {
 export function LiveDuplicateChecker({ content, poolType }: Props) {
   const debouncedContent = useDebounce(content, 600);
 
-  const { data: related = [], isLoading } = useCheckRelatedQuestions({
+  const { data: related = [], isLoading, isError } = useCheckRelatedQuestions({
     content: debouncedContent,
     pool_type: poolType,
     enabled: debouncedContent.trim().length >= 10,
@@ -29,6 +29,10 @@ export function LiveDuplicateChecker({ content, poolType }: Props) {
         <span>Đang quét trùng lặp...</span>
       </div>
     );
+  }
+
+  if (isError) {
+    return <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">Tạm thời chưa kiểm tra được câu hỏi trùng lặp.</p>;
   }
 
   if (duplicate) {

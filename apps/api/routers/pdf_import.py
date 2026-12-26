@@ -24,6 +24,7 @@ from apps.api.deps import EducatorUser
 from apps.api.schemas.pdf_import_v2 import (
     ApproveQuestionRequest,
     ApproveQuestionResponse,
+    BulkApprovalRequest,
     DraftQuestionOut,
     DraftQuestionsListResponse,
     ImportSessionStatusResponse,
@@ -33,6 +34,7 @@ from apps.api.schemas.pdf_import_v2 import (
     RegenerateSolutionResponse,
     RejectQuestionResponse,
 )
+from core.database import IUnitOfWork
 from modules.pdf_import.application.dtos import StartPdfImportResponseDTO
 from modules.pdf_import.application.use_cases import (
     AcquireLockUseCase,
@@ -208,6 +210,48 @@ async def list_draft_questions(
 # ---------------------------------------------------------------------------
 
 
+async def _approve(
+    question_id: UUID,
+    body: ApproveQuestionRequest,
+    admin_id: int,
+    uc: ApproveQuestionUseCase,
+) -> ApproveQuestionResponse:
+    result = await uc.execute(
+        question_id=question_id,
+        admin_id=admin_id,
+        updated_content=body.content,
+        updated_solution=body.solution,
+        updated_difficulty=body.difficulty,
+        updated_options=[opt.model_dump() for opt in body.options]
+        if body.options is not None
+        else None,
+        updated_pool_type=body.pool_type,
+        updated_lesson_id=body.lesson_id,
+        clear_lesson="lesson_id" in body.model_fields_set and body.lesson_id is None,
+    )
+    return ApproveQuestionResponse.model_validate(
+        {"question_id": str(question_id), **result}
+    )
+
+
+@router.post("/questions/approve-bulk", response_model=list[ApproveQuestionResponse])
+@inject
+async def approve_questions(
+    body: BulkApprovalRequest,
+    user: EducatorUser,
+    uc: FromDishka[ApproveQuestionUseCase],
+    uow: FromDishka[IUnitOfWork],
+) -> list[ApproveQuestionResponse]:
+    """Use a consistent update order for overlapping batches."""
+    if len({item.question_id for item in body.questions}) != len(body.questions):
+        raise HTTPException(status_code=400, detail="Mỗi câu hỏi chỉ được chọn một lần.")
+    results = {}
+    for item in sorted(body.questions, key=lambda q: q.question_id):
+        results[item.question_id] = await _approve(item.question_id, item, user.id, uc)
+    await uow.commit()
+    return [results[item.question_id] for item in body.questions]
+
+
 @router.patch(
     "/questions/{question_id}/approve", response_model=ApproveQuestionResponse
 )
@@ -219,17 +263,10 @@ async def approve_question(
     uc: FromDishka[ApproveQuestionUseCase],
 ):
     """Duyệt câu hỏi DRAFT thành PUBLIC. Admin có thể chỉnh sửa trước khi duyệt."""
-    result = await uc.execute(
-        question_id=question_id,
-        admin_id=user.id,
-        updated_content=body.content,
-        updated_solution=body.solution,
-        updated_difficulty=body.difficulty,
-        updated_lesson_id=body.lesson_id,
-    )
-    if not result["ok"]:
-        raise HTTPException(status_code=409, detail=result["error"])
-    return ApproveQuestionResponse(**result)
+    result = await _approve(question_id, body, user.id, uc)
+    if not result.ok:
+        raise HTTPException(status_code=409, detail=result.error)
+    return result
 
 
 # ---------------------------------------------------------------------------

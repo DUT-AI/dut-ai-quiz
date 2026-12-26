@@ -12,9 +12,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.config import app_settings, pdf_settings
 from core.exceptions import AppException
 from core.storage.interface import IS3Client
+from modules.learning.domain.interfaces import ILessonRepository
 from modules.pdf_import.application.services import PDFAIParserService
 from modules.pdf_import.domain.interfaces import IImportSessionRepository
-from modules.question_bank.domain.entities import Difficulty, QuestionStatus
+from modules.question_bank.domain.entities import (
+    Difficulty,
+    PoolType,
+    QuestionOptionEntity,
+    QuestionStatus,
+)
 from modules.question_bank.infrastructure.models.question import Question
 
 MINIO_URL_PATTERN = re.compile(r"https?://[^\s\"']+/uploads/pdf-images/[^\s\"']+")
@@ -91,9 +97,15 @@ class ReviewDraftQuestionsUseCase:
 
 
 class ApproveQuestionUseCase:
-    def __init__(self, session: AsyncSession, redis: Redis) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        redis: Redis,
+        lessons: ILessonRepository,
+    ) -> None:
         self._s = session
         self._redis = redis
+        self._lessons = lessons
 
     async def execute(
         self,
@@ -103,12 +115,15 @@ class ApproveQuestionUseCase:
         updated_solution: str | None = None,
         updated_difficulty: str | None = None,
         updated_lesson_id: UUID | None = None,
+        updated_options: list[dict] | None = None,
+        updated_pool_type: str | None = None,
+        clear_lesson: bool = False,
     ) -> dict:
         r = await self._s.execute(
             select(Question).where(
                 Question.id == question_id,
                 Question.status == QuestionStatus.DRAFT,
-            )
+            ).with_for_update()
         )
         model = r.scalar_one_or_none()
         if not model:
@@ -125,13 +140,46 @@ class ApproveQuestionUseCase:
                 "error": f"Câu hỏi đang được admin #{lock_holder} review. Vui lòng đợi.",
             }
 
+        content = updated_content if updated_content is not None else model.content
+        raw_options = (
+            updated_options if updated_options is not None else model.options
+        )
+        options = [QuestionOptionEntity.from_dict(opt) for opt in raw_options]
+        if (
+            not content.strip()
+            or len(options) < 2
+            or any(not opt.text.strip() for opt in options)
+        ):
+            return {
+                "ok": False,
+                "error": "Hãy điền nội dung câu hỏi và ít nhất hai lựa chọn.",
+            }
+        if len({opt.id for opt in options}) != len(options):
+            return {"ok": False, "error": "Các lựa chọn phải có mã riêng."}
+        if not any(opt.is_correct for opt in options):
+            return {"ok": False, "error": "Hãy chọn đáp án đúng trước khi duyệt."}
+        if (
+            updated_lesson_id is not None
+            and updated_lesson_id != model.lesson_id
+            and not await self._lessons.get(updated_lesson_id)
+        ):
+            return {"ok": False, "error": "Bài học đã chọn không còn tồn tại."}
+
+        if updated_content is not None or updated_options is not None:
+            model.embedding = None
+            model.embedding_model = None
+            model.embedding_source_hash = None
+        if updated_options is not None:
+            model.options = updated_options
+        if updated_pool_type is not None:
+            model.pool_type = PoolType(updated_pool_type)
         if updated_content is not None:
             model.content = updated_content
         if updated_solution is not None:
             model.solution = updated_solution
         if updated_difficulty is not None:
             model.difficulty = Difficulty(updated_difficulty)
-        if updated_lesson_id is not None:
+        if updated_lesson_id is not None or clear_lesson:
             model.lesson_id = updated_lesson_id
 
         model.status = QuestionStatus.PUBLIC

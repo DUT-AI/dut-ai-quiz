@@ -6,6 +6,7 @@
 *.yaml text eol=lf
 *.json text eol=lf
 *.sh text eol=lf
+apps/web/public/mediapipe/wasm/*.js text eol=lf
 .env.example text eol=lf
 
 *.bat text eol=crlf

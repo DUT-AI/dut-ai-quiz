@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useQuestions, useLessons } from "@/lib/queries";
+import { usePaginatedQuestions, useLessons } from "@/lib/queries";
+import { useReviewSelection } from "./use-review-selection";
 
-export function useQuestionsReview() {
+export function useQuestionsReview(importSessionId?: string) {
   const [page, setPage] = useState(1);
   const limit = 10;
   const offset = (page - 1) * limit;
@@ -14,39 +15,30 @@ export function useQuestionsReview() {
 
   const { data: lessons = [] } = useLessons();
 
+  const filters = {
+    status: "DRAFT",
+    import_session_id: importSessionId,
+    lesson_id: lessonId || undefined,
+    difficulty: difficulty || undefined,
+    pool_type: poolType || undefined,
+    related_questions: relatedQuestionsOnly || undefined,
+  };
   const {
-    data: questions = [],
+    data,
     isLoading,
     isPlaceholderData,
-    refetch: refetchPaginated,
-  } = useQuestions({
-    status: "DRAFT",
-    lesson_id: lessonId || undefined,
-    difficulty: difficulty || undefined,
-    pool_type: poolType || undefined,
-    related_questions: relatedQuestionsOnly || undefined,
-    limit: limit,
-    offset: offset,
-  });
+    refetch,
+    isError,
+  } = usePaginatedQuestions({ ...filters, page, page_size: limit });
 
-  // Query to count total draft questions matching current filter
-  const {
-    data: allDraftQuestions = [],
-    refetch: refetchAll,
-  } = useQuestions({
-    status: "DRAFT",
-    lesson_id: lessonId || undefined,
-    difficulty: difficulty || undefined,
-    pool_type: poolType || undefined,
-    related_questions: relatedQuestionsOnly || undefined,
-  });
-
-  const refetch = async () => {
-    await Promise.all([refetchPaginated(), refetchAll()]);
-  };
+  const questions = data?.items ?? [];
+  const selection = useReviewSelection(questions, filters, data?.total ?? 0);
+  if (page > 1 && data && page > data.total_pages) {
+    setPage(Math.max(1, data.total_pages));
+  }
 
   const handleNextPage = () => {
-    if (questions.length === limit) {
+    if (page < (data?.total_pages ?? 0)) {
       setPage((prev) => prev + 1);
     }
   };
@@ -55,29 +47,35 @@ export function useQuestionsReview() {
     setPage((prev) => Math.max(1, prev - 1));
   };
 
+  const resetPage = () => {
+    selection.clearSelection();
+    setPage(1);
+  };
+
   const handleResetFilters = () => {
     setLessonId("");
     setDifficulty("");
     setPoolType("");
     setRelatedQuestionsOnly(false);
-    setPage(1);
+    resetPage();
   };
 
   return {
     page,
-    limit,
     offset,
     lessonId,
-    setLessonId,
+    setLessonId: (value: string) => { resetPage(); setLessonId(value); },
     difficulty,
-    setDifficulty,
+    setDifficulty: (value: string) => { resetPage(); setDifficulty(value); },
     poolType,
-    setPoolType,
+    setPoolType: (value: string) => { resetPage(); setPoolType(value); },
     relatedQuestionsOnly,
-    setRelatedQuestionsOnly,
+    setRelatedQuestionsOnly: (value: boolean) => { resetPage(); setRelatedQuestionsOnly(value); },
+    selection,
     lessons,
     questions,
-    totalCount: allDraftQuestions.length,
+    totalCount: data?.total ?? 0,
+    isError,
     isLoading,
     isPlaceholderData,
     refetch,

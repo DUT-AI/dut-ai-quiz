@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trích xuất tài liệu · DUT AI Quiz</title>
+    <style>
+      :root {
+        font-family: "Segoe UI", Arial, sans-serif;
+        color: #173a36;
+        background: #f6f8f5;
+        font-size: 16px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      header {
+        background: #133d37;
+        color: #fff;
+      }
+      header > div,
+      main {
+        width: min(1110px, 92%);
+        margin: auto;
+      }
+      header > div {
+        height: 64px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 18px;
+        font-weight: 650;
+      }
+      .logo {
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        background: #c6e987;
+        border-radius: 6px;
+        color: #173a36;
+        font-family: Georgia, serif;
+        font-size: 23px;
+      }
+      main {
+        padding: 44px 0 64px;
+      }
+      h1 {
+        font-size: clamp(32px, 5vw, 48px);
+        letter-spacing: -0.045em;
+        line-height: 1.12;
+        margin: 0;
+      }
+      .intro {
+        margin: 14px 0 32px;
+        color: #49665e;
+        line-height: 1.55;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(280px, 0.83fr) minmax(360px, 1.3fr);
+        gap: 20px;
+        align-items: start;
+      }
+      .panel {
+        background: white;
+        border: 1px solid #d5dfd8;
+        border-radius: 13px;
+        padding: 25px;
+        min-width: 0;
+      }
+      h2 {
+        font-size: 20px;
+        margin: 0 0 20px;
+        letter-spacing: -0.025em;
+      }
+      .drop {
+        border: 1.5px dashed #91afa1;
+        background: #f4f8f2;
+        border-radius: 9px;
+        padding: 26px 14px;
+        text-align: center;
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        gap: 10px;
+        cursor: pointer;
+      }
+      .drop:focus-within,
+      .drop.drag {
+        outline: 3px solid #73a78c;
+      }
+      .pick {
+        color: #155d48;
+        font-weight: 650;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .icon {
+        font:
+          700 24px/1 Georgia,
+          serif;
+        margin-bottom: 3px;
+        color: #527965;
+      }
+      .meta,
+      .status {
+        color: #536a60;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .choice {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .hidden-input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+      }
+      .primary {
+        font: inherit;
+        font-weight: 650;
+        background: #175943;
+        color: white;
+        border: 0;
+        border-radius: 7px;
+        width: 100%;
+        margin-top: 16px;
+        padding: 13px;
+        cursor: pointer;
+      }
+      .primary:disabled {
+        background: #dce5df;
+        color: #56695e;
+        cursor: default;
+      }
+      .status {
+        margin: 14px 0 0;
+      }
+      .status:empty {
+        display: none;
+      }
+      .results-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+      }
+      .count {
+        color: #386d52;
+        font-size: 14px;
+      }
+      .empty {
+        border-top: 1px solid #e0e7e0;
+        min-height: 195px;
+        display: grid;
+        place-items: center;
+        color: #597068;
+        text-align: center;
+      }
+      .card {
+        padding: 20px 0;
+        border-top: 1px solid #dbe5dc;
+      }
+      .card:last-child {
+        padding-bottom: 0;
+      }
+      .card h3 {
+        font-size: 17px;
+        line-height: 1.5;
+        margin: 0 0 12px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .options {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 5px;
+      }
+      .option {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        padding: 7px 10px;
+        border-radius: 5px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .label {
+        font-weight: 650;
+        min-width: 20px;
+      }
+      .correct {
+        background: #edf6e6;
+        color: #285c36;
+      }
+      .answer {
+        margin: 12px 0 0;
+        color: #345c46;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .solution {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.5;
+      }
+      .error {
+        color: #9f302c;
+      }
+      button:focus-visible {
+        outline: 3px solid #75a589;
+        outline-offset: 3px;
+      }
+      @media (max-width: 740px) {
+        main {
+          padding-top: 30px;
+        }
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .panel {
+          padding: 21px;
+        }
+        .empty {
+          min-height: 100px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div><span class="logo" aria-hidden="true">Q</span>DUT AI Quiz</div>
+    </header>
+    <main>
+      <h1>Trích xuất tài liệu</h1>
+      <p class="intro">
+        Tải đề lên để xem câu hỏi và đáp án Gemini đọc được. Kết quả chỉ dùng để
+        xem trước.
+      </p>
+      <div class="layout">
+        <section class="panel">
+          <h2>Tài liệu nguồn</h2>
+          <form id="upload">
+            <label class="drop" id="drop" for="file">
+              <span class="icon" aria-hidden="true">↥</span>
+              <span class="choice" id="name">Kéo thả tài liệu vào đây</span>
+              <span class="pick">Chọn tệp từ máy</span>
+              <span class="meta">PDF, DOCX, PNG, JPEG · Tối đa 10 MiB</span>
+              <input
+                class="hidden-input"
+                id="file"
+                type="file"
+                accept=".pdf,.docx,.png,.jpg,.jpeg"
+              />
+            </label>
+            <button id="run" class="primary" disabled>
+              Trích xuất
+            </button>
+            <p class="status" id="status" role="status"></p>
+          </form>
+        </section>
+        <section class="panel" aria-labelledby="heading">
+          <div class="results-head">
+            <h2 id="heading">Kết quả trích xuất</h2>
+            <span class="count" id="count"></span>
+          </div>
+          <div id="results">
+            <div class="empty">
+              Chọn tài liệu và nhấn trích xuất để xem câu hỏi.
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script>
+      const byId = (id) => document.getElementById(id);
+      const picker = byId("file"),
+        drop = byId("drop"),
+        run = byId("run"),
+        results = byId("results");
+      let selected = null,
+        busy = false;
+      function element(tag, className, text) {
+        const node = document.createElement(tag);
+        node.className = className;
+        node.textContent = text;
+        return node;
+      }
+      function message(text, error = false) {
+        byId("status").className = error ? "status error" : "status";
+        byId("status").textContent = text;
+      }
+      function empty(text) {
+        byId("count").textContent = "";
+        results.replaceChildren(element("div", "empty", text));
+      }
+      function select(file) {
+        if (busy || !file) return;
+        const valid =
+          /\.(pdf|docx|png|jpe?g)$/i.test(file.name) &&
+          file.size > 0 &&
+          file.size <= 10 * 1024 * 1024;
+        selected = valid ? file : null;
+        byId("name").textContent = file.name;
+        run.disabled = !valid;
+        message(
+          valid
+            ? ""
+            : "Hãy chọn file đúng định dạng, có nội dung và tối đa 10 MiB.",
+          !valid,
+        );
+        empty("Kết quả sẽ xuất hiện sau khi trích xuất.");
+      }
+      picker.addEventListener("change", () => select(picker.files[0]));
+      drop.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        if (!busy) drop.classList.add("drag");
+      });
+      drop.addEventListener("dragleave", () => drop.classList.remove("drag"));
+      drop.addEventListener("drop", (event) => {
+        event.preventDefault();
+        drop.classList.remove("drag");
+        select(event.dataTransfer.files[0]);
+      });
+      function show(questions) {
+        results.replaceChildren();
+        if (!questions.length) {
+          empty("Gemini không tìm thấy câu trắc nghiệm trong tài liệu.");
+          return;
+        }
+        byId("count").textContent = questions.length + " câu hỏi";
+        questions.forEach((q, i) => {
+          const card = element("article", "card", "");
+          card.append(element("h3", "", i + 1 + ". " + q.question));
+          const options = element("ul", "options", "");
+          for (const opt of q.options) {
+            const row = element(
+              "li",
+              opt.label === q.answer ? "option correct" : "option",
+              "",
+            );
+            row.append(
+              element("span", "label", opt.label),
+              element("span", "", opt.text),
+            );
+            options.append(row);
+          }
+          card.append(
+            options,
+            element(
+              "p",
+              "answer",
+              q.answer === null
+                ? "Chưa xác định được đáp án"
+                : "Đáp án: " + q.answer,
+            ),
+          );
+          if (q.solution) {
+            card.append(element("p", "solution", "Giải thích\n" + q.solution));
+          }
+          results.append(card);
+        });
+      }
+      byId("upload").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!selected || busy) return;
+        busy = true;
+        picker.disabled = run.disabled = true;
+        message("Đang gửi tài liệu và chờ Gemini…");
+        empty("Đang trích xuất câu hỏi…");
+        try {
+          const suffix = selected.name
+            .slice(selected.name.lastIndexOf("."))
+            .toLowerCase();
+          const response = await fetch(
+            "/extract?type=" + encodeURIComponent(suffix),
+            {
+              method: "POST",
+              headers: { "X-Quiz-Upload": "1" },
+              body: selected,
+            },
+          );
+          const data = await response.json();
+          if (!response.ok)
+            throw new Error(data.error || "Trích xuất thất bại.");
+          show(data.questions);
+          message("Đã trích xuất xong.");
+        } catch (error) {
+          empty("Chưa có kết quả.");
+          message(error.message || "Mất kết nối với worker.", true);
+        } finally {
+          busy = false;
+          picker.disabled = run.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

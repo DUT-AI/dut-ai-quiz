@@ -1,0 +1,60 @@
+name: dut-ai-quiz-document-import
+
+services:
+  quiz-mcp:
+    build:
+      context: .
+      dockerfile: apps/document_import/Dockerfile
+    image: dut-ai-quiz-document-import:local
+    restart: unless-stopped
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?Set GEMINI_API_KEY in the shell}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+    volumes:
+      - ./tmp/document-import:/documents:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
+  document-worker:
+    image: dut-ai-quiz-document-import:local
+    pull_policy: never
+    restart: unless-stopped
+    command: ["arq", "apps.document_import.worker.WorkerSettings"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      QUIZ_MCP_URL: http://quiz-mcp:8010/mcp
+    depends_on:
+      quiz-mcp:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  preview-web:
+    image: dut-ai-quiz-document-import:local
+    pull_policy: never
+    restart: unless-stopped
+    command: ["uvicorn", "apps.document_import.web:app", "--host", "0.0.0.0", "--port", "8087"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./tmp/document-import:/documents
+    ports:
+      - "127.0.0.1:8087:8087"
+    networks:
+      default: {}
+      portal:
+        aliases: [document-preview]
+    depends_on:
+      - document-worker
+
+networks:
+  portal:
+    name: dut-ai-quiz-document-preview

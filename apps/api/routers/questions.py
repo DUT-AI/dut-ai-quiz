@@ -21,6 +21,10 @@ from core.ai.interface import EmbeddingServiceError
 from core.config import ai_settings
 from core.security.auth_types import SystemPermission
 from modules.learning.application.use_cases import GetRelatedLessonsUseCase
+from modules.pdf_import.application.dtos import DocumentDraftsDTO
+from modules.pdf_import.application.use_cases.document_drafts import (
+    QueueDocumentDraftsUseCase,
+)
 from modules.question_bank.application.dtos import (
     QuestionBulkCreateDTO,
     QuestionCreateDTO,
@@ -138,6 +142,17 @@ async def create_question_route(
 ):
     body.created_by = user.id
     return await use_case.execute(body)
+
+
+@router.post("/document-drafts")
+@inject
+async def queue_document_drafts(
+    user: EducatorUser,
+    body: DocumentDraftsDTO,
+    use_case: FromDishka[QueueDocumentDraftsUseCase],
+) -> dict:
+    count = await use_case.execute(body, user.id)
+    return {"import_session_id": body.import_session_id, "count": count}
 
 
 @router.post("/related", response_model=list[RelatedQuestionOut])

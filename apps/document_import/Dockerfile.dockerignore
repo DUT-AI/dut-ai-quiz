@@ -1,0 +1,5 @@
+**
+!apps/document_import/*.py
+!apps/document_import/requirements.txt
+!apps/document_import/index.html
+!core/question_text.py
