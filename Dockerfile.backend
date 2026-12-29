@@ -34,9 +34,12 @@ COPY apps/__init__.py ./apps/__init__.py
 COPY apps/api ./apps/api
 COPY migrations ./migrations
 COPY alembic.ini ./alembic.ini
+COPY scripts/api-entrypoint.sh ./scripts/api-entrypoint.sh
+RUN chmod +x ./scripts/api-entrypoint.sh
 
 EXPOSE 8076
 
+ENTRYPOINT ["./scripts/api-entrypoint.sh"]
 CMD ["uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "8076", "--workers", "4"]
 
 

@@ -4,12 +4,13 @@
 .PHONY: help db-up db-down db-logs api-sync api-dev api-lint \
 	migrate migrate-down alembic-revision alembic-history alembic-current \
 	dev-web web-dev worker-hackathon worker-lesson-index worker-evaluate-homework \
-	lint lint-fix type-check check check-guards hooks-install test docker-up
+	lint lint-fix type-check check check-guards hooks-install test \
+	docker-up docker-down docker-logs docker-ps docker-config
 
 API_DIR := apps/api
 WEB_DIR := apps/web
 WORKER_DIR := apps/worker
-COMPOSE := docker compose
+COMPOSE := docker compose --env-file .env.docker
 
 help:
 	@echo "Targets:"
@@ -33,7 +34,11 @@ help:
 	@echo "  type-check       - kiểm tra TypeScript types cho apps/web"
 	@echo "  check            - chạy kiểm tra toàn diện chất lượng tất cả module"
 	@echo "  hooks-install    - cài đặt và kích hoạt Git Pre-commit Hook"
-	@echo "  docker-up        - build tuần tự từng service rồi docker compose up -d"
+	@echo "  docker-up        - build tuần tự từng service rồi docker compose up -d (.env.docker)"
+	@echo "  docker-down      - dừng stack Docker Compose (.env.docker)"
+	@echo "  docker-logs      - xem log các service Docker Compose"
+	@echo "  docker-ps        - xem trạng thái các container Docker Compose"
+	@echo "  docker-config    - kiểm tra cấu hình Docker Compose sau nội suy (.env.docker)"
 
 test:
 	uv run --all-extras pytest tests/
@@ -110,4 +115,16 @@ docker-up:
 		$(COMPOSE) build "$$s"; \
 	done; \
 	$(COMPOSE) up -d --no-build
+
+docker-down:
+	$(COMPOSE) down
+
+docker-logs:
+	$(COMPOSE) logs -f
+
+docker-ps:
+	$(COMPOSE) ps
+
+docker-config:
+	$(COMPOSE) config --quiet && echo "Docker Compose config OK (.env.docker)"
 
