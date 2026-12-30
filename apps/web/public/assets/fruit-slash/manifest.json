@@ -1,0 +1,42 @@
+[
+  {
+    "file": "orange.png",
+    "bytes": 1172831,
+    "sha256": "4dfe407dd4e296d69ab48b216c7680a25ecfec2bbd29d8e394411ca74f559183"
+  },
+  {
+    "file": "tangerine.png",
+    "bytes": 1063853,
+    "sha256": "3bd40bb4bf5a6bb55d36167656bafe7ecae6bcad138ac7407fc3038c3cd51a03"
+  },
+  {
+    "file": "pomelo.png",
+    "bytes": 1566134,
+    "sha256": "86217f3df5e20bcab2cc76c19cbb1330d21a0ae567dad2fdf3fff27567cbfa38"
+  },
+  {
+    "file": "lime.png",
+    "bytes": 1264221,
+    "sha256": "80594be5e79eff5247df75694530e9aa434f81c459ded82b2ff45984b114f567"
+  },
+  {
+    "file": "banana.png",
+    "bytes": 1060943,
+    "sha256": "f304a03656dd6bd1b9545b67247874e9958a9ec982a549b3692bed4ad830be41"
+  },
+  {
+    "file": "lemon.png",
+    "bytes": 1098977,
+    "sha256": "8c87c721cee12d7f404b806ef02373c5a7235145cc46f77f869123ef4b64953c"
+  },
+  {
+    "file": "grapes.png",
+    "bytes": 1055673,
+    "sha256": "d9a5177b869cce74f3ed31b042caeeb93252dbfe8898b67bc82df581f278aaf8"
+  },
+  {
+    "file": "mangosteen.png",
+    "bytes": 1405324,
+    "sha256": "3a84606f915761c93927e601f4ce0f8165783c43680279e33b9c7f5fc15502d5"
+  }
+]

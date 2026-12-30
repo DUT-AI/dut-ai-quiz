@@ -32,6 +32,11 @@ submit. With the camera off, select an option and click **Xác nhận đáp án*
 
 ## Game API and persistence
 
+Session application, gateway, queries and the React adapter are shared with
+Fruit Slash under `features/game/`. Existing motion import paths re-export those
+implementations; motion's default clock/submit behavior is unchanged. Fruit
+mode alone defers its clock until the graphics are ready.
+
 - Opening the page only reads `GET /api/v1/game/sessions/active?lesson_slug=…`.
 - Play checks for an active session again and resumes it; only a 404 permits
   `POST /api/v1/game/sessions`. Existing arena and motion gameplay share the same

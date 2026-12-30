@@ -32,3 +32,17 @@ replace these paths with CDN URLs.
 | `pose_landmarker_lite.task` | 5,777,746 | `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a` |
 
 Checksums are verified by `mediapipe-assets.test.ts`.
+
+## Hand Landmarker model
+
+- Model: Hand Landmarker, float16, version 1
+- Source: https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+- Documentation: https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker
+- License: Apache License 2.0
+- Used by `features/fruit-slash`; existing Pose Landmarker assets are unchanged.
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `hand_landmarker.task` | 7,819,105 | `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1` |
+
+The hand model checksum is checked by `tests/unit/fruit-slash-hand-assets.spec.ts`.
