@@ -6,6 +6,8 @@
     "test:unit": "playwright test --config playwright.unit.config.ts",
     "test:react": "vitest run",
     "test:motion": "playwright test --config playwright.motion.config.ts",
+    "test:face": "playwright test --config playwright.face.config.ts",
+    "test:face:browser": "playwright test --config playwright.face.browser.config.ts",
     "test:motion:browser": "playwright test --config playwright.motion.browser.config.ts",
     "dev": "next dev -p 3000",
     "build": "next build",

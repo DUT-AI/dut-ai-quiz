@@ -1,5 +1,14 @@
 # Local MediaPipe assets
 
+## Face Landmarker
+
+- Model float16, version 1, used by Face Quiz Playground.
+- Source https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+- Documentation https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker
+- License Apache License 2.0.
+- File `models/face_landmarker.task`, 3,758,596 bytes.
+- SHA-256 `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff`.
+
 These files are served by the application from the same origin. Runtime code must not
 replace these paths with CDN URLs.
 
