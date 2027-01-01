@@ -18,7 +18,9 @@ class QuestionSimilarityMatch:
 
 
 class IQuestionRepository(Protocol):
-    async def get(self, question_id: UUID) -> QuestionEntity | None: ...
+    async def get(
+        self, question_id: UUID, *, for_update: bool = False
+    ) -> QuestionEntity | None: ...
 
     async def get_by_ids(self, question_ids: list[UUID]) -> list[QuestionEntity]: ...
 

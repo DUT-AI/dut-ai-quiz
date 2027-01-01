@@ -5,32 +5,43 @@ from google import genai
 from redis.asyncio import Redis
 
 from core.config import ai_settings
+from core.database import IUnitOfWork
 from core.exceptions import ResourceConflictException, ServiceUnavailableException
+from modules.question_bank.application.services import QuestionEmbeddingService
 from modules.question_bank.domain.entities import QuestionEntity, QuestionStatus
 from modules.question_bank.domain.interfaces import IQuestionRepository
 
 
 class PublishQuestionUseCase:
-    def __init__(self, redis: Redis, question_repo: IQuestionRepository) -> None:
+    def __init__(
+        self,
+        redis: Redis,
+        question_repo: IQuestionRepository,
+        embeddings: QuestionEmbeddingService,
+        uow: IUnitOfWork,
+    ) -> None:
         self.redis = redis
         self.question_repo = question_repo
+        self.embeddings = embeddings
+        self.uow = uow
 
     async def execute(self, question_id: UUID, admin_id: int) -> QuestionEntity | None:
-        q = await self.question_repo.get(question_id)
+        q = await self.question_repo.get(question_id, for_update=True)
         if not q or q.status != QuestionStatus.DRAFT:
             return None
 
         lock_key = f"lock:question:{question_id}"
         current_lock = await self.redis.get(lock_key)
         if current_lock and current_lock != str(admin_id):
-            raise ResourceConflictException(
-                "Question is currently locked by another admin"
-            )
+            raise ResourceConflictException("Question is currently locked by another admin")
 
+        if not await self.embeddings.prepare_for_publication(q):
+            raise ServiceUnavailableException("Chưa tạo được embedding. Vui lòng thử lại.")
         q.status = QuestionStatus.PUBLIC
-        await self.question_repo.update(q)
+        published = await self.question_repo.update(q)
+        await self.uow.commit()
         await self.redis.delete(lock_key)
-        return q
+        return published
 
 
 class HeartbeatQuestionUseCase:
@@ -59,7 +70,7 @@ class AiRegenerateSolutionUseCase:
     async def execute(
         self, question_id: UUID, custom_prompt: str | None = None
     ) -> QuestionEntity | None:
-        q = await self.question_repo.get(question_id)
+        q = await self.question_repo.get(question_id, for_update=True)
         if not q or q.status != QuestionStatus.DRAFT:
             return None
 
@@ -79,5 +90,4 @@ class AiRegenerateSolutionUseCase:
         q.solution = response.text
         q.is_solution_ai_generated = True
 
-        await self.question_repo.update(q)
-        return q
+        return await self.question_repo.update(q)

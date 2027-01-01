@@ -59,11 +59,19 @@ class QuestionRepository(IQuestionRepository):
             tag_res = await self._s.execute(tag_stmt)
             return tag_res.scalar_one_or_none()
 
-    async def get(self, question_id: UUID) -> QuestionEntity | None:
-        r = await self._s.execute(select(Question).where(Question.id == question_id))
+    async def get(
+        self, question_id: UUID, *, for_update: bool = False
+    ) -> QuestionEntity | None:
+        stmt = select(Question).where(Question.id == question_id)
+        if for_update:
+            stmt = stmt.with_for_update().execution_options(populate_existing=True)
+        r = await self._s.execute(stmt)
         model = r.scalar_one_or_none()
         if not model:
             return None
+        if for_update:
+            # Preserve tag UUIDs when writing the entity back.
+            return model.to_entity()
         tag_map = await self._resolve_tag_names([model.tags])
         entity = model.to_entity()
         entity.tags = [tag_map[tid] for tid in model.tags if tid in tag_map]

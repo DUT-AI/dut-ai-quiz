@@ -20,8 +20,10 @@ from modules.pdf_import.domain.interfaces import (
 )
 from modules.pdf_import.infrastructure.adapters import ArqPdfImportQueue
 from modules.pdf_import.infrastructure.repositories import (
-    DraftQuestionReviewRepository,
     ImportSessionRepository,
+)
+from modules.question_bank.infrastructure.repositories.draft_question_review import (
+    DraftQuestionReviewRepository,
 )
 
 
