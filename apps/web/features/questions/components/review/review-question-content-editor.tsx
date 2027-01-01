@@ -32,14 +32,19 @@ export function ReviewQuestionContentEditor({
           Nội dung câu hỏi
         </label>
         {isEditingContent ? (
-          <textarea
-            value={question.content}
-            onChange={(e) => onContentChange(e.target.value)}
-            onBlur={() => setIsEditingContent(false)}
-            autoFocus
-            rows={5}
-            className="w-full rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-zinc-800/30 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-slate-800 dark:text-white transition-colors duration-200 resize-y"
-          />
+          <>
+            <textarea
+              aria-label="Nội dung câu hỏi"
+              value={question.content}
+              onChange={(e) => onContentChange(e.target.value)}
+              autoFocus
+              rows={5}
+              className="w-full rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-zinc-800/30 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-slate-800 dark:text-white transition-colors duration-200 resize-y"
+            />
+            <button type="button" className="text-xs font-bold text-primary hover:underline" onClick={() => setIsEditingContent(false)}>
+              Xem trước nội dung
+            </button>
+          </>
         ) : (
           <div
             onClick={() => setIsEditingContent(true)}
@@ -51,9 +56,6 @@ export function ReviewQuestionContentEditor({
                 className="text-sm prose prose-slate dark:prose-invert max-w-none"
               />
 
-              {!isExpanded && (
-                <div className="absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-slate-50/90 dark:from-zinc-950/40 to-transparent pointer-events-none" />
-              )}
             </div>
 
             <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-200/40 dark:border-white/5 select-none">
@@ -67,9 +69,9 @@ export function ReviewQuestionContentEditor({
               >
                 {isExpanded ? "Thu gọn" : "Xem thêm"}
               </button>
-              <span className="text-[10px] text-slate-400 opacity-0 group-hover/question:opacity-100 transition-opacity">
-                Click để chỉnh sửa
-              </span>
+              <button type="button" className="text-xs font-bold text-primary hover:underline" onClick={() => setIsEditingContent(true)}>
+                Sửa nội dung
+              </button>
             </div>
           </div>
         )}
@@ -84,6 +86,9 @@ export function ReviewQuestionContentEditor({
         <label className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
           Các phương án trả lời
         </label>
+        {!question.options.some((option) => option.is_correct) && (
+          <p className="text-sm text-amber-700 dark:text-amber-300">Chưa có đáp án đúng. Hãy chọn một phương án trước khi duyệt.</p>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {question.options?.map((opt: QuestionOptionOut, oIdx: number) => {
             const label = String.fromCharCode(65 + oIdx);
@@ -98,6 +103,8 @@ export function ReviewQuestionContentEditor({
               >
                 <button
                   type="button"
+                  aria-label={`Chọn đáp án ${label}`}
+                  aria-pressed={!!opt.is_correct}
                   onClick={() => onToggleCorrectness(oIdx)}
                   className={`size-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                     opt.is_correct
@@ -120,9 +127,10 @@ export function ReviewQuestionContentEditor({
 
                 <input
                   type="text"
+                  aria-label={`Nội dung đáp án ${label}`}
                   value={opt.text}
                   onChange={(e) => onOptionTextChange(oIdx, e.target.value)}
-                  className="flex-1 bg-transparent text-sm border-0 outline-none text-slate-800 dark:text-white font-medium"
+                  className="min-w-0 flex-1 bg-transparent text-sm border-0 outline-none text-slate-800 dark:text-white font-medium"
                 />
               </div>
             );

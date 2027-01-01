@@ -83,8 +83,8 @@ export function ReviewFilterBar({
           >
             <option value="">— Tất cả dạng —</option>
             <option value="PRACTICE">Luyện tập</option>
-            <option value="EXAM">Thi cử/Kiểm tra</option>
-            <option value="GAME">Giải đấu</option>
+            <option value="EXAM">Kiểm tra</option>
+            <option value="GAME">Trò chơi</option>
           </select>
         </div>
 

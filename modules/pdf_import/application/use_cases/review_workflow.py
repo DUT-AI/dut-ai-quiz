@@ -6,14 +6,22 @@ from uuid import UUID
 
 from loguru import logger
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 
 from core.config import app_settings, s3_settings
 from core.exceptions import AppException
 from core.storage.interface import IS3Client
+from modules.learning.domain.interfaces import ILessonRepository
 from modules.pdf_import.application.services import PDFAIParserService
 from modules.pdf_import.domain.interfaces import (
     IDraftQuestionReviewRepository,
     IImportSessionRepository,
+)
+from modules.question_bank.application.services import QuestionEmbeddingService
+from modules.question_bank.domain.entities import (
+    Difficulty,
+    PoolType,
+    QuestionOptionEntity,
 )
 
 MINIO_URL_PATTERN = re.compile(
@@ -51,9 +59,7 @@ class ReviewDraftQuestionsUseCase:
         limit: int = 50,
     ) -> list[dict]:
         return await self._draft_repo.list_drafts_by_session(
-            import_session_id,
-            offset=offset,
-            limit=limit,
+            import_session_id, offset=offset, limit=limit
         )
 
 
@@ -62,9 +68,13 @@ class ApproveQuestionUseCase:
         self,
         draft_repo: IDraftQuestionReviewRepository,
         redis: Redis,
+        lessons: ILessonRepository,
+        embeddings: QuestionEmbeddingService,
     ) -> None:
         self._draft_repo = draft_repo
         self._redis = redis
+        self._lessons = lessons
+        self._embeddings = embeddings
 
     async def execute(
         self,
@@ -74,9 +84,12 @@ class ApproveQuestionUseCase:
         updated_solution: str | None = None,
         updated_difficulty: str | None = None,
         updated_lesson_id: UUID | None = None,
+        updated_options: list[dict] | None = None,
+        updated_pool_type: str | None = None,
+        clear_lesson: bool = False,
     ) -> dict:
-        draft = await self._draft_repo.get_draft(question_id)
-        if not draft:
+        model = await self._draft_repo.get_draft(question_id, for_update=True)
+        if not model:
             return {
                 "ok": False,
                 "error": "Câu hỏi không tồn tại hoặc không ở trạng thái DRAFT",
@@ -90,15 +103,58 @@ class ApproveQuestionUseCase:
                 "error": f"Câu hỏi đang được admin #{lock_holder} review. Vui lòng đợi.",
             }
 
-        await self._draft_repo.approve_draft(
-            question_id,
-            updated_content=updated_content,
-            updated_solution=updated_solution,
-            updated_difficulty=updated_difficulty,
-            updated_lesson_id=updated_lesson_id,
+        content = updated_content if updated_content is not None else model.content
+        options = (
+            model.options
+            if updated_options is None
+            else [QuestionOptionEntity.from_dict(opt) for opt in updated_options]
         )
-        await self._redis.delete(lock_key)
+        if (
+            not content.strip()
+            or len(options) < 2
+            or any(not opt.text.strip() for opt in options)
+        ):
+            return {
+                "ok": False,
+                "error": "Hãy điền nội dung câu hỏi và ít nhất hai lựa chọn.",
+            }
+        if len({opt.id for opt in options}) != len(options):
+            return {"ok": False, "error": "Các lựa chọn phải có mã riêng."}
+        if not any(opt.is_correct for opt in options):
+            return {"ok": False, "error": "Hãy chọn đáp án đúng trước khi duyệt."}
+        if (
+            updated_lesson_id is not None
+            and updated_lesson_id != model.lesson_id
+            and not await self._lessons.get(updated_lesson_id)
+        ):
+            return {"ok": False, "error": "Bài học đã chọn không còn tồn tại."}
+
+        model.content = content
+        model.options = options
+        if updated_pool_type is not None:
+            model.pool_type = PoolType(updated_pool_type)
+        if updated_solution is not None:
+            model.solution = updated_solution
+        if updated_difficulty is not None:
+            model.difficulty = Difficulty(updated_difficulty)
+        if updated_lesson_id is not None or clear_lesson:
+            model.lesson_id = updated_lesson_id
+
+        if not await self._embeddings.prepare_for_publication(model):
+            return {"ok": False, "error": "Chưa tạo được embedding. Vui lòng thử lại."}
+        await self._draft_repo.approve_draft(model)
         return {"ok": True, "question_id": str(question_id), "status": "PUBLIC"}
+
+    async def release_locks(self, approved_ids: list[UUID]) -> None:
+        if approved_ids:
+            try:
+                await self._redis.delete(
+                    *(f"lock:question:{qid}" for qid in approved_ids)
+                )
+            except RedisError:
+                logger.warning(
+                    "Could not release committed review locks. They will expire by TTL."
+                )
 
 
 class RejectQuestionUseCase:
@@ -113,16 +169,18 @@ class RejectQuestionUseCase:
         self._s3 = s3_client
 
     async def execute(self, question_id: UUID, admin_id: int) -> dict:
-        draft = await self._draft_repo.get_draft(question_id)
-        if not draft:
+        model = await self._draft_repo.get_draft(question_id, for_update=True)
+        if not model:
             return {"ok": False, "error": "Câu hỏi không tồn tại hoặc không ở DRAFT"}
 
-        image_urls = MINIO_URL_PATTERN.findall(draft.get("content") or "")
+        image_urls = MINIO_URL_PATTERN.findall(model.content or "")
         for url in image_urls:
             try:
                 key = self._extract_s3_key(url)
                 if key:
-                    self._s3.delete_object(bucket=s3_settings.s3_bucket_name, key=key)
+                    self._s3.delete_object(
+                        bucket=s3_settings.s3_bucket_name, key=key
+                    )
                     logger.info(f"Deleted MinIO object: {key}")
             except Exception as exc:
                 logger.warning(f"Failed to delete MinIO image {url}: {exc}")
@@ -146,9 +204,7 @@ class RejectQuestionUseCase:
 
 class RegenerateSolutionUseCase:
     def __init__(
-        self,
-        draft_repo: IDraftQuestionReviewRepository,
-        ai_parser: PDFAIParserService,
+        self, draft_repo: IDraftQuestionReviewRepository, ai_parser: PDFAIParserService
     ) -> None:
         self._draft_repo = draft_repo
         self._ai = ai_parser
@@ -158,22 +214,18 @@ class RegenerateSolutionUseCase:
         question_id: UUID,
         admin_hint: str = "",
     ) -> dict:
-        question = await self._draft_repo.get_question(question_id)
-        if not question:
+        model = await self._draft_repo.get_question(question_id)
+        if not model:
             return {"ok": False, "error": "Câu hỏi không tồn tại"}
 
-        options_dicts = [dict(opt) for opt in (question.get("options") or [])]
+        options_dicts = [opt.to_dict() for opt in model.options]
         try:
             new_solution = await self._ai.regenerate_solution(
-                content=question["content"],
+                content=model.content,
                 options=options_dicts,
                 admin_hint=admin_hint,
             )
-            await self._draft_repo.update_solution(
-                question_id,
-                new_solution,
-                is_ai_generated=True,
-            )
+            await self._draft_repo.update_solution(question_id, new_solution)
             return {
                 "ok": True,
                 "question_id": str(question_id),
@@ -185,9 +237,7 @@ class RegenerateSolutionUseCase:
 
 class AcquireLockUseCase:
     def __init__(
-        self,
-        draft_repo: IDraftQuestionReviewRepository,
-        redis: Redis,
+        self, draft_repo: IDraftQuestionReviewRepository, redis: Redis
     ) -> None:
         self._draft_repo = draft_repo
         self._redis = redis
@@ -205,6 +255,7 @@ class AcquireLockUseCase:
             }
 
         await self._redis.setex(lock_key, ttl, str(admin_id))
+
         await self._draft_repo.set_review_lock(question_id, admin_id, datetime.now(UTC))
 
         return {

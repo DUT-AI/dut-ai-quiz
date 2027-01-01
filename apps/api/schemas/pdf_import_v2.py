@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from modules.question_bank.domain.entities import Difficulty, PoolType
+
 
 class PDFUploadResponse(BaseModel):
     """Response for successful PDF upload (202 Accepted pattern)."""
@@ -30,8 +32,8 @@ class ImportSessionStatusResponse(BaseModel):
 
 
 class DraftQuestionOptionOut(BaseModel):
-    id: str
-    text: str
+    id: str = Field(max_length=64)
+    text: str = Field(max_length=2000)
     is_correct: bool | None
     fixed: bool = False
 
@@ -63,10 +65,20 @@ class DraftQuestionsListResponse(BaseModel):
 class ApproveQuestionRequest(BaseModel):
     """Optional inline edits when approving."""
 
-    content: str | None = None
-    solution: str | None = None
-    difficulty: str | None = None
+    content: str | None = Field(default=None, max_length=10000)
+    solution: str | None = Field(default=None, max_length=10000)
+    difficulty: Difficulty | None = None
+    pool_type: PoolType | None = None
+    options: list[DraftQuestionOptionOut] | None = Field(default=None, max_length=10)
     lesson_id: UUID | None = None
+
+
+class BulkApprovalItem(ApproveQuestionRequest):
+    question_id: UUID
+
+
+class BulkApprovalRequest(BaseModel):
+    questions: list[BulkApprovalItem] = Field(min_length=1, max_length=100)
 
 
 class ApproveQuestionResponse(BaseModel):
