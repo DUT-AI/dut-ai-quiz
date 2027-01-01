@@ -26,6 +26,19 @@ class QuestionEmbeddingService:
     def __init__(self, embedding_service: IEmbeddingService) -> None:
         self._embedding_service = embedding_service
 
+    async def prepare_for_publication(self, question: QuestionEntity) -> bool:
+        if not self._embedding_service.enabled:
+            if question.embedding_source_hash != question_embedding_hash(question):
+                await self.prepare(question)
+            return True
+        if (
+            question.embedding is None
+            or question.embedding_model != self._embedding_service.model_name
+            or question.embedding_source_hash != question_embedding_hash(question)
+        ):
+            await self.prepare(question)
+        return question.embedding is not None
+
     async def prepare(self, question: QuestionEntity) -> None:
         source_hash = question_embedding_hash(question)
         question.embedding_source_hash = source_hash

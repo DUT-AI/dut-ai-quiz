@@ -29,6 +29,7 @@ dependencies = [
 [project.optional-dependencies]
 api = [
   "fastapi>=0.115",
+  "mcp>=1.30,<2",
   "mdit-py-plugins>=0.6,<1",
   "tex2typst>=0.1.7",
   "typst>=0.15.2",

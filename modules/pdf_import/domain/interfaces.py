@@ -1,11 +1,15 @@
 import abc
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
 from modules.pdf_import.domain.entities import ImportSessionEntity
+from modules.question_bank.domain.entities import QuestionEntity
 
 
 class IImportSessionRepository(Protocol):
+    async def create_once(self, entity: ImportSessionEntity) -> bool: ...
+
     async def create(self, entity: ImportSessionEntity) -> ImportSessionEntity: ...
 
     async def get_by_id(self, session_id: UUID) -> ImportSessionEntity | None: ...
@@ -64,33 +68,18 @@ class IDraftQuestionReviewRepository(Protocol):
         limit: int = 50,
     ) -> list[dict]: ...
 
-    async def get_draft(self, question_id: UUID) -> dict | None: ...
+    async def get_draft(
+        self, question_id: UUID, *, for_update: bool = False
+    ) -> QuestionEntity | None: ...
 
-    async def get_question(self, question_id: UUID) -> dict | None: ...
+    async def get_question(self, question_id: UUID) -> QuestionEntity | None: ...
 
-    async def approve_draft(
-        self,
-        question_id: UUID,
-        *,
-        updated_content: str | None = None,
-        updated_solution: str | None = None,
-        updated_difficulty: str | None = None,
-        updated_lesson_id: UUID | None = None,
-    ) -> bool: ...
+    async def approve_draft(self, draft: QuestionEntity) -> None: ...
 
-    async def delete_draft(self, question_id: UUID) -> bool: ...
+    async def delete_draft(self, question_id: UUID) -> None: ...
 
-    async def update_solution(
-        self,
-        question_id: UUID,
-        solution: str,
-        *,
-        is_ai_generated: bool = True,
-    ) -> bool: ...
+    async def update_solution(self, question_id: UUID, solution: str) -> None: ...
 
     async def set_review_lock(
-        self,
-        question_id: UUID,
-        admin_id: int,
-        locked_at: object,
+        self, question_id: UUID, admin_id: int, locked_at: datetime
     ) -> None: ...

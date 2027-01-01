@@ -1,7 +1,7 @@
 """convert naive ICT timestamps to TIMESTAMPTZ (UTC)
 
 Revision ID: c8d1a9f4e2b0
-Revises: ccd2a6fc74bb
+Revises: 8d51e7b2a6fc
 Create Date: 2026-12-20
 
 Notes:
@@ -20,7 +20,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c8d1a9f4e2b0"
-down_revision: str | None = "ccd2a6fc74bb"
+down_revision: str | None = "8d51e7b2a6fc"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

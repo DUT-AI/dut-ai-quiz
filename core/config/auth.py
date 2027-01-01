@@ -2,11 +2,13 @@ from pydantic import Field
 
 from core.config._base import CoreBaseSettings
 
+DEFAULT_JWT_SECRET = "fallback-secret-key-for-jwt-signing-change-in-prod"
+
 
 class AuthSettings(CoreBaseSettings):
     """JWT, OAuth, API key, and dev bypass authentication settings."""
 
-    jwt_secret_key: str = "fallback-secret-key-for-jwt-signing-change-in-prod"
+    jwt_secret_key: str = DEFAULT_JWT_SECRET
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = Field(default=15, ge=1)
     jwt_refresh_expire_days: int = Field(default=7, ge=1)

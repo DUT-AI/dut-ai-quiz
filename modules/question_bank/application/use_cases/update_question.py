@@ -26,7 +26,7 @@ class UpdateQuestionUseCase:
     async def execute(
         self, question_id: UUID, payload: QuestionUpdateDTO
     ) -> QuestionEntity | None:
-        entity = await self._question_repo.get(question_id)
+        entity = await self._question_repo.get(question_id, for_update=True)
         if not entity:
             return None
 

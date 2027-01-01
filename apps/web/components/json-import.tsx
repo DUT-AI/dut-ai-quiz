@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/api";
 import { useBulkCreateQuestions } from "@/lib/queries";
+import { PoolTypeSelector } from "@/features/questions/components/pool-type-selector";
+import type { PoolType } from "@/features/questions/types";
 import { Card } from "@/components/ui/card";
 import { Trash2, Upload, FileJson, Save, Loader2, AlertCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -15,6 +17,7 @@ interface JsonImportOption {
 }
 
 interface JsonImportQuestion {
+  pool_type?: PoolType;
   question?: string;
   content?: string;
   options?: JsonImportOption[];
@@ -28,6 +31,7 @@ interface JsonImportProps {
 }
 
 export function JsonImport({ onSuccess }: JsonImportProps) {
+  const [poolType, setPoolType] = useState<PoolType>("PRACTICE");
   const [questions, setQuestions] = useState<JsonImportQuestion[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const bulkCreateMutation = useBulkCreateQuestions();
@@ -68,12 +72,13 @@ export function JsonImport({ onSuccess }: JsonImportProps) {
       await bulkCreateMutation.mutateAsync({
         questions: questions.map((q) => ({
           question: q.question || q.content || "",
+          pool_type: q.pool_type,
           options: q.options || [],
           solution: q.solution,
           difficulty: q.difficulty || "EASY",
           tags: q.tags || []
         })),
-        pool_type: "PRACTICE"
+        pool_type: poolType
       });
       alert("Imported successfully!");
       onSuccess();
@@ -85,6 +90,12 @@ export function JsonImport({ onSuccess }: JsonImportProps) {
   if (isLoaded) {
     return (
       <div className="space-y-6">
+        <PoolTypeSelector
+          label="Danh mục mặc định cho câu không có pool_type"
+          value={poolType}
+          onChange={setPoolType}
+          disabled={bulkCreateMutation.isPending}
+        />
         <div className="flex items-center justify-between p-4 border rounded-2xl bg-slate-50 dark:bg-white/5 sticky top-0 z-10 backdrop-blur-md">
           <div>
             <h3 className="font-bold">JSON Preview</h3>
