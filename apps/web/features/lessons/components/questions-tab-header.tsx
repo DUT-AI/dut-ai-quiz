@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileJson, FileText, Plus, Database } from "lucide-react";
+import { ArrowLeft, FileUp, FileText, Plus, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface QuestionsTabHeaderProps {
@@ -102,8 +102,8 @@ export function QuestionsTabHeader({
               onClick={onBulkClick}
               className="flex items-center justify-center gap-2 px-5 py-5 rounded-2xl bg-indigo-50/50 hover:bg-indigo-100/70 dark:bg-indigo-950/20 dark:hover:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/30 text-indigo-600 dark:text-indigo-400 font-extrabold text-xs tracking-wider uppercase transition-all duration-300 w-full sm:w-auto"
             >
-              <FileJson className="size-4 shrink-0" />
-              <span>Nhập JSON</span>
+              <FileUp className="size-4 shrink-0" />
+              <span>Nhập câu hỏi</span>
             </Button>
             <Button
               variant="outline"

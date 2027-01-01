@@ -154,6 +154,7 @@ export function QuestionsTab({
         {showBulkModal && (
           <BulkQuestionModal
             lessonId={lessonId}
+            poolType={activePoolType}
             onClose={() => setShowBulkModal(false)}
             onSuccess={() => {}}
           />

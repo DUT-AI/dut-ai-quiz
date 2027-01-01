@@ -236,6 +236,10 @@ class QuestionRepository(IQuestionRepository):
         res_entity.tags = [tag_map[tid] for tid in model.tags if tid in tag_map]
         return res_entity
 
+    async def add_drafts(self, entities: list[QuestionEntity]) -> None:
+        self._s.add_all([Question.from_entity(entity) for entity in entities])
+        await self._s.flush()
+
     async def add_bulk(self, entities: list[QuestionEntity]) -> list[QuestionEntity]:
         models = []
         for e in entities:

@@ -18,6 +18,8 @@ class QuestionSimilarityMatch:
 
 
 class IQuestionRepository(Protocol):
+    async def add_drafts(self, entities: list[QuestionEntity]) -> None: ...
+
     async def get(
         self, question_id: UUID, *, for_update: bool = False
     ) -> QuestionEntity | None: ...

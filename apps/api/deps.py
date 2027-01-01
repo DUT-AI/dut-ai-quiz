@@ -102,7 +102,10 @@ def extract_auth_context_from_request(
     if not access_token:
         return None
 
-    # 4. Decode JWT Token
+    return user_from_access_token(access_token)
+
+
+def user_from_access_token(access_token: str) -> UserContext:
     payload = decode_access_token(access_token)
     if not payload:
         raise HTTPException(status_code=401, detail="Unauthorized: Invalid session")
@@ -132,8 +135,14 @@ def extract_auth_context_from_request(
     elif raw_source in ("manage", "MANAGE", "access"):
         user_source = UserSource.MANAGE
 
+    try:
+        user_id = int(uid)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=401, detail="Unauthorized: Invalid token payload"
+        ) from exc
     return UserContext(
-        id=int(uid),
+        id=user_id,
         roles=roles,
         user_source=user_source,
     )

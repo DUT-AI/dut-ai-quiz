@@ -7,6 +7,7 @@ from loguru import logger
 
 from apps.api.di import register_event_handlers, setup_di
 from apps.api.exceptions import setup_exception_handlers
+from apps.api.quiz_mcp import mcp, mcp_app
 from apps.api.routers import (
     attempts,
     auth,
@@ -52,14 +53,18 @@ configure_logging()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await register_event_handlers(app.state.dishka_container)
-    yield
-    await app.state.dishka_container.close()
+    try:
+        async with mcp.session_manager.run():
+            yield
+    finally:
+        await app.state.dishka_container.close()
 
 
 app = FastAPI(title="DUT AI Quiz API", version="0.1.0", lifespan=lifespan)
 
 setup_di(app)
 setup_exception_handlers(app)
+app.mount("/api/mcp", mcp_app)
 
 app.add_middleware(
     CORSMiddleware,

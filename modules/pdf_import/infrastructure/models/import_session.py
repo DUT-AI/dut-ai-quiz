@@ -33,9 +33,14 @@ class ImportSession(Base):
     created_at: Mapped[datetime] = mapped_column(default=now_utc)
     updated_at: Mapped[datetime | None] = mapped_column(nullable=True, onupdate=now_utc)
 
+    payload_hash: Mapped[str | None] = mapped_column(
+        sqlalchemy.String(64), nullable=True
+    )
+
     def to_entity(self) -> ImportSessionEntity:
         return ImportSessionEntity(
             id=self.id,
+            payload_hash=self.payload_hash,
             user_id=self.user_id,
             file_name=self.file_name,
             status=self.status,
@@ -52,6 +57,7 @@ class ImportSession(Base):
     def from_entity(cls, entity: ImportSessionEntity) -> "ImportSession":
         return cls(
             id=entity.id,
+            payload_hash=entity.payload_hash,
             user_id=entity.user_id,
             file_name=entity.file_name,
             status=entity.status,
