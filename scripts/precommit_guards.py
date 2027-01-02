@@ -47,7 +47,10 @@ DANGEROUS_HTML_ALLOWLIST = {
 
 FORBIDDEN_STAGED_PATTERNS = [
     (re.compile(r"(^|/)scratch-test\.[^/]+$"), "File nháp scratch-test không được commit"),
-    (re.compile(r"(^|/)\.env(\.local)?$"), "Không được commit file .env chứa secret"),
+    (
+        re.compile(r"(^|/)\.env(\.(local|docker))?$"),
+        "Không được commit file .env chứa secret",
+    ),
     (re.compile(r"\.(bak|orig|swp|swo)$"), "File backup/swap không được commit"),
 ]
 

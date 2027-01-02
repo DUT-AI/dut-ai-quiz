@@ -1,3 +1,15 @@
+x-docker-env-file: &docker-env-file
+    - .env.docker
+
+x-backend-environment: &backend-environment
+    TZ: Asia/Ho_Chi_Minh
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-dut_ai_quiz}
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    REDIS_URL: redis://redis:6379/${REDIS_DB:-0}
+
 services:
     postgres:
         image: pgvector/pgvector:pg16
@@ -64,15 +76,10 @@ services:
             target: api
         container_name: dut-ai-quiz-api
         restart: unless-stopped
-        env_file:
-            - .env
+        env_file: *docker-env-file
         environment:
-            - TZ=Asia/Ho_Chi_Minh
-            - POSTGRES_HOST=postgres
-            - POSTGRES_PORT=5432
-            - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-dut_ai_quiz}
-            - REDIS_URL=redis://redis:6379/${REDIS_DB:-0}
-            - KROKI_API_URL=http://kroki:8000
+            <<: *backend-environment
+            KROKI_API_URL: http://kroki:8000
         ports:
             - "8076:8076"
         networks:
@@ -130,17 +137,10 @@ services:
         container_name: dut-ai-quiz-worker-hackathon
         restart: unless-stopped
         init: true
-        env_file:
-            - .env
+        env_file: *docker-env-file
         environment:
-            - TZ=Asia/Ho_Chi_Minh
-            - POSTGRES_HOST=postgres
-            - POSTGRES_PORT=5432
-            - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-dut_ai_quiz}
-            - REDIS_URL=redis://redis:6379/${REDIS_DB:-0}
-            - REDIS_HOST=redis
-            - REDIS_PORT=6379
-            - WORKER_SANDBOX_ROOT=/tmp/dut-ai-worker
+            <<: *backend-environment
+            WORKER_SANDBOX_ROOT: /tmp/dut-ai-worker
         volumes:
             - /var/run/docker.sock:/var/run/docker.sock
             - /tmp/dut-ai-worker:/tmp/dut-ai-worker
@@ -159,12 +159,8 @@ services:
         container_name: dut-ai-quiz-worker-lesson-index
         restart: unless-stopped
         init: true
-        env_file:
-            - .env
-        environment:
-            - TZ=Asia/Ho_Chi_Minh
-            - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-dut_ai_quiz}
-            - REDIS_URL=redis://redis:6379/${REDIS_DB:-0}
+        env_file: *docker-env-file
+        environment: *backend-environment
         depends_on:
             postgres:
                 condition: service_healthy
@@ -180,14 +176,8 @@ services:
         container_name: dut-ai-quiz-worker-evaluate-homework
         restart: unless-stopped
         init: true
-        env_file:
-            - .env
-        environment:
-            - TZ=Asia/Ho_Chi_Minh
-            - POSTGRES_HOST=postgres
-            - POSTGRES_PORT=5432
-            - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-            - REDIS_URL=redis://redis:6379/${REDIS_DB:-0}
+        env_file: *docker-env-file
+        environment: *backend-environment
         networks:
             - default
             - shared
@@ -207,14 +197,8 @@ services:
         container_name: dut-ai-quiz-pdf-worker
         restart: unless-stopped
         init: true
-        env_file:
-            - .env
-        environment:
-            - TZ=Asia/Ho_Chi_Minh
-            - POSTGRES_HOST=postgres
-            - POSTGRES_PORT=5432
-            - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-dut_ai_quiz}
-            - REDIS_URL=redis://redis:6379/${REDIS_DB:-0}
+        env_file: *docker-env-file
+        environment: *backend-environment
         networks:
             - default
             - shared
@@ -235,11 +219,10 @@ services:
             - ./apps/web/public:/app/public:ro
         container_name: dut-ai-quiz-web
         restart: unless-stopped
-        env_file:
-            - .env
+        env_file: *docker-env-file
         environment:
-            - TZ=Asia/Ho_Chi_Minh
-            - INTERNAL_API_URL=http://api:8076
+            TZ: Asia/Ho_Chi_Minh
+            INTERNAL_API_URL: http://api:8076
         labels:
             - "traefik.enable=true"
             - "traefik.project=dut-ai-quiz"
